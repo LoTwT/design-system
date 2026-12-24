@@ -149,12 +149,22 @@ if (!darkUtility.includes("&:where(.dark, .dark *)") || darkUtility.includes("pr
   throw new Error("dark: variant must follow the .dark class, not prefers-color-scheme")
 // Chromium forces these values in forced-colors mode, so the browser contract
 // cannot observe a missing fallback; keep the authored fallbacks pinned here.
-for (const utility of ["focus-ring", "focus-ring-inset"]) {
-  const text = compiledRuleText(`.${utility}`)
-  for (const fallback of [
+for (const [utility, fallbacks] of [
+  ["focus-ring", [
+    "@media (prefers-contrast: more) { outline-width: 3px; box-shadow: var(--focus-ring-contrast-shadow, none); }",
+    "@media (forced-colors: active) { outline-color: Highlight; box-shadow: none; }",
+  ]],
+  ["focus-ring-inset", [
+    "@media (prefers-contrast: more) { outline-width: 3px; outline-offset: var(--focus-ring-inset-contrast-offset, -2px); box-shadow: var(--focus-ring-inset-contrast-shadow, none); }",
+    "@media (forced-colors: active) { outline-color: Highlight; box-shadow: none; }",
+  ]],
+  ["focus-ring-on-accent", [
     "@media (prefers-contrast: more) { outline-width: 3px; box-shadow: none; }",
     "@media (forced-colors: active) { outline-color: Highlight; box-shadow: none; }",
-  ]) {
+  ]],
+]) {
+  const text = compiledRuleText(`.${utility}`)
+  for (const fallback of fallbacks) {
     if (!text.includes(fallback))
       throw new Error(`Compiled .${utility} must keep fallback: ${fallback}`)
   }
@@ -195,7 +205,9 @@ const requiredOutput = [
   ["mono font utility", ".font-mono"],
   ["card radius utility", ".rounded-card"],
   ["card shadow utility", ".shadow-card"],
+  ["focus shadow utility", ".shadow-focus"],
   ["focus ring utility", ".focus-ring"],
+  ["focus ring on accent utility", ".focus-ring-on-accent"],
   ["touch target utility", ".touch-target"],
   ["surface semantic var", "--surface-canvas"],
   ["text semantic var", "--text-primary"],

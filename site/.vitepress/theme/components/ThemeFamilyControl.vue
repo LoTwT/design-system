@@ -85,9 +85,9 @@ const switchTitle = computed(() => `Switch to ${isNeo.value ? "Default" : "Neo"}
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto auto;
   align-items: center;
-  gap: 0 var(--spacing-3);
+  gap: var(--spacing-1) var(--spacing-3);
   margin-block-start: var(--spacing-3);
-  padding: var(--spacing-3) 0.875rem var(--spacing-3) var(--spacing-4);
+  padding: var(--spacing-3) var(--spacing-4);
   border: var(--border-width-control) solid var(--border-subtle);
   border-radius: var(--radius-card);
   background: var(--vp-c-bg-soft);
@@ -99,7 +99,7 @@ const switchTitle = computed(() => `Switch to ${isNeo.value ? "Default" : "Neo"}
   color: var(--vp-c-text-2);
   font-size: var(--text-xs);
   font-weight: var(--font-weight-medium);
-  line-height: var(--text-base--line-height);
+  line-height: var(--text-xs--line-height);
 }
 
 .theme-family-control__status {
@@ -107,7 +107,7 @@ const switchTitle = computed(() => `Switch to ${isNeo.value ? "Default" : "Neo"}
   grid-row: 2;
   color: var(--vp-c-text-3);
   font-family: var(--font-mono);
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
   white-space: nowrap;
 }

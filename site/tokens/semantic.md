@@ -26,7 +26,7 @@ The same semantic names are overridden under `.dark`. Ink also flattens semantic
 
 ## Neo-Brutal Light and Dark
 
-Neo-Brutalism uses the same semantic and reading names through the opt-in `brutal.css` entry. `.brutal` activates Neo Light; `.brutal.dark` activates Neo Dark. Sticker colors remain fixed across schemes, including pure white text on `#3D5AFE` blue. Status stickers use black text: danger uses its own `#FF3B3B` red, distinct from the orange pressed primary action, and info uses `#5FA8FF` sky, distinct from the accent blue.
+Neo-Brutalism uses the same semantic and reading names through the opt-in `brutal.css` entry. `.brutal` activates Neo Light; `.brutal.dark` activates Neo Dark. Sticker colors remain fixed across schemes, including pure white text on `#2542e8` blue (`6.95:1`) and `#ffb020` amber warning (`10.33:1`) separate from the `#ffd02f` yellow primary action. Neo Light status badges use sticker fills with `#111111` ink; Neo Dark status badges switch polarity to dark high-chroma fills with bright foregrounds and borders (`5.81–9.86:1` on canvas).
 
 The family also remaps `--radius-card`, `--radius-control`, `--shadow-card`, and `--shadow-panel`, and remaps the foundation `--border-width-surface` / `--border-width-control` structure roles to `--border-width-heavy`. It does not alter the default Paper/Ink entry.
 

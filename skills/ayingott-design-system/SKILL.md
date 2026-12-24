@@ -70,13 +70,13 @@ Defined in `packages/theme/src/semantic/`. These are the variables you should re
 | `--text-accent` | Hyperlinks and inline emphasis. Lavender-700 in light, lavender-300 in dark. Also the standalone indicator color for checked checkboxes/radios, switch tracks, progress fills, and selected-tab underlines: at least 3:1 on canvas, panel, elevated, and subtle surfaces in every family. |
 | `--border-subtle` | Default divider weight. Alpha of the text color in both modes. |
 | `--border-default` | Card outlines. |
-| `--border-strong` | Essential control boundaries such as text inputs (at least 3:1 on canvas, panel, elevated, and subtle surfaces in every family), outline buttons, and hover emphasis. |
+| `--border-strong` | Essential control boundaries such as text inputs (at least 3:1 on canvas, panel, elevated, subtle, and muted surfaces), outline buttons, and hover emphasis. |
 | `--accent-primary` | Primary brand surfaces (CTA backgrounds, brand decoration). Not a standalone indicator: Paper's light lavender fill is about 1.7:1 on the canvas. Pair it with `--accent-contrast` content or use `--text-accent` for indicators. |
 | `--accent-primary-hover` / `-active` | Primary surface state changes. |
 | `--accent-soft` | Tinted-lavender backgrounds (selection highlight, soft callouts). |
 | `--accent-contrast` / `-hover` / `-active` | Text or icons on the matching `--accent-primary` / `-hover` / `-active` backgrounds. |
 | `--focus-ring-color` / `--focus-ring-shadow` | Focus indicator. |
-| `--status-success` / `-warning` / `-danger` / `-info` | Legacy status accents, related to the mint / amber / rose / sky hues but not equal to their steps. Not contrast-checked against surfaces: use `-fg` on `-bg` for text, and `-border` for standalone icons or outlines. |
+| `--status-success` / `-warning` / `-danger` / `-info` | Legacy status accents (deprecated for direct foreground/indicator use), related to the mint / amber / rose / sky hues (`info-500/700/950` match `sky-500/700/950`). Not contrast-checked against surfaces: use `-fg` on `-bg` for text, and `-border` for standalone icons or outlines. |
 
 Full list: see `references/tokens.md`.
 
@@ -107,7 +107,7 @@ Always reach for semantic vars first. Drop down to foundation tokens only when t
 .card {
   background: var(--surface-elevated);
   color: var(--text-primary);
-  border: var(--border-width-surface) solid var(--border-subtle);
+  border: var(--border-width-surface) solid var(--border-default);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
@@ -185,7 +185,7 @@ Importing `brutal.css` defines `--shadow-hard-color` and the `--shadow-hard-sm` 
 
 Do not consume the family-local `--brutal-*` palette variables directly. They are contract-owned implementation details used to map the public semantic roles.
 
-Neo Dark separates ivory text, default/strong borders, and dark hard shadows on warm charcoal surfaces. Use `--border-default` or `--border-strong` for essential control boundaries; reserve `--border-subtle` for decoration. Use `--accent-soft` for selected surfaces, keeping them distinct from `--surface-muted`. In Neo Light, keep text on `--accent-soft` to `--text-primary`, `--text-secondary`, or `--text-muted`; `--text-accent` is about 2.5:1 there, so show links inside selected items with `--text-primary` and an underline. The internal `--brutal-shadow` depth color is not a consumer API; keep using the semantic shadow roles and `pressable` in every state.
+Neo Dark separates ivory text, default/strong borders, dark high-chroma status badges, and dark hard shadows on warm charcoal surfaces. Use `--border-default` or `--border-strong` for essential control boundaries; reserve `--border-subtle` for decoration. Use `--accent-soft` for selected surfaces, keeping them distinct from `--surface-muted`. In Neo Light, deepened `--text-accent` (`#2542e8`) passes on `--accent-soft` (`#e8dbff`) at `5.29:1`; pair selected rows with a `--text-accent` indicator bar or border so selection does not rely on tint alone. Keep body links underlined in all four modes (link-to-body contrast is below 3:1 across Paper, Ink, Neo Light, and Neo Dark). The internal `--brutal-shadow` depth color is not a consumer API; keep using the semantic shadow roles and `pressable` in every state.
 
 Use `pressable` only with the opt-in entry and compose accessibility utilities:
 
@@ -233,18 +233,22 @@ If output reads like product marketing copy, rewrite it.
 
 When producing visual artifacts (mockups, slides, prototype HTML), follow these defaults. They mirror what the V0 deployment at https://design.ayingott.me demonstrates.
 
-- **Page background is near-neutral paper white**, not yellow cream, not pure white. Use `var(--surface-canvas)`.
-- **Cards** sit on `var(--surface-elevated)` with `border: var(--border-width-surface) solid var(--border-subtle)`, `border-radius: var(--radius-card)`, and `box-shadow: var(--shadow-card)`. Paper/Ink resolve to the existing soft anatomy; Neo resolves to a 3px border, zero radius, and hard depth.
-- **Primary buttons** use `background: var(--accent-primary)` + `color: var(--accent-contrast)`, `border-radius: var(--radius-control)` (`0.375rem` in Paper/Ink, `0` in Neo), font family `var(--font-display)` weight 500, min-height `var(--touch-target-min)` (44px), `transition: var(--transition-interactive)`. Pair hover and active backgrounds with `--accent-contrast-hover` and `--accent-contrast-active` respectively.
+- **Page background is near-neutral paper white**, not yellow cream, not pure white. Use `var(--surface-canvas)`. Note that `--color-surface-0..5` is indexed by semantic role (`surface-2` is lightest), not monotonic lightness.
+- **No nested containers or redundant borders**: Avoid cards inside cards or framing every internal block with borders. In Paper and Ink, build hierarchy first with typography, generous whitespace, and subtle surface shifts (`--surface-canvas`, `--surface-panel`, `--surface-elevated`). When a card container is needed, sit it on `var(--surface-elevated)` with `border: var(--border-width-surface) solid var(--border-default)`, `border-radius: var(--radius-card)`, and `box-shadow: var(--shadow-card)`.
+- **Single primary action**: Reserve `--accent-primary` for the single most important action in each view or group; keep competing actions secondary.
+- **Primary buttons** use `background: var(--accent-primary)` + `color: var(--accent-contrast)`, `border-radius: var(--radius-control)` (`0.5rem` in Paper/Ink, `0` in Neo), font family `var(--font-display)` weight 500, min-height `var(--touch-target-min)` (44px), `transition: var(--transition-interactive)`. Pair hover and active backgrounds with `--accent-contrast-hover` and `--accent-contrast-active` respectively. Note that composing `--size-control-md` (`40px`) with `touch-target` (`44px`) expands height to `44px`.
 - **Paper/Ink hover** may lift by `translateY(-1px)` with `var(--shadow-md)` when the consumer owns that interaction.
 - **Neo press feedback** uses the shipped `pressable` utility; do not reproduce its movement locally.
-- **Focus** is always visible. Use the `focus-ring` utility for buttons, `focus-ring-inset` for inputs. Under increased contrast, both focus utilities use a 3px outline without shadow; under forced colors, they use the system Highlight color. Never strip the outline.
+- **Focus** is always visible. Use `focus-ring` for neutral controls, `focus-ring-inset` for inputs, and `focus-ring-on-accent` for primary accent buttons. Under increased contrast, outlines thicken to `3px` (Neo Dark retains its 2px dark inner ring on `focus-ring` and `focus-ring-inset` for dual-contrast visibility); under forced colors, outlines use system `Highlight`. Never strip the outline.
 - **Paper/Ink borders** are alpha derivatives at the default 1px (`thin`) thickness. **Neo borders** use the remapped structure width roles and semantic ink color.
-- **Type scale** is 13 steps from `--text-2xs` to `--text-7xl`; every step ships a paired `--text-{size}--line-height`. Use the paired line-height value, not a freehand number.
+- **Type scale and legibility floor**: The scale has 13 steps from `--text-2xs` to `--text-7xl`; always use the paired `--text-{size}--line-height`, not a freehand number. Never render readable body or metadata below `--text-xs` (`12px`); `--text-2xs` (`10px`) is restricted and must not be used for UI text. Default section/component headings to `--text-lg` (`18px`) weight `600`/`700` (Latin) or `500` (Chinese); keep body text at `--text-base` (`16px`) or `--text-sm` (`14px`).
+- **Numerals, links, icons, and headings**: Use `font-variant-numeric: tabular-nums` for dynamic or column-aligned numbers (tables, metrics, timers, token readouts). Align mixed-size numbers with their units on the text baseline, and vertically center icons with single-line text. Keep body links underlined in all four modes (SC 1.4.1). Avoid decorative italicized foreign words inside headings.
+- **4px spacing grid and radius geometry**: Prefer integer multiples of `4px` (`--spacing-1`, `-2`, `-3`, `-4`, `-6`, `-8`, `-12`, `-16`+) over half-steps (`-0-5`, `-1-5`, `-2-5`, `-3-5`), keeping intra-group spacing tighter than inter-group spacing. Radii follow 4px multiples (`--radius-sm` `4px`, `--radius-control` / `--radius-md` `8px`, `--radius-card` / `--radius-lg` `12px`, `--radius-xl` `16px`, `--radius-2xl` `24px`) with `--radius-xs` (`2px`) reserved for tiny elements such as checkboxes, micro-badges, or inline code; keep nested elements close to an outer edge concentric (`outer ≈ inner + padding`).
 - **Long-form reading** uses the `--reading-*` semantic layer. Constrain body copy with `max-inline-size: min(100%, var(--reading-measure))`; use `--container-reading` / `--layout-prose-width` for the outer shell.
 - **Display headlines** (Bricolage Grotesque) lean tight: `letter-spacing` `tight` to `tighter`. **Mono labels** (Space Mono) lean wide: `letter-spacing` `wide` to `widest`.
 - **Backgrounds** are flat near-neutral surfaces. No gradients, no images, no patterns, no textures.
-- **Decorative motif**: dots, lines, outlined circles, rotated squares — geometric primitives in `var(--accent-primary)`. Use sparingly at corners or section breaks; never as pattern fills or full bleed.
+- **Geometric motifs (no decorative dots)**: Reserve solid dots strictly for live states (online, running, alert). Use lines, outlined circles, and rotated squares in `var(--accent-primary)` sparingly at background corners or section breaks; never next to headings, labels, or controls, and never as pattern fills.
+- **Consumer-owned interaction patterns**: Keep secondary region actions hidden at rest and reveal them on hover, focus, or active interaction. For desktop multi-level menus, pair open/close delays with a safe-triangle pointer corridor.
 
 ## Out of scope — do not invent these
 

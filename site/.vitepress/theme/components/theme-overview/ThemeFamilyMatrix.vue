@@ -65,7 +65,7 @@ import ThemeIcon from "./ThemeIcon.vue"
         <div class="theme-brutal-specimen__panel">
           <p class="theme-brutal-specimen__eyebrow">Same roles, dark scheme</p>
           <h3>Canvas flips. Stickers do not.</h3>
-          <p class="theme-brutal-reading">The scheme axis changes canvas, reading, border, and focus roles without changing the component structure.</p>
+          <p class="theme-brutal-reading">The scheme axis changes canvas, reading, border, status, and focus roles without changing the component structure.</p>
           <div class="theme-brutal-specimen__actions">
             <button class="theme-action theme-action--primary pressable focus-ring touch-target" type="button">Pressable</button>
             <button class="theme-action pressable focus-ring touch-target" type="button" disabled>Disabled</button>
@@ -73,8 +73,8 @@ import ThemeIcon from "./ThemeIcon.vue"
           <div class="theme-status theme-status--success">
             <ThemeIcon name="circle-check" />
             <div class="theme-status__copy">
-              <strong>Success sticker</strong>
-              <p>Fixed ink remains legible.</p>
+              <strong>Success status</strong>
+              <p>Dark fill and bright green border stay legible.</p>
             </div>
           </div>
         </div>

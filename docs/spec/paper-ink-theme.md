@@ -33,7 +33,7 @@ Active normal-size `--text-muted` retains the WCAG 2.2 minimum of `4.5:1` and ad
 
 `surface-subtle` is not a declared active muted pair until a real component needs it. `text-muted` on `surface-muted` remains limited to the native disabled state and its inactive-component exemption. The reading layer keeps its separate `--reading-fg-muted` mapping and is not governed by this role-specific target.
 
-`--border-strong` is the control-boundary role. It is a solid literal in both modes so the contract can check it at the non-text minimum of `3:1` against canvas, panel, elevated, and subtle surfaces; the showcase text input uses it.
+`--border-strong` is the control-boundary role. It is a solid literal in both modes (`#7a7874` in Paper, `#8a8790` in Ink) so the contract can check it at the non-text minimum of `3:1` against canvas, panel, elevated, subtle, and muted surfaces; the showcase text input uses it. Ink primary actions lift brighter on hover (`#7262ad`) and remain distinct on active (`#57498c`) while keeping borderless styling across Paper and Ink. Paper `--focus-ring-on-accent-color` binds to `--color-lavender-950` (`#251f3a`, `5.03:1` on active).
 
 Code-highlighting `--color-syntax-*` tokens are redeclared by Ink, and the contract checks all six against the canvas and `--reading-code-bg` at the text minimum of `4.5:1` in both modes.
 

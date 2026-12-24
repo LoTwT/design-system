@@ -48,7 +48,7 @@ Foundation / public utility 的准入遵循 [Paper & Ink dependency policy](./pa
 --color-lavender-200: #ded4ff
 --color-lavender-300: #c7b6f5   /* ⭐ Paper primary action fill */
 --color-lavender-400: #afa1e8
---color-lavender-500: #9c8fd9
+--color-lavender-500: #9687d4
 --color-lavender-600: #7f70bf
 --color-lavender-700: #66569d   /* 链接 / 强调 */
 --color-lavender-800: #51457c
@@ -100,21 +100,21 @@ Foundation / public utility 的准入遵循 [Paper & Ink dependency policy](./pa
 ### 1.6 Color · Syntax Highlight（V0 ship 6 个 token）
 
 ```css
-/* Paper（:root）与 Neo Light（.brutal）；Neo Light 的 comment / operator 仍为 #6b6252 / #514a3e（brutal.css） */
---color-syntax-keyword:   #66569d  /* = lavender-700 */
---color-syntax-string:    #1d6f55  /* = mint-700 */
---color-syntax-function:  #1d65bd  /* = sky-600 */
---color-syntax-number:    #944b0f  /* = amber-700 */
---color-syntax-comment:   #646361  /* = Paper --text-muted */
---color-syntax-operator:  #4e4d4b  /* = neutral-700 */
+/* Paper（:root）与 Neo Light（.brutal）；Neo Light 的 comment / operator 为 #6e685f / #514a3e（brutal.css） */
+--color-syntax-keyword:   #554199
+--color-syntax-string:    #136246
+--color-syntax-function:  #1763bd
+--color-syntax-number:    #994808
+--color-syntax-comment:   #676663
+--color-syntax-operator:  #4e4d4b
 
-/* Ink（.dark）与 Neo Dark（.brutal.dark）；Neo Dark 的 comment / operator 为 #aaa89e / #c3c1b8（= Neo Dark --text-muted / --text-secondary，brutal.css） */
---color-syntax-keyword:   #c7b6f5  /* = lavender-300 */
---color-syntax-string:    #84dfbd  /* = mint-300 */
---color-syntax-function:  #8dc5ff  /* = sky-300 */
---color-syntax-number:    #ffc94a  /* = amber-300 */
---color-syntax-comment:   #a4a3ac  /* = Ink --text-muted */
---color-syntax-operator:  #cacad0  /* = Ink --text-secondary */
+/* Ink（.dark）与 Neo Dark（.brutal.dark）；Neo Dark 的 comment / operator 为 #a3a197 / #d1cfc6（brutal.css） */
+--color-syntax-keyword:   #d6c2ff
+--color-syntax-string:    #6ee2b8
+--color-syntax-function:  #6eb5ff
+--color-syntax-number:    #ffc94a
+--color-syntax-comment:   #a4a3ac
+--color-syntax-operator:  #d6d6dc
 ```
 
 Syntax token 随主题族与明暗模式切换；四种 root 状态下均在 canvas 与 `--reading-code-bg` 上达到 4.5:1，由两份 theme contract 的 legal pairs 校验。
@@ -142,7 +142,7 @@ V0 暴露 paired tokens（`--text-{size}` + `--text-{size}--line-height`）：
 --text-5xl / --text-6xl / --text-7xl
 ```
 
-每个含对应 line-height token（如 `--text-base--line-height: 1.5rem`）。完整值见 `foundation/typography.css`。
+每个含对应 line-height token（如 `--text-base--line-height: 1.5rem`）。完整值见 `foundation/typography.css`。所有可读正文与辅助元数据不得低于 `--text-xs`（`12px`）；`--text-2xs`（`10px`）受限保留，不得用于常规 UI 文本。表格、指标、计时器等动态或列对齐数字使用 `font-variant-numeric: tabular-nums`。
 
 ### 1.9 Typography · Weight / Leading / Tracking
 
@@ -160,7 +160,7 @@ V0 暴露 paired tokens（`--text-{size}` + `--text-{size}--line-height`）：
 
 V0 token：`--spacing-px / -0 / -0-5 / -1 / -1-5 / -2 / -2-5 / -3 / -3-5 / -4 / -5 / -6 / -8 / -10 / -12 / -16 / -20 / -24 / -32`。
 
-注意命名用连字符（`spacing-0-5` 而非 `spacing-0.5`）以避免 CSS 解析问题。完整值见 `foundation/spacing.css`。
+注意命名用连字符（`spacing-0-5` 而非 `spacing-0.5`）以避免 CSS 解析问题。日常布局优先采用 `4px` 整步递进（`1 / 2 / 3 / 4 / 6 / 8 / 12 / 16+`），避免随意混用半步。完整值见 `foundation/spacing.css`。
 
 ### 1.11 Sizing（icon 5 / control 5 / avatar 4）
 
@@ -170,17 +170,21 @@ V0 token：`--spacing-px / -0 / -0-5 / -1 / -1-5 / -2 / -2-5 / -3 / -3-5 / -4 / 
 --size-avatar-sm/md/lg/xl                   (4 阶 avatar: 2rem ~ 6rem)
 ```
 
+注意：`--size-control-md`（`40px`）叠加 `touch-target`（`44px`）时会被 `min-height` 撑高至 `44px`。
+
 > [FUTURE]：UX baseline 曾提议 6 阶 icon（含 `2xl` 3rem）+ 6 阶 avatar（含 xs/2xl）；V0 收窄到实际 V0 范围用得到的。后续按需扩。
 
-### 1.12 Radius（10 个，含语义 radius）
+### 1.12 Radius（10 个，含语义 radius，4px 倍数阶梯）
 
 ```css
---radius-none / -xs / -sm / -md / -lg / -xl / -2xl / -full   (8 阶 size)
---radius-card:    var(--radius-lg)      /* 0.5rem，card 默认 */
---radius-control: var(--radius-md)      /* 0.375rem，button / input 默认 */
+--radius-none / -xs / -sm / -md / -lg / -xl / -2xl / -full   (0 / 2 / 4 / 8 / 12 / 16 / 24px / 9999px)
+--radius-card:    0.75rem               /* 12px，card / panel 默认 */
+--radius-control: 0.5rem                /* 8px，button / input 默认 */
 ```
 
-> [FUTURE]：UX baseline 曾提议 9 阶含 `3xl: 24px`；V0 不 ship。
+除微元素保留 `--radius-xs`（`2px`，用于复选框、微徽章、行内代码）外，全部圆角落在 `4px` 整数倍；近边缘嵌套元素保持同心几何（`outer ≈ inner + padding`）。
+
+> [FUTURE]：UX baseline 曾提议 9 阶含 `3xl: 24px`；V0 已将 `--radius-2xl` 对齐至 `24px`。
 
 ### 1.13 Shadow（8 size + 3 semantic）
 
@@ -188,10 +192,10 @@ V0 token：`--spacing-px / -0 / -0-5 / -1 / -1-5 / -2 / -2-5 / -3 / -3-5 / -4 / 
 --shadow-none / -2xs / -xs / -sm / -md / -lg / -xl / -2xl   (8 size，-2xs / -2xl 以暖色覆盖 Tailwind 默认黑色阴影)
 --shadow-card:  var(--shadow-sm)
 --shadow-panel: var(--shadow-md)
---shadow-focus: 0 0 0 4px rgb(156 143 217 / 0.24)   /* lavender-500 + alpha */
+--shadow-focus: var(--focus-ring-shadow)
 ```
 
-设计意图：multi-layer 阴影（每个含 2 层）提质感；语义阴影 (`--shadow-card`, `--shadow-panel`) 让 consumer 不直接绑 size。两者是 `:root` runtime 变量而非 `@theme` token：Tailwind 会把 `@theme` 中的 shadow 值内联进 utility，导致 `.dark` / `.brutal` 的重映射失效；`shadow-card` / `shadow-panel` utility 由显式 `@utility` 提供，输出 `box-shadow: var(--shadow-card)` / `var(--shadow-panel)`。
+设计意图：multi-layer 阴影（每个含 2 层）提质感；语义阴影 (`--shadow-card`, `--shadow-panel`, `--shadow-focus`) 让 consumer 不直接绑 size。三者均为 `:root` runtime 变量而非 `@theme` token：Tailwind 会把 `@theme` 中的 shadow 值内联进 utility，导致 `.dark` / `.brutal` 的重映射失效；`shadow-card` / `shadow-panel` / `shadow-focus` utility 由显式 `@utility` 提供，分别输出 `box-shadow: var(--shadow-card)` / `var(--shadow-panel)` / `var(--shadow-focus)`。
 
 Opt-in `brutal.css` 在 `:root` 追加 `--shadow-hard-color` 与 `--shadow-hard-sm/md/lg`（4/6/8px 正向 offset、zero blur），因此 import 后这些 physical tokens 为 entry-global；它另在 `.brutal` 下重映射 semantic shadow aliases。默认 soft-shadow scale 与编译输出不变。
 
@@ -328,7 +332,7 @@ V0 semantic vars **不**承诺生成 `bg-surface-canvas` / `text-primary` 等 Ta
   /* Border (rgb + alpha 派生 Paper text-primary) */
   --border-subtle:     rgb(22 22 21 / 0.10);
   --border-default:    rgb(22 22 21 / 0.16);
-  --border-strong:     #85837f;  /* 控件边界：四种表面上 ≥3:1 */
+  --border-strong:     #7a7874;  /* 控件边界：五种表面上 ≥3:1 */
 
   /* Accent */
   --accent-primary:        var(--color-lavender-300);
@@ -342,7 +346,7 @@ V0 semantic vars **不**承诺生成 `bg-surface-canvas` / `text-primary` 等 Ta
   /* Focus ring */
   --focus-ring-color:  var(--color-lavender-700);
   --focus-ring-shadow: 0 0 0 4px rgb(102 86 157 / 0.18);
-  --focus-ring-on-accent-color: var(--accent-contrast);
+  --focus-ring-on-accent-color: var(--color-lavender-950);
   --focus-ring-on-accent-shadow: 0 0 0 4px rgb(37 31 58 / 0.18);
 
   /* Status */
@@ -386,12 +390,12 @@ V0 semantic vars **不**承诺生成 `bg-surface-canvas` / `text-primary` 等 Ta
   --text-accent:       var(--color-lavender-300);
 
   --border-subtle:     rgb(232 231 236 / 0.10);
-  --border-default:    rgb(232 231 236 / 0.16);
-  --border-strong:     #7d797b;  /* 控件边界：四种表面上 ≥3:1 */
+  --border-default:    rgb(232 231 236 / 0.22);
+  --border-strong:     #8a8790;  /* 控件边界：五种表面上 ≥3:1 */
 
   --accent-primary:        var(--color-lavender-700);
-  --accent-primary-hover:  var(--color-lavender-800);
-  --accent-primary-active: var(--color-lavender-900);
+  --accent-primary-hover:  #7262ad;
+  --accent-primary-active: #57498c;
   --accent-soft:           #2c2644;  /* 不透明选中底：与 surface-muted 靠色相区分 */
   --accent-contrast:       #ffffff;
   --accent-contrast-hover: var(--accent-contrast);
@@ -486,64 +490,23 @@ V0.1 新增 long-form reading 语义层，供 miru 文档阅读、ayingott.me bl
 
 `.dark` 仍是 scheme selector；`.brutal` 只选择 family。V0 要求两个 class 共置同一 theme root；arbitrary mixed nested theme islands 不受支持，因为拆分两个轴会通过 cascade 产生未纳入 contract 的 hybrid mapping。Neo Light/Dark 使用等价 declaration key set，完整覆盖 surface / text / border / accent / focus / status / reading，并重映射 card/control radius、card/panel shadow 与 surface/control border width。移除 `.brutal` 或额外 import 即回退 Paper/Ink。
 
-Neo sticker palette 使用 `--brutal-*` family-local direct literals，由 `brutal-theme-contract.json` digest 持有；这些变量是 contract-owned implementation values，不是 consumer direct-use API。Blue `#3D5AFE` 的 foreground 固定 pure white `#FFFFFF`（5.132:1），不得绑定会随 scheme 翻转的 paper ink。
+Neo sticker palette 使用 `--brutal-*` family-local direct literals，由 `brutal-theme-contract.json` digest 持有；这些变量是 contract-owned implementation values，不是 consumer direct-use API。Blue `#2542e8` 的 foreground 固定 pure white `#FFFFFF`（`6.95:1`），Amber `#ffb020` 独立承担警告色（`10.33:1`）以与黄色主按钮区分。
 
 Active muted UI copy 默认使用 semantic `--text-muted`；physical color utility 仍可用于 decorative 或显式 fixed-color 场景。`subtle` / `muted` / `soft` 表示 active family 内的 relative intent，不承诺跨 family 相同 alpha、literal 或视觉重量。
 
 ---
 
-## §4 · Theme Utilities（default 4 + opt-in 1）
+## §4 · Theme Utilities（default 8 + opt-in 4）
 
-### 4.1 `focus-ring` / `focus-ring-inset`
+### 4.1 `focus-ring` / `focus-ring-inset` / `focus-ring-on-accent`
 
-V0 `packages/theme/src/utilities/focus.css`：
-
-```css
-@utility focus-ring {
-  &:focus-visible {
-    outline: 2px solid var(--focus-ring-color);
-    outline-offset: 2px;
-    box-shadow: var(--focus-ring-shadow);
-
-    @media (prefers-contrast: more) {
-      outline-width: 3px;
-      box-shadow: none;
-    }
-
-    @media (forced-colors: active) {
-      outline-color: Highlight;
-      box-shadow: none;
-    }
-  }
-}
-
-@utility focus-ring-inset {
-  &:focus-visible {
-    outline: 2px solid var(--focus-ring-color);
-    outline-offset: -2px;
-    box-shadow: inset 0 0 0 1px var(--focus-ring-color);
-
-    @media (prefers-contrast: more) {
-      outline-width: 3px;
-      box-shadow: none;
-    }
-
-    @media (forced-colors: active) {
-      outline-color: Highlight;
-      box-shadow: none;
-    }
-  }
-}
-```
-
-设计意图：
-- `focus-ring` 标准外层焦点（外侧 2px outline + alpha glow shadow）— 适合 button / link / tab 等独立交互元素
+V0 `packages/theme/src/utilities/focus.css` 提供三枚焦点工具类：
+- `focus-ring` 标准外层焦点（外侧 2px outline + halo shadow）— 适合中性表面上的 button / link / tab 等独立交互元素
 - `focus-ring-inset` 内嵌焦点（内偏移 outline + inner ring）— 适合 input / textarea / 卡片内可点击区域
-- light/dark 切换通过 `--focus-ring-color` / `--focus-ring-shadow` semantic vars cascade，不重定义 utility
+- `focus-ring-on-accent` 强调面焦点（`-4px` 内嵌 `--focus-ring-on-accent-color` 描边 + `--focus-ring-on-accent-shadow` 外环）— 适合主操作按钮
+- light/dark 与 Neo 切换通过 semantic vars cascade，不重定义 utility；Neo Dark 在 `prefers-contrast: more` 与 `focus-ring-inset` 下通过焦点回退变量保留 `2px #111111` 深色内环以维持双色高对比。
 
-两种 utility 的媒体回退随 Tailwind 变体与 `@apply` 编译：高对比度偏好下使用 3px outline、无 shadow；forced-colors 下使用系统 Highlight。outline offset 保持各自的内外方向。
-
-应用规则：所有交互元素必须 `:focus-visible` 状态使用 `focus-ring` 或 `focus-ring-inset` 之一。
+应用规则：所有交互元素必须 `:focus-visible` 状态使用 `focus-ring`、`focus-ring-inset` 或 `focus-ring-on-accent` 之一。
 
 ### 4.2 `touch-target` / `touch-target-inline`
 
@@ -605,13 +568,13 @@ consumer 不 import `@ayingott/theme` 主入口时不会拿到这些 base 样式
 
 | 场景 | V0 token 组合 |
 |---|---|
-| Primary CTA 按钮 | `bg: var(--accent-primary)` / `color: var(--accent-contrast)`；hover / active 同步使用对应 accent background + contrast foreground |
+| Primary CTA 按钮 | `bg: var(--accent-primary)` / `color: var(--accent-contrast)`；同一视图或操作组只保留一个主操作；hover / active 同步使用对应 accent background + contrast foreground |
 | Secondary 按钮 | `bg: var(--surface-elevated)` / `color: var(--text-primary)` / `border: var(--border-width-control) solid var(--border-default)` |
-| Outline accent button | `bg: transparent` / `color: var(--text-accent)` / `border: var(--border-width-control) solid var(--accent-primary)` |
-| 链接（inline）| `color: var(--text-accent)` |
-| 装饰几何元素 | `fill: var(--accent-primary)` 或 neutral-300 |
-| Tag chip 默认 | `bg: var(--accent-soft)` / `color: var(--text-primary)`（**不**用 text-accent，避免对比度低于 AA — 见 §8.1）|
-| Card border | `border: var(--border-width-surface) solid var(--border-subtle)`（默认）/ `var(--border-default)` 强调 / `var(--border-strong)` focus |
+| Outline accent button | `bg: transparent` / `color: var(--text-accent)` / `border: var(--border-width-control) solid var(--text-accent)`（或 `var(--border-strong)`，禁用低对比 `var(--accent-primary)`） |
+| 链接（inline）| `color: var(--text-accent)` + 强制下划线（SC 1.4.1，全四态链接与正文亮度差均 < 3:1） |
+| 装饰几何元素 | `stroke/bg: var(--accent-primary)` 或 neutral-300（细线、空心圆环、微旋小方块；禁止装饰圆点，实心圆点仅留给真实在线/运行/告警状态） |
+| Tag chip 默认 | `bg: var(--accent-soft)` / `color: var(--text-primary)`（选中行配 `--text-accent` 指示条或边框） |
+| Card border | 优先用表面阶梯与留白分层、禁止盒子套盒子；需要卡片框时用 `border: var(--border-width-surface) solid var(--border-default)` / `var(--border-strong)` focus |
 | Card hover | `box-shadow: var(--shadow-md)` |
 | Heading（H1-H6）| `color: var(--text-primary)` |
 | Body text | `color: var(--text-primary)` 默认 / `var(--text-secondary)` 次级 / `var(--text-muted)` meta |
@@ -649,11 +612,12 @@ ayingott.me 的 "点线面" 视觉特征通过散布的几何 SVG 装饰实现�
 #### 5.3.1 装饰元素类型（consumer 自实施，V0 theme 不 ship 装饰组件）
 
 ```yaml
-decoration-dot:     8px circle / fill=var(--accent-primary)
-decoration-line:    40px width × 1.5px height / bg=var(--accent-primary)
+decoration-line:           40px width × 1.5px height / bg=var(--accent-primary)
 decoration-circle-outline: 24px / border=1.5px var(--accent-primary) / radius-full
-decoration-square:  16px / border=1.5px var(--accent-primary) / radius-xs / rotate(-5deg)
+decoration-square:         16px / border=1.5px var(--accent-primary) / radius-xs / rotate(-5deg)
 ```
+
+禁止在标题、眉标、列表项或控件旁放置装饰性实心圆点；圆点严格保留给真实实时状态（在线、运行中、告警）。
 
 #### 5.3.2 布置位置（consumer 决定）
 
@@ -831,7 +795,7 @@ License：SIL OFL 1.1（详见 `packages/theme/THIRD_PARTY_NOTICES.md`）。
 
 ### 8.2 焦点可见
 
-- 所有交互元素 `:focus-visible` 必须使用 `focus-ring` 或 `focus-ring-inset` utility（V0 已 ship）
+- 所有交互元素 `:focus-visible` 必须使用 `focus-ring`、`focus-ring-inset` 或 `focus-ring-on-accent` utility（V0 已 ship）
 - light/dark 切换通过 `--focus-ring-color` cascade，不需要在每个交互元素重写
 
 ### 8.3 暗色模式 contrast 不退化
@@ -934,7 +898,7 @@ pnpm add @ayingott/theme
 
 想要 Tailwind utility：consumer-side recipe（§6）。
 
-想要不同 accent：在 consumer app 覆盖 `--accent-primary` / `--accent-primary-hover` / `--accent-primary-active` 及对应 `--accent-contrast*`，以及 `--text-accent`（Paper 主操作派生自 lavender-300/400/500，Ink 派生自 lavender-700/800/900，只覆盖某一个 `--color-lavender-*` 阶不会完整替换 accent）。
+想要不同 accent：在 consumer app 覆盖 `--accent-primary` / `--accent-primary-hover` / `--accent-primary-active` 及对应 `--accent-contrast*`，以及 `--text-accent`（Paper 主操作派生自 lavender-300/400/500，Ink 默认派生自 lavender-700 且 hover/active 使用直接字面值 `#7262ad` / `#57498c`，只覆盖某一个 `--color-lavender-*` 阶不会完整替换 accent）。
 
 ### 10.2 分叉 / 派生设计系统
 
@@ -973,7 +937,7 @@ pnpm add @ayingott/theme
 | Font: Bricolage Grotesque + Space Mono + Literata + LXGW WenKai | fonts/ 8 个 woff2，文楷 400 / 500 | §7 |
 | `THIRD_PARTY_NOTICES.md` 包内 | `packages/theme/THIRD_PARTY_NOTICES.md` | §7.1 |
 | 框架无关 (DS-D-04) | 仅 CSS variables，无 framework 绑定 | §10 |
-| `focus-ring` / `focus-ring-inset` / `touch-target` / `touch-target-inline` + opt-in `pressable` | utilities/ 实现 | §4.1 + §4.2 + §4.3 |
+| `focus-ring` / `focus-ring-inset` / `focus-ring-on-accent` / `touch-target` / `touch-target-inline` / runtime `shadow-*` + opt-in `pressable` | utilities/ + foundation/shadow.css 实现 | §4.1 + §4.2 + §4.3 |
 
 ---
 
@@ -993,10 +957,10 @@ pnpm add @ayingott/theme
 ### A.3 Spacing / Sizing / Radius
 - spacing 进一步阶（如 `--spacing-40` / `-48` / `-64`）— V0 收窄到 19 阶
 - icon `2xl` / avatar `xs` `2xl`（V0 收窄到 5+5+4 阶）
-- radius `3xl: 24px`（V0 收窄到 8 阶）
+- radius `3xl`（`24px` 已由 `--radius-2xl` 承接，V0 收窄到 8 阶）
 
 ### A.4 Shadow / Border
-- shadow `2xl`（V0 ship 6 size）
+- 更大尺寸物理 shadow 扩展（V0 已 ship 8 档至 `--shadow-2xl`）
 - 命名 border style 扩展（`double`，V0 ship 3 种）
 
 ### A.5 Motion
