@@ -58,6 +58,7 @@ const requiredLegalPairIds = [
   "paper-focus-subtle",
   "paper-focus-muted",
   "paper-focus-accent",
+  "paper-focus-accent-active",
   "ink-focus-canvas",
   "ink-focus-panel",
   "ink-focus-elevated",
@@ -87,7 +88,7 @@ const requiredLegalPairIds = [
   "ink-danger-border",
   "ink-info-border",
   ...["paper", "ink"].flatMap(mode =>
-    ["canvas", "panel", "elevated", "subtle"].map(background => `${mode}-control-border-${background}`)),
+    ["canvas", "panel", "elevated", "subtle", "muted"].map(background => `${mode}-control-border-${background}`)),
   ...["paper", "ink"].flatMap(mode =>
     ["canvas", "panel", "elevated", "subtle"].map(background => `${mode}-indicator-${background}`)),
   ...["paper", "ink"].flatMap(mode =>
@@ -104,7 +105,7 @@ const requiredTargetPairIds = [
 ]
 const requiredContrastExemptionIds = ["disabled-action"]
 const requiredStateMappingsSha256 = "0e9b6ab9fa9bd7291b8fffaade046aecf74bffff8c2136ef055d5fbcfe75d5c8"
-const requiredLegalPairsSha256 = "e512c5f54eb679df068b96a3afc531ca17565742979c72153693a4259cad420c"
+const requiredLegalPairsSha256 = "14f964c391aaaf54fd06b90c119505a3b9c57dca2b187e8cadb61406d5c72832"
 const requiredContrastExemptionsSha256 = "20d9abd4f87114673b955184bcee2534d0bd2d1f39f66b2feb3188315c2324a7"
 
 const readSource = file => readSourceFromRoot(rootDir, file)

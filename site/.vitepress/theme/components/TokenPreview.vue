@@ -47,12 +47,12 @@ const tokens = computed(() => byPrefix(parseTokens(cssBySource[props.source]), p
         </div>
 
         <div
-          class="min-h-16 rounded-card p-3"
+          class="min-h-16 rounded-control p-3"
           :style="{ backgroundColor: preview === 'shadow' ? 'var(--surface-canvas)' : 'var(--surface-subtle)' }"
         >
           <div
             v-if="preview === 'spacing'"
-            class="h-6 rounded-control bg-[var(--accent-primary)]"
+            class="h-6 rounded-sm bg-[var(--accent-primary)]"
             :style="{ width: `var(--${token.name})` }"
           />
           <div
@@ -62,12 +62,12 @@ const tokens = computed(() => byPrefix(parseTokens(cssBySource[props.source]), p
           />
           <div
             v-else-if="preview === 'shadow'"
-            class="h-12 rounded-card bg-[var(--surface-elevated)]"
+            class="h-12 rounded-control bg-[var(--surface-elevated)]"
             :style="{ boxShadow: `var(--${token.name})` }"
           />
           <div
             v-else-if="preview === 'border'"
-            class="h-12 rounded-card bg-[var(--surface-elevated)]"
+            class="h-12 rounded-control bg-[var(--surface-elevated)]"
             :style="{ borderWidth: `var(--${token.name})`, borderStyle: 'solid', borderColor: 'var(--text-accent)' }"
           />
           <div
@@ -99,7 +99,7 @@ const tokens = computed(() => byPrefix(parseTokens(cssBySource[props.source]), p
   align-items: center;
   height: 3rem;
   padding-inline: var(--spacing-3);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-sm);
   background: var(--accent-soft);
 }
 
@@ -126,8 +126,7 @@ const tokens = computed(() => byPrefix(parseTokens(cssBySource[props.source]), p
   align-items: center;
   height: 3rem;
   padding-inline: var(--spacing-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-sm);
   background: var(--accent-soft);
   box-shadow: var(--shadow-xs);
 }
@@ -143,7 +142,6 @@ const tokens = computed(() => byPrefix(parseTokens(cssBySource[props.source]), p
 }
 
 .transition-demo:hover {
-  border-color: var(--accent-primary-hover);
   background: var(--accent-primary);
   box-shadow: var(--shadow-md);
 }

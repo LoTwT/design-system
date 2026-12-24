@@ -91,20 +91,21 @@ The family uses flat sticker colors and direct literals held by its own contract
 
 | Role | Value | Text binding |
 | --- | --- | --- |
-| Canvas, light | `#FFF3D6` | `#111111` |
-| Canvas, dark | `#17150F` | `#FFF3D6` |
-| Yellow | `#FFD02F` | `#111111` |
-| Pink | `#FF7AB8` | `#111111` |
-| Blue | `#3D5AFE` | `#FFFFFF` |
-| Green | `#3DDC84` | `#111111` |
-| Purple | `#C3A6FF` | `#111111` |
-| Orange | `#FF6B4A` | `#111111` |
-| Red | `#FF3B3B` | `#111111` |
-| Sky | `#5FA8FF` | `#111111` |
+| Canvas, light | `#fcf6ea` | `#111111` |
+| Canvas, dark | `#191918` | `#e8e6df` |
+| Yellow | `#ffd02f` | `#111111` |
+| Amber (warning) | `#ffb020` | `#111111` |
+| Pink | `#ff7ab8` | `#111111` |
+| Blue | `#2542e8` | `#ffffff` |
+| Green | `#3ddc84` | `#111111` |
+| Purple | `#c3a6ff` | `#111111` |
+| Orange | `#ff6b4a` | `#111111` |
+| Red | `#ff3b3b` | `#111111` |
+| Sky | `#5fa8ff` | `#111111` |
 
-Blue uses fixed pure white. Pure white on `#3D5AFE` is `5.132:1`; the light paper canvas on blue is only `4.654:1` and misses the internal target of `5:1`.
+Blue uses fixed pure white (`#ffffff` on `#2542e8` is `6.95:1`; on `#3d5afe` previously, `#fcf6ea` missed the internal `5:1` target).
 
-Red and Sky are reserved for the danger and info statuses and keep the black sticker text (`5.34:1` and `7.67:1`). Danger stays distinct from the orange pressed primary action, and info stays distinct from the blue `--text-accent` and light focus ring. Status cards keep their icons, so red and orange are not distinguished by hue alone.
+Amber (`#ffb020`, `10.33:1` with `#111111`) separates warning treatments from the yellow primary action (`#ffd02f`). In Neo Light, status badges keep sticker fills with `#111111` text and border; in Neo Dark, status badges switch polarity to dark high-chroma surfaces (`#0c3824`, `#3b2a05`, `#420c14`, `#0f2747`) with bright foregrounds and borders (`5.81–9.86:1` against `#191918` canvas). In Neo Dark, danger (`#ff5c5c` border / `#420c14` dark fill) stays visually distinct from the solid orange pressed primary action (`#ff6b4a` fill / `#111111` ink) by polarity, framing, and status icons. Neo Dark neutral focus uses a dual-contrast C40 ring (2px `#111111` inner band + 2px `#e8e6df` outer outline) preserved under `prefers-contrast: more` and `focus-ring-inset`.
 
 Hard shadows are opt-in physical tokens:
 

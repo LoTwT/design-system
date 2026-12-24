@@ -4,9 +4,13 @@ Effects include radius, shadow, border, and motion tokens.
 
 ## Radius
 
+Radius steps follow integer multiples of `4px` (`--radius-sm` `4px`, `--radius-md` / `--radius-control` `8px`, `--radius-lg` / `--radius-card` `12px`, `--radius-xl` `16px`, `--radius-2xl` `24px`), with `--radius-xs` (`2px`) reserved for micro-elements. Keep nested elements close to an outer edge concentric (`outer ≈ inner + padding`).
+
 <TokenPreview source="radius" prefix="radius-" preview="radius" />
 
 ## Shadow
+
+`--shadow-card`, `--shadow-panel`, and `--shadow-focus` are mode-remapped runtime variables with matching `shadow-card`, `shadow-panel`, and `shadow-focus` utilities.
 
 <TokenPreview source="shadow" prefix="shadow-" preview="shadow" />
 

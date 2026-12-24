@@ -6,7 +6,7 @@
 
     @media (prefers-contrast: more) {
       outline-width: 3px;
-      box-shadow: none;
+      box-shadow: var(--focus-ring-contrast-shadow, none);
     }
 
     @media (forced-colors: active) {
@@ -19,8 +19,27 @@
 @utility focus-ring-inset {
   &:focus-visible {
     outline: 2px solid var(--focus-ring-color);
-    outline-offset: -2px;
-    box-shadow: inset 0 0 0 1px var(--focus-ring-color);
+    outline-offset: var(--focus-ring-inset-offset, -2px);
+    box-shadow: var(--focus-ring-inset-shadow, inset 0 0 0 1px var(--focus-ring-color));
+
+    @media (prefers-contrast: more) {
+      outline-width: 3px;
+      outline-offset: var(--focus-ring-inset-contrast-offset, -2px);
+      box-shadow: var(--focus-ring-inset-contrast-shadow, none);
+    }
+
+    @media (forced-colors: active) {
+      outline-color: Highlight;
+      box-shadow: none;
+    }
+  }
+}
+
+@utility focus-ring-on-accent {
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring-on-accent-color);
+    outline-offset: -4px;
+    box-shadow: var(--focus-ring-on-accent-shadow);
 
     @media (prefers-contrast: more) {
       outline-width: 3px;

@@ -23,4 +23,6 @@ WenKai ships real `400` (Regular) and `500` (Medium) faces. Use `font-medium` fo
 
 ## Type scale
 
+Readable body copy uses `--text-base` (`16px`) or `--text-sm` (`14px`); auxiliary metadata must not drop below `--text-xs` (`12px`). `--text-2xs` (`10px`) is restricted. Use `font-variant-numeric: tabular-nums` for dynamic or column-aligned numerals.
+
 <TypeScale />

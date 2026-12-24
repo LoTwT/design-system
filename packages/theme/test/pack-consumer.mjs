@@ -189,7 +189,7 @@ try {
   @import "tailwindcss" source(none);
   @import "@ayingott/theme/fonts.css";
   @import "@ayingott/theme";
-  `, ["bg-lavender-500", "text-neutral-950", "font-display", "font-reading", "font-mono", "rounded-card", "shadow-card", "focus-ring", "touch-target"])
+  `, ["bg-lavender-500", "text-neutral-950", "font-display", "font-reading", "font-mono", "rounded-card", "shadow-card", "shadow-focus", "focus-ring", "focus-ring-on-accent", "touch-target"])
     for (const forbidden of [".brutal", "--shadow-hard-", ".pressable", "@media (prefers-reduced-motion: reduce)"]) {
       if (defaultCss.includes(forbidden))
         throw new Error(`Tailwind ${tailwindVersion} default consumer compile unexpectedly contains: ${forbidden}`)
@@ -200,7 +200,7 @@ try {
   @import "@ayingott/theme/fonts.css";
   @import "@ayingott/theme";
   @import "@ayingott/theme/brutal.css";
-  `, ["bg-lavender-500", "text-neutral-950", "font-display", "font-reading", "font-mono", "rounded-card", "shadow-card", "shadow-hard-md", "focus-ring", "touch-target", "pressable"])
+  `, ["bg-lavender-500", "text-neutral-950", "font-display", "font-reading", "font-mono", "rounded-card", "shadow-card", "shadow-focus", "shadow-hard-md", "focus-ring", "focus-ring-on-accent", "touch-target", "pressable"])
     const requiredOutput = [
       "--surface-canvas",
       "--reading-link",
@@ -210,8 +210,10 @@ try {
       ".font-mono",
       ".rounded-card",
       ".shadow-card",
+      ".shadow-focus",
       ".shadow-hard-md",
       ".focus-ring",
+      ".focus-ring-on-accent",
       ".touch-target",
       ".pressable",
       ".brutal",

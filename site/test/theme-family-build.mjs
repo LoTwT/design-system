@@ -22,11 +22,14 @@ const publicRoles = Object.keys({ ...brutalContract.commonDeclarations, ...bruta
 // family and the Neo danger/info stickers; restoring only typography.css, fonts.css, and
 // semantic/brutal.css reproduces the previous digests. Neo Light was refreshed
 // on 2026-11-03 for --text-muted #4a4235; restoring #5a5141 reproduces the
-// 2026-11-02 digest. Hash resolved public roles, not internal aliases.
+// 2026-11-02 digest. Refreshed on 2026-12-24 for the 80-role public contract
+// baseline (refined foundation/syntax/border/status/focus roles, pure 4px
+// radius scale, and Neo focus-fallback hooks). Hash resolved public roles, not
+// internal aliases.
 const unchangedModeDigests = {
-  paper: "4e7db16a268eeaa577828c41d420252c04099e17583e9f689e23590be30b797b",
-  ink: "3f6be270d8c834f9f2d4485545bdcc7c0fa2eaeda94d4f735e1cbc3f5d042e56",
-  neoLight: "d790e7fa9cd66a97a6fd59306d9416f0200c669f181634ede24c793cf854ea9a",
+  paper: "1e434ec463cb2e182c42b311056169108c6737c1116058c449f8374bfa22e20e",
+  ink: "a0c1850ac24342680a32d2803e1a5e97c3dd7ec167e7d6ef120f172b88a1097b",
+  neoLight: "2a02d4439caa54b668476a90c4cbce36581b8d3fcdfe56b1a62982cec8129f3e",
 }
 const deadlineMs = Number(process.env.THEME_BROWSER_DEADLINE_MS ?? 10000)
 function expect(condition, message) {
@@ -163,7 +166,7 @@ async function focusByTab(page, locator, label, maximumTabs = 24) {
 }
 
 async function verifyUnchangedModes(page) {
-  expect(publicRoles.length === 75, "Unchanged-mode public role set drifted")
+  expect(publicRoles.length === 80, "Unchanged-mode public role set drifted")
   for (const [mode, classes] of [["paper", []], ["ink", ["dark"]], ["neoLight", ["brutal"]]]) {
     const values = await page.evaluate(({ classes, roles }) => {
       document.documentElement.classList.remove("brutal", "dark")
@@ -326,7 +329,7 @@ async function verifyNeoOverview(page, origin) {
       expect(layout.scroll <= layout.client, `Neo ${dark ? "Dark" : "Light"} overview overflows at ${width}px`)
       expect(layout.controlCount > 0 && layout.undersized.length === 0, `Undersized overview targets at ${width}px: ${layout.undersized.join(", ")}`)
       expect(layout.clipped === 0, `Neo hard shadows are clipped at ${width}px`)
-      expect(layout.selected === (dark ? "rgb(55, 48, 68)" : "rgb(195, 166, 255)"), "Selected surface must retain its own color")
+      expect(layout.selected === (dark ? "rgb(55, 48, 68)" : "rgb(232, 219, 255)"), "Selected surface must retain its own color")
 
       if (dark) {
         const pairs = await page.evaluate(() => {
@@ -353,11 +356,24 @@ async function verifyNeoOverview(page, origin) {
       await focusByTab(page, input, "overview input", 128)
       const focus = await input.evaluate((element) => {
         const style = getComputedStyle(element)
-        return { visible: element.matches(":focus-visible"), outline: style.outline, shadow: style.boxShadow }
+        return {
+          visible: element.matches(":focus-visible"),
+          outlineColor: style.outlineColor,
+          outlineStyle: style.outlineStyle,
+          outlineWidth: style.outlineWidth,
+          shadow: style.boxShadow,
+        }
       })
-      const ring = dark ? "rgb(255, 208, 47)" : "rgb(61, 90, 254)"
-      const outer = dark ? "rgb(61, 90, 254)" : "rgb(255, 208, 47)"
-      expect(focus.visible && focus.outline === `${ring} solid 2px` && focus.shadow === `${outer} 0px 0px 0px 4px`, `Overview keyboard focus drifted: ${JSON.stringify(focus)}`)
+      const ring = dark ? "rgb(232, 230, 223)" : "rgb(37, 66, 232)"
+      const outer = dark ? "rgb(17, 17, 17)" : "rgb(255, 208, 47)"
+      expect(
+        focus.visible
+        && focus.outlineColor === ring
+        && focus.outlineStyle === "solid"
+        && focus.outlineWidth === "2px"
+        && focus.shadow === `${outer} 0px 0px 0px 4px`,
+        `Overview keyboard focus drifted: ${JSON.stringify(focus)}`,
+      )
 
       const artifacts = process.env.THEME_BROWSER_ARTIFACT_DIR
       if (artifacts && dark) {
@@ -542,12 +558,19 @@ async function verifyBrowserBehavior() {
     await focusByTab(page, mobileSwitch, "mobile Theme Family switch")
     const rendered = await mobileSwitch.evaluate((button) => {
       const control = button.closest(".theme-family-control")
-      return { display: getComputedStyle(control).display, order: getComputedStyle(control).order,
-        width: getComputedStyle(button).width, height: getComputedStyle(button).height,
-        focusVisible: button.matches(":focus-visible"), outline: getComputedStyle(button).outline }
+      const style = getComputedStyle(button)
+      return {
+        display: getComputedStyle(control).display,
+        order: getComputedStyle(control).order,
+        width: style.width,
+        height: style.height,
+        focusVisible: button.matches(":focus-visible"),
+        outlineStyle: style.outlineStyle,
+        outlineWidth: style.outlineWidth,
+      }
     })
     expect(rendered.display === "grid" && rendered.order === "4" && rendered.width === "44px" && rendered.height === "44px", "mobile control must render at order 4 as a grid with a 44px target")
-    expect(rendered.focusVisible && rendered.outline.includes("solid 2px"), "mobile switch must expose a rendered keyboard focus outline")
+    expect(rendered.focusVisible && rendered.outlineStyle === "solid" && rendered.outlineWidth === "2px", `mobile switch must expose a rendered keyboard focus outline; received ${JSON.stringify(rendered)}`)
     const isZero = value => value.split(",").every(duration => Number.parseFloat(duration) === 0)
     expect(isZero(lightDuration) && isZero(darkDuration), "Theme Family thumb must compute to zero transition duration under reduced motion in Light and Dark")
 
@@ -668,24 +691,45 @@ async function verifyBrowserBehavior() {
         document.documentElement.classList.remove("dark", "brutal")
         document.documentElement.classList.add(...classes)
       }, classes)
-      for (const [utility, offset] of [["focus-ring", "2px"], ["focus-ring-inset", "-2px"]]) {
+      const isNeoDark = classes.includes("brutal") && classes.includes("dark")
+      for (const [utility, defaultOffset, contrastOffset, colorVar] of [
+        ["focus-ring", "2px", "2px", "--focus-ring-color"],
+        ["focus-ring-inset", isNeoDark ? "-4px" : "-2px", isNeoDark ? "-5px" : "-2px", "--focus-ring-color"],
+        ["focus-ring-on-accent", "-4px", "-4px", "--focus-ring-on-accent-color"],
+      ]) {
         const button = page.locator(`.theme-action.${utility}`).first()
         await focusByTab(page, button, utility, 64)
+        const keepsNeoDarkDualContrast = isNeoDark && utility !== "focus-ring-on-accent"
         for (const contrast of ["no-preference", "more"]) {
           await page.emulateMedia({ contrast })
-          const focus = await button.evaluate((element) => {
+          const focus = await button.evaluate((element, colorVar) => {
             const style = getComputedStyle(element)
             const reference = document.createElement("span")
-            reference.style.color = "var(--focus-ring-color)"
+            reference.style.color = `var(${colorVar})`
             element.append(reference)
             const color = getComputedStyle(reference).color
             reference.remove()
-            return { visible: element.matches(":focus-visible"), outline: style.outline, offset: style.outlineOffset, shadow: style.boxShadow, color }
-          })
+            return {
+              visible: element.matches(":focus-visible"),
+              outlineColor: style.outlineColor,
+              outlineStyle: style.outlineStyle,
+              outlineWidth: style.outlineWidth,
+              offset: style.outlineOffset,
+              shadow: style.boxShadow,
+              color,
+            }
+          }, colorVar)
           const width = contrast === "more" ? "3px" : "2px"
-          expect(focus.visible && focus.outline === `${focus.color} solid ${width}` && focus.offset === offset,
-            `${utility} demo must render its semantic keyboard outline with contrast=${contrast}; received ${JSON.stringify(focus)}`)
-          expect(contrast === "more" ? focus.shadow === "none" : focus.shadow !== "none", `${utility} demo shadow must follow contrast=${contrast}`)
+          const expectedOffset = contrast === "more" ? contrastOffset : defaultOffset
+          expect(
+            focus.visible
+            && focus.outlineColor === focus.color
+            && focus.outlineStyle === "solid"
+            && focus.outlineWidth === width
+            && focus.offset === expectedOffset,
+            `${utility} demo must render its semantic keyboard outline with contrast=${contrast}; received ${JSON.stringify(focus)}`,
+          )
+          expect(contrast === "more" && !keepsNeoDarkDualContrast ? focus.shadow === "none" : focus.shadow !== "none", `${utility} demo shadow must follow contrast=${contrast}`)
         }
       }
     }

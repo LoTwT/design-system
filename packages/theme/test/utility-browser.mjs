@@ -46,8 +46,8 @@ export async function verifyUtilityComposition(context) {
       const input = join(temporary, "input.css")
       const output = join(temporary, "output.css")
       const pressables = ["pressable", "md:pressable", "brutal:pressable", "applied-pressable"]
-      const focuses = ["focus-ring", "focus-ring-inset", "md:focus-ring", "applied-focus"]
-      const roleUtilities = ["shadow-card", "shadow-panel", "bg-black/disabled"]
+      const focuses = ["focus-ring", "focus-ring-inset", "focus-ring-on-accent", "md:focus-ring", "applied-focus"]
+      const roleUtilities = ["shadow-card", "shadow-panel", "shadow-focus", "bg-black/disabled"]
       writeFileSync(input, `@import "${join(packageDir, "node_modules/tailwindcss/index.css")}" source(none);
 @import "${join(packageDir, "src/index.css")}";
 ${neo ? `@import "${join(packageDir, "src/brutal.css")}";` : ""}
@@ -67,13 +67,14 @@ ${neo ? ".applied-pressable { @apply pressable; }" : ""}
         await page.emulateMedia({ contrast: "no-preference", reducedMotion: "no-preference", forcedColors: "none" })
         await check(`${mode} role utilities`, async () => {
           const actual = await page.locator("main").evaluate((element) => {
-            element.innerHTML = ["shadow-card", "shadow-panel", "bg-black/disabled"].map(utility => `<div class="${utility}"></div>`).join("")
-              + `<div style="box-shadow: var(--shadow-card)"></div><div style="box-shadow: var(--shadow-panel)"></div>`
+            element.innerHTML = ["shadow-card", "shadow-panel", "shadow-focus", "bg-black/disabled"].map(utility => `<div class="${utility}"></div>`).join("")
+              + `<div style="box-shadow: var(--shadow-card)"></div><div style="box-shadow: var(--shadow-panel)"></div><div style="box-shadow: var(--shadow-focus)"></div>`
             const styles = [...element.children].map(child => getComputedStyle(child))
-            return { card: styles[0].boxShadow, panel: styles[1].boxShadow, disabled: styles[2].backgroundColor, cardRole: styles[3].boxShadow, panelRole: styles[4].boxShadow }
+            return { card: styles[0].boxShadow, panel: styles[1].boxShadow, focus: styles[2].boxShadow, disabled: styles[3].backgroundColor, cardRole: styles[4].boxShadow, panelRole: styles[5].boxShadow, focusRole: styles[6].boxShadow }
           })
           assert.equal(actual.card, actual.cardRole)
           assert.equal(actual.panel, actual.panelRole)
+          assert.equal(actual.focus, actual.focusRole)
           assert.equal(actual.disabled, "oklab(0 0 0 / 0.45)")
         })
         for (const utility of focuses) {
@@ -82,13 +83,14 @@ ${neo ? ".applied-pressable { @apply pressable; }" : ""}
           }, utility)
           const button = page.locator("button")
           await page.keyboard.press("Tab")
+          const keepsNeoDarkDualContrast = neo && dark && utility !== "focus-ring-on-accent"
           for (const contrast of ["no-preference", "more"]) {
             await page.emulateMedia({ contrast, reducedMotion: "no-preference", forcedColors: "none" })
             await check(`${mode} ${utility} contrast=${contrast}`, async () => {
               const actual = await state(button)
               assert.equal(actual.focused, true)
               assert.equal(actual.width, contrast === "more" ? "3px" : "2px")
-              if (contrast === "more")
+              if (contrast === "more" && !keepsNeoDarkDualContrast)
                 assert.equal(actual.shadow, "none")
               else
                 assert.notEqual(actual.shadow, "none")

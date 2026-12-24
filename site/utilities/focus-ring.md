@@ -1,20 +1,24 @@
 # Focus ring
 
-V0 ships two focus utilities:
+V0 ships three focus utilities:
 
 ```txt
 focus-ring
 focus-ring-inset
+focus-ring-on-accent
 ```
 
 ## Preview
 
-<div class="grid gap-4 sm:grid-cols-2">
+<div class="grid gap-4 sm:grid-cols-3">
   <button class="theme-action focus-ring-preview">
     focus-ring
   </button>
   <button class="theme-action focus-ring-preview focus-ring-preview--inset">
     focus-ring-inset
+  </button>
+  <button class="theme-action theme-action--primary focus-ring-preview--on-accent">
+    focus-ring-on-accent
   </button>
 </div>
 
@@ -23,16 +27,19 @@ only on `:focus-visible` so mouse interaction does not leave a persistent ring.
 
 ## Keyboard behavior
 
-<div class="grid gap-4 sm:grid-cols-2">
+<div class="grid gap-4 sm:grid-cols-3">
   <button class="theme-action focus-ring">
     Tab focus-ring
   </button>
   <button class="theme-action focus-ring-inset">
     Tab focus-ring-inset
   </button>
+  <button class="theme-action theme-action--primary focus-ring-on-accent">
+    Tab focus-ring-on-accent
+  </button>
 </div>
 
 Use keyboard navigation to inspect the real utility behavior. These controls
 render the ring only when they match `:focus-visible`.
 
-Both utilities retain their offsets under `prefers-contrast: more`, increase the outline to 3px, and remove the shadow. Under forced colors they use the system Highlight outline. These fallbacks also apply when the utility is used through Tailwind variants or `@apply`.
+Under `prefers-contrast: more`, outlines thicken to 3px (shadows are removed in Paper, Ink, and Neo Light; Neo Dark retains its 2px dark inner ring on `focus-ring` and `focus-ring-inset` for dual-contrast visibility). Under forced colors they use the system Highlight outline. These fallbacks also apply when the utility is used through Tailwind variants or `@apply`.

@@ -391,7 +391,7 @@ const chromeOrder = readDeclarations(findRule(tabletNav[0], [".VPNavBar .social-
 expectDeclaration(chromeOrder, "order", "2")
 
 const navTitleFont = readDeclarations(findRule(css, [".VPNavBarTitle .title"], "nav title font size"))
-expectDeclaration(navTitleFont, "font-size", "15px")
+expectDeclaration(navTitleFont, "font-size", "var(--text-sm)")
 
 
 const desktopNav = css.nodes.filter(node => node.type === "atrule" && node.name === "media" && node.params === "(min-width: 960px)")
