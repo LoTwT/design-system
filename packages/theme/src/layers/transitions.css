@@ -1,5 +1,14 @@
+/* Keep semantic motion duration roles as :root runtime variables so :root overrides cascade without Tailwind inlining. */
+:root {
+  --motion-duration-feedback: var(--duration-fast);
+  --motion-duration-exit: var(--duration-fast);
+  --motion-duration-surface: var(--duration-slow);
+  --motion-duration-enter: var(--duration-relaxed);
+  --motion-duration-layout: var(--duration-slower);
+}
+
 @theme static {
-  --transition-interactive: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
-  --transition-surface: background-color var(--duration-normal) var(--ease-standard), border-color var(--duration-normal) var(--ease-standard), box-shadow var(--duration-normal) var(--ease-standard);
-  --transition-motion: opacity var(--duration-normal) var(--ease-standard), transform var(--duration-normal) var(--ease-out-soft);
+  --transition-interactive: color var(--motion-duration-feedback) var(--ease-standard), background-color var(--motion-duration-feedback) var(--ease-standard), border-color var(--motion-duration-feedback) var(--ease-standard), box-shadow var(--motion-duration-feedback) var(--ease-standard), transform var(--motion-duration-feedback) var(--ease-standard);
+  --transition-surface: background-color var(--motion-duration-surface) var(--ease-standard), border-color var(--motion-duration-surface) var(--ease-standard), box-shadow var(--motion-duration-surface) var(--ease-standard);
+  --transition-motion: opacity var(--motion-duration-surface) var(--ease-standard), transform var(--motion-duration-enter) var(--ease-out-soft);
 }

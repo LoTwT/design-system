@@ -5,7 +5,7 @@
 - 状态：v1.3 update（Paper & Ink default pair + opt-in Neo-Brutalism family；spec 与当前 `packages/theme/src/**/*.css` 1:1 对齐 source of truth）
 - Source of truth：**当前已实施的 `packages/theme/src/**/*.css` + `package.json#exports`**
 - 锁定输入：DS-D-01~04 / DS-D-11 / RFC 0001 v0.3 final / RFC 0002 reading token layer
-- 配套：`docs/spec/paper-ink-theme.md` + `docs/spec/paper-ink-theme-contract.json` + `docs/spec/rfc-brutal-theme.md` + `docs/spec/brutal-theme-contract.json`
+- 配套：`docs/spec/paper-ink-theme.md` + `docs/spec/paper-ink-theme-contract.json` + `docs/spec/paper-ink-motion.md` + `docs/spec/rfc-brutal-theme.md` + `docs/spec/brutal-theme-contract.json`
 
 > **重要约定**：本 spec 是 V0 契约与 V0.1 additive reading layer 的设计意图文档。token 值 / semantic 命名 / utility 实现 / 公共 exports **与当前 source of truth 1:1 对齐**；任何 UX 关于后续演进的想法移到 §A 标为 future / non-contract。
 
@@ -209,16 +209,16 @@ Opt-in `brutal.css` 在 `:root` 追加 `--shadow-hard-color` 与 `--shadow-hard-
 
 `--border-width-surface` / `--border-width-control` 是默认入口的 foundation structure roles，默认映射 `--border-width-thin`；opt-in `.brutal` 将其 remap 到 `--border-width-heavy`。两个 family 的 structure role 集合完全一致，consumer 直接引用即可，无需 `var()` fallback。
 
-### 1.15 Motion（5 duration + 4 ease + 2 named animation + 2 keyframes）
+### 1.15 Motion（6 duration + 4 ease + 2 named animation + 2 keyframes）
 
 ```css
---duration-instant / -fast / -normal / -slow / -slower         (5)
---ease-standard / -emphasized / -out-soft / -in-soft           (4)
---animate-fade-in / -pop-in                                    (2)
-@keyframes ayingott-fade-in / ayingott-pop-in                  (2)
+--duration-instant / -fast / -normal / -slow / -relaxed / -slower  (6: 0 / 120 / 180 / 260 / 340 / 420ms)
+--ease-standard / -emphasized / -out-soft / -in-soft               (4，无弹跳)
+--animate-fade-in / -pop-in                                        (2)
+@keyframes ayingott-fade-in / ayingott-pop-in                      (2)
 ```
 
-V0 keyframes 命名带 `ayingott-` 前缀避免与 consumer 自有 keyframes 冲突。
+`--duration-relaxed`（`340ms`）位于 `slow` 与 `slower` 之间，使非零相邻档位比例保持在 `1.24×–1.5×`。`--animate-pop-in` 有意引用 layers 层的 `var(--motion-duration-enter)`（默认 `340ms`）+ `var(--ease-emphasized)`，使 `:root` 覆写 `enter` 时同步生效。V0 keyframes 命名带 `ayingott-` 前缀避免与 consumer 自有 keyframes 冲突。详细节奏分工、覆写规则与护栏见 [`paper-ink-motion.md`](./paper-ink-motion.md)。
 
 > [FUTURE]：UX baseline 曾提议 `--ease-back-out` / `--ease-spring` + `float-gentle` / `pulse-soft` / `slide-up` keyframes；V0 不 ship。装饰 float 动画在 §5 由 consumer 自行实施（参考 §5.3.3）。
 
@@ -273,12 +273,25 @@ V0 keyframes 命名带 `ayingott-` 前缀避免与 consumer 自有 keyframes 冲
 
 V0 用语义命名而非数值阶 — consumer 用语义而非"50% / 60%"思考。值使用百分比，`opacity-disabled` 与颜色修饰符 `bg-black/disabled` 都可用（`color-mix()` 只接受百分比）。
 
-### 2.7 Transition（3 个语义 transition group）
+### 2.7 Transition（5 个语义时长角色 + 3 个语义 transition group）
+
+`packages/theme/src/layers/transitions.css` 在 `:root` 中定义 5 个 Paper & Ink 共享语义时长角色，并在 `@theme static` 中组合 3 组复合过渡变量：
+
 ```css
---transition-interactive  /* color / bg / border / shadow / transform，使用 fast + standard */
---transition-surface      /* bg / border / shadow，使用 normal + standard */
---transition-motion       /* opacity / transform，使用 normal + out-soft */
+/* :root 运行时语义时长角色（不内联，支持 :root 覆写） */
+--motion-duration-feedback: var(--duration-fast);    /* 120ms */
+--motion-duration-exit:     var(--duration-fast);    /* 120ms；大型 Modal/抽屉退场用 --duration-normal (180ms) */
+--motion-duration-surface:  var(--duration-slow);    /* 260ms */
+--motion-duration-enter:    var(--duration-relaxed); /* 340ms */
+--motion-duration-layout:   var(--duration-slower);  /* 420ms */
+
+/* @theme static 复合过渡 */
+--transition-interactive  /* color / bg / border / shadow / transform，使用 --motion-duration-feedback (120ms) + standard */
+--transition-surface      /* bg / border / shadow，使用 --motion-duration-surface (260ms) + standard */
+--transition-motion       /* opacity (--motion-duration-surface + standard) / transform (--motion-duration-enter + out-soft) */
 ```
+
+`--transition-motion` 仅用于入场与状态变化；退场必须在关闭态单独覆盖 `transition-duration: var(--motion-duration-exit)`（大型 Modal/抽屉用 `var(--duration-normal)`）。局部子树覆写 `--motion-duration-*` 时需同步重声明依赖它的复合变量，详见 [`paper-ink-motion.md`](./paper-ink-motion.md)。
 
 ### 2.8 Touch Target（`:root` 命名空间）
 ```css
@@ -815,31 +828,35 @@ QA 用 `axe` 实测 + light/dark 切换 visual diff。
 
 ### 8.5 Reduced motion 处理
 
-默认 `@ayingott/theme` entry **不**包含任何 `prefers-reduced-motion` media query。它仅暴露 motion token（`--animate-fade-in` / `--animate-pop-in` / `--duration-*` / `--ease-*`），**不做全局动画禁用注入**（避免越界影响 consumer app 动画）。唯一窄例外是 opt-in `brutal.css` 的 `.pressable` utility：它只移除自身 hover/active transform 并把自身 transition duration 归零。
+默认 `@ayingott/theme` entry **不**包含任何 `prefers-reduced-motion` media query。它仅暴露 motion token（`--animate-fade-in` / `--animate-pop-in` / `--duration-*` / `--motion-duration-*` / `--ease-*` / `--transition-*`），**不做全局动画禁用注入**（避免越界影响 consumer app 动画）。唯一窄例外是 opt-in `brutal.css` 的 `.pressable` utility：它只移除自身 hover/active transform 并把自身 transition duration 归零。
 
 V0 a11y 验收范围（QA 用）：
 - ✅ V0 theme motion token 命名清晰（consumer 引用时能识别用途）
-- ❌ NOT in default gate：其他 reduced-motion 处理仍由 consumer app 层负责；**consumer 使用 `--animate-*` 或自定义动画时必须在 consumer app 层自行实施 `prefers-reduced-motion`**
+- ❌ NOT in default gate：其他 reduced-motion 处理仍由 consumer app 层负责；**consumer 使用 `--animate-*`、`--transition-motion` 或自定义动画时必须在组件级实施 `prefers-reduced-motion`**
 
-Consumer-side recipe（**必需**，consumer 自实施）：
+Consumer-side recipe（**必需**，组件级降级：移除位移与缩放，退化为 `fast (120ms)` 纯透明渐变；不再推荐全局 `* { 0.01ms !important }` 覆盖）：
 
 ```css
-/* CONSUMER-SIDE — 不在 V0 theme 契约内，consumer 必须自己加 */
+/* CONSUMER-SIDE — 不在 V0 theme 契约内，在组件级实施 */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  .panel {
+    transition-property: opacity;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    transform: none;
+  }
+
+  .panel-pop {
+    animation: ayingott-fade-in var(--duration-fast) var(--ease-standard);
+  }
+
+  .decoration-floating {
+    animation: none;
   }
 }
 ```
 
-或更精细：仅禁用装饰动画：
-
-```css
-@media (prefers-reduced-motion: reduce) {
-  .decoration-floating { animation: none; }
-}
-```
+完整降级口径与护栏见 [`paper-ink-motion.md`](./paper-ink-motion.md)。
 
 ---
 
@@ -868,8 +885,10 @@ Consumer-side recipe（**必需**，consumer 自实施）：
 # Critical accent
 --color-lavender-300, --color-lavender-700, --accent-primary, --accent-soft
 
-# Critical interactive
+# Critical interactive & motion
 --shadow-md, focus-ring outline + box-shadow, touch-target output
+--duration-relaxed, --motion-duration-feedback/exit/surface/enter/layout
+--transition-interactive, --transition-surface, --transition-motion, --animate-pop-in
 
 # Dark mode all above
 ```
@@ -964,8 +983,9 @@ pnpm add @ayingott/theme
 - 命名 border style 扩展（`double`，V0 ship 3 种）
 
 ### A.5 Motion
-- `--ease-back-out` / `--ease-spring`（V0 ship 4 ease）
+- `--ease-back-out` / `--ease-spring`（V0 ship 6 duration + 4 ease，保持无弹跳）
 - `float-gentle` / `pulse-soft` / `slide-up` / `slide-down` / `scale-in` keyframes（V0 ship `fade-in` + `pop-in`）
+- `--motion-scale` 全局缩放倍率变量（当前不暴露，见 [`paper-ink-motion.md`](./paper-ink-motion.md) 重新评估条件）
 
 ### A.6 Layer
 - z-index `dropdown` / `fixed` / `menu` / `debug`（V0 ship 9 阶）

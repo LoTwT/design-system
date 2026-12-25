@@ -20,7 +20,7 @@ const namespaceInput = join(tmpDir, "smoke.namespaces.css")
 const namespaceOutput = join(tmpDir, "smoke.namespaces.output.css")
 // README contract: which token namespaces Tailwind turns into utilities.
 const generatedUtilities = ["size-icon-md", "border-surface", "border-thick", "opacity-disabled", "ease-standard", "aspect-portrait", "max-w-content", "animate-fade-in", "z-(--z-modal)"]
-const variableOnlyUtilities = ["z-modal", "duration-fast", "transition-interactive", "gap-page", "grid-cols-page", "border-style-dashed"]
+const variableOnlyUtilities = ["z-modal", "duration-fast", "duration-relaxed", "transition-interactive", "gap-page", "grid-cols-page", "border-style-dashed"]
 
 execFileSync("python3", ["-B", join(packageDir, "test/vendor-wenkai.py")], { stdio: "inherit" })
 
@@ -172,6 +172,16 @@ for (const [utility, fallbacks] of [
 
 const themeOnlySha256 = createHash("sha256").update(themeOnlyCss).digest("hex")
 const requiredThemeOnlySha256 = brutalContract.defaultBaseline.compiledSha256
+
+const motionEnterDecls = []
+postcss.parse(themeOnlyCss, { from: themeOnlyOutput }).walkRules(":root", rule => {
+  for (const node of rule.nodes) {
+    if (node.type === "decl" && node.prop === "--motion-duration-enter")
+      motionEnterDecls.push(node.value.trim())
+  }
+})
+if (motionEnterDecls.length !== 1 || motionEnterDecls[0] !== "var(--duration-relaxed)")
+  throw new Error(`Compiled :root must preserve --motion-duration-enter: var(--duration-relaxed); received ${JSON.stringify(motionEnterDecls)}`)
 
 const readCssVars = (file) => {
   const source = readFileSync(join(packageDir, file), "utf8")

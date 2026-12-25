@@ -3,6 +3,7 @@
   --duration-fast: 120ms;
   --duration-normal: 180ms;
   --duration-slow: 260ms;
+  --duration-relaxed: 340ms;
   --duration-slower: 420ms;
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -11,7 +12,8 @@
   --ease-in-soft: cubic-bezier(0.7, 0, 0.84, 0);
 
   --animate-fade-in: ayingott-fade-in var(--duration-normal) var(--ease-standard);
-  --animate-pop-in: ayingott-pop-in var(--duration-slow) var(--ease-emphasized);
+  /* Intentionally references the layers-level semantic enter role so :root overrides update pop-in together. */
+  --animate-pop-in: ayingott-pop-in var(--motion-duration-enter) var(--ease-emphasized);
 }
 
 @keyframes ayingott-fade-in {

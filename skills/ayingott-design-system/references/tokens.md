@@ -126,6 +126,8 @@ Use `--text-muted` for active muted UI copy. Physical color utilities remain val
 
 Neo Dark uses charcoal surfaces, ivory text, dark high-chroma status badges (borders `5.81–9.86:1` on canvas), and a dual-contrast C40 focus ring (2px dark inner ring + 2px ivory outer ring, preserved under `prefers-contrast: more` and `focus-ring-inset`). Its `--border-default` and `--border-strong` roles identify essential boundaries; `--border-subtle` is decorative. `--accent-soft` supplies a deep-purple selected surface in Neo Dark and `#e8dbff` in Neo Light, where deepened `--text-accent` (`#2542e8`) passes at `5.29:1`; pair selected rows with an accent indicator or border and keep body links underlined in all four modes. Warning uses amber (`#ffb020`) distinct from the yellow primary CTA (`#ffd02f`). Semantic shadows and every `pressable` state use the internal `--brutal-shadow` depth color (`#111111` in Neo Light, `#080808` in Neo Dark); consumers must not reference that internal value directly.
 
+Neo-Brutalism (`brutal.css`) is temporarily frozen for Neo-specific changes. Shared `:root` motion tokens cascade under `.brutal` as usual, and `pressable` retains its `120ms` (`--duration-fast`) duration.
+
 ## Foundation palettes (use only when semantic vars do not fit)
 
 - **Surface** (near-neutral paper ramp): `--color-surface-0` `#f8f8f7` → `--color-surface-5` `#d2d1d0`. 6 steps.
@@ -171,10 +173,20 @@ Neo Dark uses charcoal surfaces, ivory text, dark high-chroma status badges (bor
 
 ## Motion
 
-- Durations: `--duration-instant 0`, `--duration-fast 120ms`, `--duration-normal 180ms`, `--duration-slow 260ms`, `--duration-slower 420ms`.
-- Easings: `--ease-standard cubic-bezier(.2,0,0,1)`, `--ease-emphasized cubic-bezier(.05,.7,.1,1)`, `--ease-out-soft`, `--ease-in-soft`. No bounces, no springs.
-- Transitions (grouped): `--transition-interactive`, `--transition-surface`, `--transition-motion`.
-- Keyframes: `ayingott-fade-in`, `ayingott-pop-in`. Prefixed to avoid consumer collision.
+- Physical durations (6 steps, 1.24×–1.5× non-zero progression): `--duration-instant` `0ms`, `--duration-fast` `120ms`, `--duration-normal` `180ms`, `--duration-slow` `260ms`, `--duration-relaxed` `340ms`, `--duration-slower` `420ms`.
+- Semantic duration roles (`:root` runtime variables in `layers/transitions.css`):
+  - `--motion-duration-feedback`: `var(--duration-fast)` (`120ms`) — micro-interaction feedback.
+  - `--motion-duration-exit`: `var(--duration-fast)` (`120ms`) — regular exits (use `var(--duration-normal)` `180ms` for large modals and drawers).
+  - `--motion-duration-surface`: `var(--duration-slow)` (`260ms`) — surface color, border, shadow, and entry opacity transitions.
+  - `--motion-duration-enter`: `var(--duration-relaxed)` (`340ms`) — entry reveals and settling.
+  - `--motion-duration-layout`: `var(--duration-slower)` (`420ms`) — controlled height expansion and layout shifts.
+- Easings (4 curves, no bounces, no springs): `--ease-standard` `cubic-bezier(0.2, 0, 0, 1)` (color and regular states), `--ease-out-soft` `cubic-bezier(0.16, 1, 0.3, 1)` (entry and settling), `--ease-in-soft` `cubic-bezier(0.7, 0, 0.84, 0)` (exit), `--ease-emphasized` `cubic-bezier(0.05, 0.7, 0.1, 1)` (pop-in and large reveals).
+- Transitions (grouped):
+  - `--transition-interactive`: `var(--motion-duration-feedback)` (`120ms`) + `var(--ease-standard)`.
+  - `--transition-surface`: `var(--motion-duration-surface)` (`260ms`) + `var(--ease-standard)`.
+  - `--transition-motion`: `opacity var(--motion-duration-surface) var(--ease-standard), transform var(--motion-duration-enter) var(--ease-out-soft)` — entry and state changes only; override `transition-duration: var(--motion-duration-exit)` (or `var(--duration-normal)` for large modals/drawers) on closing states.
+- Named animations and keyframes: `--animate-fade-in` (`var(--duration-normal)` + `var(--ease-standard)`), `--animate-pop-in` (`var(--motion-duration-enter)` + `var(--ease-emphasized)`), keyframes `ayingott-fade-in` and `ayingott-pop-in` (prefixed to avoid consumer collision).
+- Overrides and reduced motion: `:root` overrides of `--motion-duration-*` cascade to `--transition-*` and `--animate-pop-in`. Local subtree overrides must redeclare dependent composite variables in the same subtree. Handle `prefers-reduced-motion: reduce` per component by replacing translation/scale with a `var(--duration-fast)` (`120ms`) opacity fade; the default package entry injects no global reduced-motion rule.
 
 ## Layer tokens
 

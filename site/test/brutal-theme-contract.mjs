@@ -47,7 +47,7 @@ const requiredSyntaxPairIds = ["light", "dark"].flatMap(mode =>
     ["keyword", "string", "function", "number", "comment", "operator"].map(token => `brutal-${mode}-syntax-${token}-${background}`)))
 const requiredDefaultBaseline = {
   sourceSha256: "a4ed8f572c670e7521bd0ec8d0c4a5b3cd349a5d60f61a6c78404759d79fed56",
-  compiledSha256: "cb4a9cf8ab3954fdb554a26d4a738ad71ddea0830bdc89f7096a25a5af9b3d6a",
+  compiledSha256: "b417779e74eca273443a4a08a8729ce8d57157448f5955fe403af2512252c356",
   paperInkContractSha256: "e73002e0e332176baad155409cde11db6cab67629b0b7bb9e9f2d307697daa30",
 }
 

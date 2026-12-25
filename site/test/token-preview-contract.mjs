@@ -65,7 +65,8 @@ const previewContracts = [
   ["packages/theme/src/foundation/radius.css", "radius-", 1],
   ["packages/theme/src/foundation/shadow.css", "shadow-", 1],
   ["packages/theme/src/foundation/border.css", "border-width-", 1],
-  ["packages/theme/src/foundation/motion.css", "duration-", 1],
+  ["packages/theme/src/foundation/motion.css", "duration-", 6],
+  ["packages/theme/src/layers/transitions.css", "motion-duration-", 5],
   ["packages/theme/src/layers/transitions.css", "transition-", 1],
   ["packages/theme/src/foundation/typography.css", "text-", 1],
 ]
@@ -106,6 +107,7 @@ expectPageRegistration("site/tokens/effects.md", [
   'source="shadow" prefix="shadow-"',
   'source="border" prefix="border-width-"',
   'source="motion" prefix="duration-"',
+  'source="transitions" prefix="motion-duration-"',
   'source="transitions" prefix="transition-"',
 ])
 expectPageRegistration("site/tokens/typography.md", ["<TypeScale />"])

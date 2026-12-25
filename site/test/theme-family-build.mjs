@@ -675,6 +675,42 @@ async function verifyBrowserBehavior() {
       }
     }
 
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    try {
+      const computedMotion = await page.evaluate(() => {
+        document.documentElement.classList.remove("dark", "brutal")
+        const interactive = document.createElement("div")
+        interactive.style.transition = "var(--transition-interactive)"
+        const surface = document.createElement("div")
+        surface.style.transition = "var(--transition-surface)"
+        const pop = document.createElement("div")
+        pop.style.animation = "var(--animate-pop-in)"
+        document.body.append(interactive, surface, pop)
+        const result = {
+          interactive: getComputedStyle(interactive).transitionDuration,
+          surface: getComputedStyle(surface).transitionDuration,
+          popIn: getComputedStyle(pop).animationDuration,
+        }
+        interactive.remove()
+        surface.remove()
+        pop.remove()
+        return result
+      })
+      const allEqualSeconds = (value, expected) => value.split(",").every(part => Number.parseFloat(part) === expected)
+      expect(allEqualSeconds(computedMotion.interactive, 0.12), `--transition-interactive must compute to 0.12s; received ${computedMotion.interactive}`)
+      expect(allEqualSeconds(computedMotion.surface, 0.26), `--transition-surface must compute to 0.26s; received ${computedMotion.surface}`)
+      expect(allEqualSeconds(computedMotion.popIn, 0.34), `--animate-pop-in must compute to 0.34s; received ${computedMotion.popIn}`)
+    }
+    finally {
+      await page.emulateMedia({ reducedMotion: "reduce" })
+    }
+
+    const motionSpecimenDurations = await page.locator(".motion-demo__bar").evaluateAll(elements =>
+      elements.map(element => getComputedStyle(element).transitionDuration),
+    )
+    expect(motionSpecimenDurations.length === 11, `Effects page must render 6 duration + 5 motion-duration role previews; received ${motionSpecimenDurations.length}`)
+    expect(motionSpecimenDurations.every(isZero), `All motion duration and role specimens must compute to zero duration under reduced motion; received ${JSON.stringify(motionSpecimenDurations)}`)
+
     const transitionDurations = await page.locator(".transition-demo").first().evaluate((element) => {
       const dot = element.querySelector(".transition-demo__dot")
       return {
