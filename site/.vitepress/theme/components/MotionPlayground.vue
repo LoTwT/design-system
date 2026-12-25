@@ -523,6 +523,22 @@ onBeforeUnmount(() => {
   --mp-scale: 1;
 }
 
+.mp-root code {
+  font-family: var(--font-mono);
+  font-size: 1em;
+  line-height: inherit;
+  padding: 0.0625rem var(--spacing-1);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  transition: none;
+}
+
+.mp-root .mp-controls__notice code {
+  background: transparent;
+  color: inherit;
+}
+
 .mp-root--controls {
   margin-block: var(--spacing-4) var(--spacing-6);
 }

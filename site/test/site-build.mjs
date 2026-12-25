@@ -502,22 +502,44 @@ async function verifyBrowserBehavior() {
       expect(Math.abs(Number.parseFloat(animDurations4x.fadeIn) - 0.72) < 0.01, `4x animate-fade-in must compute to 0.72s; received ${animDurations4x.fadeIn}`)
       expect(Math.abs(Number.parseFloat(animDurations4x.popIn) - 1.36) < 0.01, `4x animate-pop-in must compute to 1.36s; received ${animDurations4x.popIn}`)
 
-      // Reset playback scale to 1x before testing micro & component pattern interactions.
-      await page.locator('[data-scale="1"]').click()
-
-      // Micro-interactions & overlays: Popover open/close, Accordion expand, Toast trigger/dismiss
+      // Inspect Popover asymmetric [data-state="closing"] transition at 4x (480ms window) before resetting to 1x.
       await page.locator("[data-popover-toggle]").click()
       await page.waitForFunction(() => document.querySelector("[data-popover-panel]")?.getAttribute("data-state") === "open")
       await page.locator("[data-popover-close]").click()
+      await page.waitForFunction(() => document.querySelector("[data-popover-panel]")?.getAttribute("data-state") === "closing")
+      const popoverClosing = await page.locator("[data-popover-panel]").evaluate((el) => {
+        const style = getComputedStyle(el)
+        return { property: style.transitionProperty, duration: style.transitionDuration }
+      })
+      expect(
+        popoverClosing.property === "opacity" && Math.abs(Number.parseFloat(popoverClosing.duration) - 0.48) < 0.01,
+        `Popover closing state must override to opacity-only 480ms at 4x; received ${JSON.stringify(popoverClosing)}`,
+      )
       await page.waitForFunction(() => document.querySelector("[data-popover-panel]") === null)
 
-      await page.locator('[data-accordion-trigger="grid-rows"]').click()
-      const accordionOpen = await page.locator('[data-accordion-panel="grid-rows"]').getAttribute("data-open")
-      expect(accordionOpen === "true", `Accordion panel must open on click; received ${accordionOpen}`)
+      // Reset playback scale to 1x before testing remaining micro & component pattern interactions.
+      await page.locator('[data-scale="1"]').click()
 
+      await page.locator('[data-accordion-trigger="grid-rows"]').click()
+      const accordionState = await page.locator('[data-accordion-panel="grid-rows"]').evaluate(el => ({
+        open: el.getAttribute("data-open"),
+        duration: getComputedStyle(el).transitionDuration,
+      }))
+      expect(
+        accordionState.open === "true" && Math.abs(Number.parseFloat(accordionState.duration) - 0.42) < 0.01,
+        `Accordion panel must open at 420ms (--motion-duration-layout); received ${JSON.stringify(accordionState)}`,
+      )
+
+      // Toast notifications stay capped at max 3 items
+      await page.locator("[data-toast-stack]").click()
+      await page.waitForFunction(() => document.querySelectorAll("[data-toast-item]").length === 3)
       await page.locator("[data-toast-trigger]").click()
-      await page.waitForFunction(() => document.querySelectorAll("[data-toast-item]").length === 1)
-      await page.locator("[data-toast-dismiss]").first().click()
+      const toastCountCapped = await page.locator("[data-toast-item]").count()
+      expect(toastCountCapped <= 3, `Stacked toasts must stay capped at <= 3; received ${toastCountCapped}`)
+      while (await page.locator("[data-toast-dismiss]").count() > 0) {
+        await page.locator("[data-toast-dismiss]").first().click()
+        await page.waitForTimeout(160)
+      }
       await page.waitForFunction(() => document.querySelectorAll("[data-toast-item]").length === 0)
 
       // Expand & copy at least one CSS recipe
@@ -526,11 +548,19 @@ async function verifyBrowserBehavior() {
       expect(recipeExpanded === "true", `CSS recipe disclosure must expand; received ${recipeExpanded}`)
       await page.locator('[data-recipe-copy="micro-tactile"]').click()
 
-      // 6 component motion patterns: Skeleton toggle, Hover Card, Form invalid, List add/remove, View Switch, Drag & Drop move up
+      // 6 component motion patterns: Skeleton toggle, Hover Label click & Card, Form invalid nudge, List add/remove, View Switch, Drag & Drop FLIP & Ink border
       await page.locator("[data-skeleton-toggle]").click()
       await page.waitForFunction(() => document.querySelector('[data-skeleton-active="false"]') !== null)
       await page.locator("[data-skeleton-toggle]").click()
       await page.waitForFunction(() => document.querySelector('[data-skeleton-active="true"]') !== null)
+
+      // Mouse click on Label toolbar button must keep tooltip hidden (focus does not reopen on pointer press)
+      await page.locator('[data-label-tool="bold"]').click()
+      const labelAfterMouseClick = await page.locator("[data-hover-label-popup]").getAttribute("data-state")
+      expect(
+        labelAfterMouseClick === "closed",
+        `Mouse click on Label toolbar trigger must keep tooltip hidden; received ${labelAfterMouseClick}`,
+      )
 
       await page.locator("[data-hover-card-trigger]").click()
       const hoverCardState = await page.locator("[data-hover-card-popup]").getAttribute("data-state")
@@ -540,13 +570,23 @@ async function verifyBrowserBehavior() {
       expect(hoverCardClosed === "closed", `Escape must close hover card; received ${hoverCardClosed}`)
 
       await page.locator("[data-form-submit-invalid]").click()
-      const formInvalidState = await page.evaluate(() => ({
-        ariaInvalid: document.querySelector("[data-form-input]")?.getAttribute("aria-invalid"),
-        errorOpen: document.querySelector("[data-form-error-region]")?.getAttribute("data-open"),
-      }))
+      await page.waitForFunction(() => document.querySelector("[data-form-input]")?.getAttribute("data-submit-error") === "true")
+      const formInvalidState = await page.evaluate(() => {
+        const input = document.querySelector("[data-form-input]")
+        const style = input ? getComputedStyle(input) : null
+        return {
+          ariaInvalid: input?.getAttribute("aria-invalid"),
+          errorOpen: document.querySelector("[data-form-error-region]")?.getAttribute("data-open"),
+          animationName: style?.animationName,
+          animationDuration: style?.animationDuration,
+        }
+      })
       expect(
-        formInvalidState.ariaInvalid === "true" && formInvalidState.errorOpen === "true",
-        `Invalid form submit must show inline error; received ${JSON.stringify(formInvalidState)}`,
+        formInvalidState.ariaInvalid === "true"
+        && formInvalidState.errorOpen === "true"
+        && formInvalidState.animationName !== "none"
+        && Math.abs(Number.parseFloat(formInvalidState.animationDuration ?? "0") - 0.26) < 0.01,
+        `Invalid form submit must show inline error and trigger 260ms nudge animation; received ${JSON.stringify(formInvalidState)}`,
       )
 
       const listCountBefore = await page.locator("[data-list-item]").count()
@@ -560,10 +600,83 @@ async function verifyBrowserBehavior() {
 
       const dndBefore = await page.locator("[data-dnd-item]").evaluateAll(els => els.map(el => el.getAttribute("data-dnd-item")))
       await page.locator('[data-dnd-up="roles"]').click()
+      await page.waitForFunction(() => {
+        const el = document.querySelector('[data-dnd-item="roles"]')
+        return Boolean(el && el.getAnimations().some(anim => "transitionProperty" in anim && anim.transitionProperty === "transform"))
+      })
       const dndAfter = await page.locator("[data-dnd-item]").evaluateAll(els => els.map(el => el.getAttribute("data-dnd-item")))
       expect(
         dndBefore[1] === "roles" && dndAfter[0] === "roles",
-        `Drag & drop move-up button must reorder roles to index 0; before=${JSON.stringify(dndBefore)}, after=${JSON.stringify(dndAfter)}`,
+        `Drag & drop move-up button must reorder roles to index 0 with active FLIP transform transition; before=${JSON.stringify(dndBefore)}, after=${JSON.stringify(dndAfter)}`,
+      )
+
+      // Verify Ink (.dark) active drag border resolves to --border-strong
+      await page.evaluate(() => {
+        document.documentElement.classList.add("dark")
+      })
+      const firstDndItem = page.locator("[data-dnd-item]").first()
+      await firstDndItem.scrollIntoViewIfNeeded()
+      const dragBox = await firstDndItem.boundingBox()
+      expect(dragBox !== null, "DnD item must have a bounding box")
+      await page.mouse.move(dragBox.x + 24, dragBox.y + dragBox.height / 2)
+      await page.mouse.down()
+      try {
+        await page.mouse.move(dragBox.x + 24, dragBox.y + dragBox.height / 2 + 20)
+        await page.waitForFunction(() => document.querySelector('[data-dnd-item][data-dragging="true"]') !== null)
+        // Wait for the 120ms border-color transition to settle to --border-strong.
+        await page.waitForFunction(() => {
+          const dragging = document.querySelector('[data-dnd-item][data-dragging="true"]')
+          if (!dragging)
+            return false
+          const ref = document.createElement("span")
+          ref.style.color = "var(--border-strong)"
+          document.body.append(ref)
+          const expected = getComputedStyle(ref).color
+          ref.remove()
+          return getComputedStyle(dragging).borderTopColor === expected
+        })
+        const inkDragBorder = await page.evaluate(() => {
+          const dragging = document.querySelector('[data-dnd-item][data-dragging="true"]')
+          const ref = document.createElement("span")
+          ref.style.color = "var(--border-strong)"
+          document.body.append(ref)
+          const expected = getComputedStyle(ref).color
+          ref.remove()
+          return {
+            actual: dragging ? getComputedStyle(dragging).borderTopColor : null,
+            expected,
+          }
+        })
+        expect(
+          inkDragBorder.actual === inkDragBorder.expected,
+          `Ink dragging item must use --border-strong border; received ${JSON.stringify(inkDragBorder)}`,
+        )
+      }
+      finally {
+        await page.mouse.up()
+        await page.evaluate(() => {
+          document.documentElement.classList.remove("dark")
+        })
+      }
+
+      // Check inline code font-size (>= 12px) and zero residual .vp-doc transition
+      const inlineCodeCheck = await page.evaluate(() => {
+        const codes = [...document.querySelectorAll("[data-motion-section] code, [data-motion-micro-demos] code, [data-motion-pattern-demos] code")]
+        const undersized = []
+        const transitioning = []
+        for (const el of codes) {
+          const style = getComputedStyle(el)
+          const size = Number.parseFloat(style.fontSize)
+          if (size < 12)
+            undersized.push(`${el.textContent?.trim()}:${style.fontSize}`)
+          if (style.transitionDuration.split(",").some(d => Number.parseFloat(d) !== 0))
+            transitioning.push(`${el.textContent?.trim()}:${style.transitionDuration}`)
+        }
+        return { count: codes.length, undersized, transitioning }
+      })
+      expect(
+        inlineCodeCheck.count > 0 && inlineCodeCheck.undersized.length === 0 && inlineCodeCheck.transitioning.length === 0,
+        `Motion inline code must stay >= 12px with zero transition; received ${JSON.stringify(inlineCodeCheck)}`,
       )
 
       // Check touch targets (>= 44x44) inside the new micro & pattern demos
@@ -630,28 +743,96 @@ async function verifyBrowserBehavior() {
       `All active animation specimens must compute to 0s under reduced motion; received ${JSON.stringify(reducedMotionDurations.animations)}`,
     )
 
-    // Verify new micro & pattern demos obey prefers-reduced-motion: reduce
+    // Verify new micro & pattern demos obey prefers-reduced-motion: reduce across active states
+    await page.locator("[data-popover-toggle]").click()
+    await page.waitForFunction(() => document.querySelector("[data-popover-panel]")?.getAttribute("data-state") === "open")
+    await page.locator("[data-toast-trigger]").click()
+    await page.waitForFunction(() => document.querySelectorAll("[data-toast-item]").length >= 1)
+    await page.locator("[data-hover-card-trigger]").click()
+    await page.locator('[data-hover-preview-row="motion-spec"]').click()
     await page.locator("[data-form-submit-invalid]").click()
-    const reducedNewDemos = await page.evaluate(() => {
-      const transitions = [
-        ...document.querySelectorAll(
-          "[data-motion-micro-demos] .mmd-elev-card, [data-motion-micro-demos] .mmd-acc-panel, [data-motion-pattern-demos] .mpd-error-region, [data-motion-pattern-demos] .mpd-view-pane[data-state='active'], [data-motion-pattern-demos] .mpd-dnd-item",
-        ),
-      ].map(el => getComputedStyle(el).transitionDuration)
-      const skeleton = document.querySelector(".mpd-skeleton")
-      const progress = document.querySelector("[data-progress-bar]")
+    await page.waitForFunction(() => document.querySelector("[data-form-input]")?.getAttribute("data-submit-error") === "true")
+    const reducedFormNudge = await page.evaluate(() => {
       const formInput = document.querySelector("[data-form-input]")
+      const style = formInput ? getComputedStyle(formInput) : null
       return {
-        transitions,
-        skeletonAnim: skeleton ? getComputedStyle(skeleton).animationName : null,
-        progressAnim: progress ? getComputedStyle(progress).animationName : null,
-        progressTransform: progress ? getComputedStyle(progress).transform : null,
-        formAnim: formInput ? getComputedStyle(formInput).animationName : null,
+        attr: formInput?.getAttribute("data-submit-error"),
+        anim: style?.animationName ?? null,
+        dur: style?.animationDuration ?? "",
       }
     })
     expect(
-      reducedNewDemos.transitions.length > 0 && reducedNewDemos.transitions.every(isZero),
-      `New micro/pattern transitions must compute to 0s under reduced motion; received ${JSON.stringify(reducedNewDemos.transitions)}`,
+      reducedFormNudge.attr === "true" && reducedFormNudge.anim === "none" && isZero(reducedFormNudge.dur),
+      `Form submit nudge must stay disabled via CSS under reduced motion when data-submit-error="true"; received ${JSON.stringify(reducedFormNudge)}`,
+    )
+
+    const reduceListBefore = await page.locator("[data-list-item]").count()
+    await page.locator("[data-list-add]").click()
+    await page.waitForFunction(expected => document.querySelectorAll("[data-list-item]").length === expected, reduceListBefore + 1)
+
+    const reduceDndItem = page.locator("[data-dnd-item]").first()
+    await reduceDndItem.scrollIntoViewIfNeeded()
+    const reduceDragBox = await reduceDndItem.boundingBox()
+    expect(reduceDragBox !== null, "DnD item must have a bounding box in reduced motion")
+    await page.mouse.move(reduceDragBox.x + 24, reduceDragBox.y + reduceDragBox.height / 2)
+    await page.mouse.down()
+    let reducedNewDemos
+    try {
+      await page.mouse.move(reduceDragBox.x + 24, reduceDragBox.y + reduceDragBox.height / 2 + 24)
+      await page.waitForFunction(() => document.querySelector('[data-dnd-item][data-dragging="true"]') !== null)
+      reducedNewDemos = await page.evaluate(() => {
+        const selectors = [
+          "[data-motion-micro-demos] .mmd-elev-card",
+          "[data-motion-micro-demos] .mmd-acc-panel",
+          "[data-popover-panel]",
+          "[data-toast-item]",
+          "[data-hover-card-popup]",
+          "[data-hover-preview-popup]",
+          "[data-motion-pattern-demos] .mpd-error-region",
+          "[data-list-item]",
+          "[data-list-item] .mpd-list-row-content",
+          "[data-motion-pattern-demos] .mpd-view-pane[data-state='active']",
+          "[data-dnd-item]",
+          "[data-dnd-item][data-dragging='true'] .mpd-dnd-body",
+        ]
+        const transitions = selectors.flatMap(sel =>
+          [...document.querySelectorAll(sel)].map(el => ({ sel, dur: getComputedStyle(el).transitionDuration })),
+        )
+        const noDisplacementSelectors = [
+          "[data-popover-panel]",
+          "[data-toast-item]",
+          "[data-hover-card-popup]",
+          "[data-hover-preview-popup]",
+          "[data-list-item] .mpd-list-row-content",
+          "[data-motion-pattern-demos] .mpd-view-pane[data-state='active']",
+          "[data-dnd-item][data-dragging='true'] .mpd-dnd-body",
+        ]
+        const transforms = noDisplacementSelectors.flatMap(sel =>
+          [...document.querySelectorAll(sel)].map(el => ({ sel, transform: getComputedStyle(el).transform })),
+        )
+        const skeleton = document.querySelector(".mpd-skeleton")
+        const progress = document.querySelector("[data-progress-bar]")
+        return {
+          transitions,
+          transforms,
+          skeletonAnim: skeleton ? getComputedStyle(skeleton).animationName : null,
+          progressAnim: progress ? getComputedStyle(progress).animationName : null,
+          progressTransform: progress ? getComputedStyle(progress).transform : null,
+        }
+      })
+    }
+    finally {
+      await page.mouse.up()
+    }
+
+    expect(
+      reducedNewDemos.transitions.length > 0 && reducedNewDemos.transitions.every(entry => isZero(entry.dur)),
+      `All active micro/pattern transitions must compute to 0s under reduced motion; received ${JSON.stringify(reducedNewDemos.transitions)}`,
+    )
+    expect(
+      reducedNewDemos.transforms.length > 0
+      && reducedNewDemos.transforms.every(entry => entry.transform === "none" || entry.transform === "matrix(1, 0, 0, 1, 0, 0)"),
+      `Active reduced-motion demos must have zero displacement/scale; received ${JSON.stringify(reducedNewDemos.transforms)}`,
     )
     expect(
       reducedNewDemos.skeletonAnim === "none",
@@ -661,10 +842,8 @@ async function verifyBrowserBehavior() {
       reducedNewDemos.progressAnim === "none" && reducedNewDemos.progressTransform === "matrix(1, 0, 0, 1, 0, 0)",
       `Indeterminate progress bar must stop animation and degrade to static 100% bar under reduced motion; received ${JSON.stringify(reducedNewDemos)}`,
     )
-    expect(
-      reducedNewDemos.formAnim === "none",
-      `Form submit nudge must be disabled under reduced motion; received ${reducedNewDemos.formAnim}`,
-    )
+    await page.locator("[data-list-remove]").first().click()
+    await page.waitForFunction(expected => document.querySelectorAll("[data-list-item]").length === expected, reduceListBefore)
 
     await page.setViewportSize({ height: 844, width: 1280 })
     for (const dark of [false, true]) {

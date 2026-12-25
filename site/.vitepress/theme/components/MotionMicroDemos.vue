@@ -119,11 +119,11 @@ const accordionItems = [
   {
     id: "grid-rows",
     title: "Why use grid-template-rows instead of max-height?",
-    body: "Grid track interpolation measures the intrinsic content height without guessing an arbitrary max-height ceiling, keeping the 340ms expand and 180ms collapse pace consistent regardless of copy length.",
+    body: "Grid track interpolation measures the intrinsic content height without guessing an arbitrary max-height ceiling, keeping the 420ms expand and 180ms collapse pace consistent regardless of copy length.",
   },
   {
     id: "asymmetric-close",
-    title: "Why collapse faster (180ms) than expand (340ms)?",
+    title: "Why collapse faster (180ms) than expand (420ms)?",
     body: "Opening reveals new reading context and benefits from a calm ease-out settle; collapsing clears space the user is already finished with and exits briskly via --ease-in-soft.",
   },
 ] as const
@@ -331,7 +331,7 @@ const recipes = {
 }
 .disclosure-panel[data-open="true"] {
   grid-template-rows: 1fr;
-  transition: grid-template-rows var(--motion-duration-enter) var(--ease-out-soft);
+  transition: grid-template-rows var(--motion-duration-layout) var(--ease-out-soft);
 }
 .disclosure-inner {
   overflow: hidden;
@@ -341,7 +341,7 @@ const recipes = {
 }
 .disclosure-trigger[aria-expanded="true"] .disclosure-chevron {
   transform: rotate(180deg);
-  transition: transform var(--motion-duration-enter) var(--ease-out-soft);
+  transition: transform var(--motion-duration-layout) var(--ease-out-soft);
 }
 @media (prefers-reduced-motion: reduce) {
   .disclosure-panel,
@@ -562,10 +562,10 @@ onBeforeUnmount(() => {
         <div class="min-w-0">
           <h3 class="mmd-title">Accordion disclosure</h3>
           <p class="mmd-desc">
-            Controlled height exception using <code>grid-template-rows: 0fr → 1fr</code> (<code>340ms</code> <code>--ease-out-soft</code> open, <code>180ms</code> <code>--ease-in-soft</code> close) with zero layout snap.
+            Controlled height exception using <code>grid-template-rows: 0fr → 1fr</code> (<code>420ms</code> <code>--motion-duration-layout</code> + <code>--ease-out-soft</code> open, <code>180ms</code> <code>--ease-in-soft</code> close) with zero layout snap.
           </p>
         </div>
-        <span class="mmd-tag" translate="no">340ms / 180ms</span>
+        <span class="mmd-tag" translate="no">420ms / 180ms</span>
       </div>
 
       <div class="mmd-stage mmd-acc-list">
@@ -687,6 +687,17 @@ onBeforeUnmount(() => {
   gap: var(--spacing-4);
   margin-block: var(--spacing-4) var(--spacing-6);
   min-width: 0;
+}
+
+.mmd-root code {
+  font-family: var(--font-mono);
+  font-size: 1em;
+  line-height: inherit;
+  padding: 0.0625rem var(--spacing-1);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  transition: none;
 }
 
 .mmd-card {
@@ -918,6 +929,10 @@ onBeforeUnmount(() => {
 }
 
 @media (hover: hover) {
+  .mmd-link:hover {
+    color: var(--reading-link-hover);
+  }
+
   .mmd-link:hover::after {
     opacity: 1;
     transform: scaleX(1);
@@ -1099,7 +1114,7 @@ onBeforeUnmount(() => {
 
 .mmd-acc-chevron.is-open {
   transform: rotate(180deg);
-  transition-duration: calc(var(--motion-duration-enter) * var(--mp-scale, 1));
+  transition-duration: calc(var(--motion-duration-layout) * var(--mp-scale, 1));
   transition-timing-function: var(--ease-out-soft);
 }
 
@@ -1113,7 +1128,7 @@ onBeforeUnmount(() => {
 
 .mmd-acc-panel[data-open="true"] {
   grid-template-rows: 1fr;
-  transition-duration: calc(var(--motion-duration-enter) * var(--mp-scale, 1));
+  transition-duration: calc(var(--motion-duration-layout) * var(--mp-scale, 1));
   transition-timing-function: var(--ease-out-soft);
 }
 

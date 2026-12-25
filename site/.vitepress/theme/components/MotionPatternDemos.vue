@@ -74,11 +74,13 @@ const labelTools = [
 
 const activeLabelId = ref<string | null>(null)
 const labelWarm = ref(false)
+const labelPointerSuppressed = ref(false)
 const labelStatus = ref("Idle · 500ms cold open")
 let labelOpenTimer: ReturnType<typeof setTimeout> | undefined
 let labelWarmTimer: ReturnType<typeof setTimeout> | undefined
 
 function onLabelEnter(id: string) {
+  labelPointerSuppressed.value = false
   cancelTimer(labelOpenTimer)
   cancelTimer(labelWarmTimer)
   if (labelWarm.value || reducedMotionActive.value) {
@@ -97,6 +99,7 @@ function onLabelEnter(id: string) {
 }
 
 function onLabelLeave() {
+  labelPointerSuppressed.value = false
   cancelTimer(labelOpenTimer)
   activeLabelId.value = null
   if (labelWarm.value) {
@@ -113,19 +116,26 @@ function onLabelLeave() {
   }
 }
 
-function onLabelFocus(id: string) {
+function onLabelFocus(id: string, event: FocusEvent) {
+  if (labelPointerSuppressed.value)
+    return
+  const el = event.currentTarget as HTMLElement | null
+  if (el && !el.matches(":focus-visible"))
+    return
   cancelTimer(labelOpenTimer)
   activeLabelId.value = id
   labelStatus.value = "Keyboard focus · 0ms immediate"
 }
 
 function onLabelBlur() {
+  labelPointerSuppressed.value = false
   cancelTimer(labelOpenTimer)
   activeLabelId.value = null
   labelStatus.value = "Idle · 500ms cold open"
 }
 
 function onLabelPress() {
+  labelPointerSuppressed.value = true
   cancelTimer(labelOpenTimer)
   activeLabelId.value = null
   labelStatus.value = "Pressed · hidden until pointer leaves"
@@ -257,16 +267,14 @@ function triggerSubmitInvalidNudge() {
     fieldValue.value = "Invalid Slug!"
   }
   fieldError.value = true
-  if (reducedMotionActive.value) {
-    fieldNudging.value = false
-    return
-  }
   fieldNudging.value = false
   nextFrame(() => {
-    fieldNudging.value = true
-    const nudgeMs = Math.round(260 * playbackScale.value) + 40
-    nudgeTimer = schedule(nudgeMs, () => {
-      fieldNudging.value = false
+    nextFrame(() => {
+      fieldNudging.value = true
+      const nudgeMs = Math.round(260 * effectiveScale.value) + 40
+      nudgeTimer = schedule(nudgeMs, () => {
+        fieldNudging.value = false
+      })
     })
   })
 }
@@ -533,8 +541,10 @@ async function finishPointerDrag(event: PointerEvent) {
     flipShifts.value = { [movedId]: residualOffset }
     await nextTick()
     nextFrame(() => {
-      flipSnapping.value = false
-      flipShifts.value = {}
+      nextFrame(() => {
+        flipSnapping.value = false
+        flipShifts.value = {}
+      })
     })
   }
 }
@@ -562,8 +572,10 @@ async function moveDndItem(index: number, delta: -1 | 1) {
     }
     await nextTick()
     nextFrame(() => {
-      flipSnapping.value = false
-      flipShifts.value = {}
+      nextFrame(() => {
+        flipSnapping.value = false
+        flipShifts.value = {}
+      })
     })
   }
 }
@@ -753,7 +765,9 @@ const recipes = {
     transition-duration: var(--duration-instant);
     transition-delay: var(--duration-instant);
   }
-  .list-row-content {
+  .list-row-content,
+  .list-row[data-state="entering"] .list-row-content,
+  .list-row[data-state="leaving"] .list-row-content {
     transform: none;
     transition: opacity var(--duration-fast) var(--ease-standard);
   }
@@ -972,7 +986,7 @@ onBeforeUnmount(() => {
               :data-label-tool="tool.id"
               @pointerenter="onLabelEnter(tool.id)"
               @pointerleave="onLabelLeave"
-              @focus="onLabelFocus(tool.id)"
+              @focus="onLabelFocus(tool.id, $event)"
               @blur="onLabelBlur"
               @pointerdown="onLabelPress"
             >
@@ -1346,6 +1360,22 @@ onBeforeUnmount(() => {
   gap: var(--spacing-4);
   margin-block: var(--spacing-4) var(--spacing-6);
   min-width: 0;
+}
+
+.mpd-root code {
+  font-family: var(--font-mono);
+  font-size: 1em;
+  line-height: inherit;
+  padding: 0.0625rem var(--spacing-1);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  transition: none;
+}
+
+.mpd-root .mpd-error-copy code {
+  background: transparent;
+  color: inherit;
 }
 
 .mpd-card {
@@ -1863,13 +1893,18 @@ onBeforeUnmount(() => {
 }
 
 .mpd-mapping-list {
+  list-style: none;
   margin: 0;
-  padding-left: var(--spacing-4);
+  padding-left: 0;
   display: grid;
   gap: var(--spacing-1);
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
   color: var(--text-secondary);
+}
+
+.mpd-mapping-list li + li {
+  margin-top: 0;
 }
 
 /* ---------------------------------------------------------------------------
@@ -2255,7 +2290,7 @@ onBeforeUnmount(() => {
   transition-timing-function: var(--ease-standard);
 }
 
-:global(.dark) .mpd-dnd-item[data-dragging="true"] {
+.dark .mpd-dnd-item[data-dragging="true"] {
   border-color: var(--border-strong);
 }
 
