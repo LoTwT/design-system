@@ -13,7 +13,7 @@ import {
 import { byPrefix, parseTokens } from "./token-utils"
 
 const props = defineProps<{
-  section: "controls" | "durations" | "roles" | "curves" | "composites" | "patterns"
+  section: "controls" | "durations" | "roles" | "curves" | "composites"
 }>()
 
 const motionTokens = computed(() => parseTokens(motionCss))
@@ -130,39 +130,6 @@ const namedAnimations = computed(() =>
   }),
 )
 
-const componentPatterns = [
-  {
-    title: "Loading & skeleton",
-    tag: "1.6s loop (exempt)",
-    body: "Flat pure-color surface breathing between --surface-subtle and --surface-muted (no gradient shimmer), plus a 2px --text-accent scaleX progress line. Static in reduced motion.",
-  },
-  {
-    title: "Hover intent tiers",
-    tag: "500 / 700 / 900ms",
-    body: "Label 500ms / 400ms warm, Card 700ms / 300ms bridge, Preview 900ms / safePolygon. Action menus remain click-only; hover styles sit inside @media (hover: hover).",
-  },
-  {
-    title: "Form validation",
-    tag: "340ms / ±3px opt-in",
-    body: "Default grid-template-rows height reveal for inline errors. Optional single ±3px submit-only nudge (transform-only, never on input/blur, disabled in reduced motion).",
-  },
-  {
-    title: "List insert / remove",
-    tag: "≤ 520ms total",
-    body: "Overlapping 260ms height expand + delayed fade on insert (380ms total); 120ms fade-out then 260ms collapse on remove (380ms total). Never chain 260ms + 340ms.",
-  },
-  {
-    title: "View / content switch",
-    tag: "260ms · 6px rise",
-    body: "Explicit --motion-duration-surface (260ms) with 6px vertical rise (do not reuse --transition-motion). Outgoing view fades opacity-only in 120ms with zero displacement.",
-  },
-  {
-    title: "Drag & drop reorder",
-    tag: "1:1 track",
-    body: "Zero transform transition while dragging for 1:1 pointer tracking; drop settle and interruptible sibling displacement run at 260ms with --ease-out-soft (no keyframes).",
-  },
-] as const
-
 const referenceScales: Array<{ value: PlaybackScale, label: string }> = [
   { value: 1, label: "1×" },
   { value: 0.75, label: "0.75×" },
@@ -278,7 +245,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mp-root" :style="scaleStyle" :data-motion-section="section">
+  <div
+    class="mp-root"
+    :class="{ 'mp-root--controls': section === 'controls' }"
+    :style="scaleStyle"
+    :data-motion-section="section"
+  >
     <!-- Global two-group playback speed bar -->
     <section v-if="section === 'controls'" class="mp-controls" aria-label="Motion preview speed controls">
       <div class="mp-controls__groups">
@@ -543,29 +515,16 @@ onBeforeUnmount(() => {
         </article>
       </div>
     </section>
-
-    <!-- 5. Six component motion patterns (spec reference) -->
-    <section v-else-if="section === 'patterns'" class="mp-section">
-      <div class="mp-pattern-grid">
-        <article
-          v-for="pattern in componentPatterns"
-          :key="pattern.title"
-          class="mp-pattern-card"
-        >
-          <div class="mp-pattern-head">
-            <h3 class="mp-pattern-title">{{ pattern.title }}</h3>
-            <span class="mp-pattern-tag" translate="no">{{ pattern.tag }}</span>
-          </div>
-          <p class="mp-note">{{ pattern.body }}</p>
-        </article>
-      </div>
-    </section>
   </div>
 </template>
 
 <style scoped>
 .mp-root {
   --mp-scale: 1;
+}
+
+.mp-root--controls {
+  margin-block: var(--spacing-4) var(--spacing-6);
 }
 
 .mp-section {
@@ -577,11 +536,19 @@ onBeforeUnmount(() => {
 .mp-controls {
   display: grid;
   gap: var(--spacing-3);
-  margin-block: var(--spacing-4) var(--spacing-6);
   padding: var(--spacing-4);
   border: var(--border-width-surface) solid var(--border-default);
   border-radius: var(--radius-card);
-  background: var(--surface-panel);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 960px) {
+  .mp-root--controls {
+    position: sticky;
+    top: calc(var(--vp-nav-height, 64px) + 12px);
+    z-index: 10;
+  }
 }
 
 .mp-controls__groups {
@@ -1061,51 +1028,6 @@ onBeforeUnmount(() => {
   animation-fill-mode: both;
 }
 
-.mp-pattern-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-3);
-}
-
-.mp-pattern-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-2);
-  min-width: 0;
-  padding: var(--spacing-3) var(--spacing-4);
-  border: var(--border-width-surface) solid var(--border-default);
-  border-radius: var(--radius-card);
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-card);
-}
-
-.mp-pattern-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-2);
-}
-
-.mp-pattern-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-
-.mp-pattern-tag {
-  padding: 0 var(--spacing-2);
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--text-accent);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-}
-
 @media (max-width: 639px) {
   .mp-dur-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1115,8 +1037,7 @@ onBeforeUnmount(() => {
     grid-template-columns: 1fr;
   }
 
-  .mp-anim-grid,
-  .mp-pattern-grid {
+  .mp-anim-grid {
     grid-template-columns: 1fr;
   }
 }

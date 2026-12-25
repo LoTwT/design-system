@@ -4,6 +4,8 @@ import ColorSwatchGrid from "./components/ColorSwatchGrid.vue"
 import EffectsMotionCallout from "./components/EffectsMotionCallout.vue"
 import FontRoleSpecimen from "./components/FontRoleSpecimen.vue"
 import HomeLanding from "./components/HomeLanding.vue"
+import MotionMicroDemos from "./components/MotionMicroDemos.vue"
+import MotionPatternDemos from "./components/MotionPatternDemos.vue"
 import MotionPlayground from "./components/MotionPlayground.vue"
 import SemanticRoleGrid from "./components/SemanticRoleGrid.vue"
 import TokenPreview from "./components/TokenPreview.vue"
@@ -18,6 +20,8 @@ export default {
     app.component("EffectsMotionCallout", EffectsMotionCallout)
     app.component("FontRoleSpecimen", FontRoleSpecimen)
     app.component("HomeLanding", HomeLanding)
+    app.component("MotionMicroDemos", MotionMicroDemos)
+    app.component("MotionPatternDemos", MotionPatternDemos)
     app.component("MotionPlayground", MotionPlayground)
     app.component("SemanticRoleGrid", SemanticRoleGrid)
     app.component("TokenPreview", TokenPreview)

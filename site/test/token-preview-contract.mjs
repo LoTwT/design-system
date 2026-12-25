@@ -118,6 +118,8 @@ expectPageRegistration("site/tokens/motion.md", [
   '<MotionPlayground section="roles" />',
   '<MotionPlayground section="curves" />',
   '<MotionPlayground section="composites" />',
+  "<MotionMicroDemos />",
+  "<MotionPatternDemos />",
 ])
 expectPageRegistration("site/.vitepress/theme/components/MotionPlayground.vue", [
   'byPrefix(motionTokens.value, "duration-")',

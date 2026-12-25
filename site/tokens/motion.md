@@ -55,8 +55,14 @@ All four curves avoid spring overshoot and bounce, with explicit role separation
 - **Asymmetric entry & exit**: Entries settle calmly (`--motion-duration-enter` `340ms`); exits clear quickly (`--motion-duration-exit` `120ms`, or `--duration-normal` `180ms` for large modals/drawers) with opacity-first dismissal.
 - **Consumer `prefers-reduced-motion` ownership**: `@ayingott/theme` intentionally does not inject a global `prefers-reduced-motion` override. Consumers degrade displacement and scale to `var(--duration-fast)` (`120ms`) opacity fades and stop infinite loops at the component level — see the [Reduced motion recipe](/guide/getting-started#reduced-motion).
 
+## Micro-interactions & overlays
+
+Interactive Paper & Ink recipes for tactile controls, surface elevation, asymmetric overlays, controlled height disclosure, and stacked notifications. Every specimen responds to the playback scale bar above and includes a copyable pure CSS recipe built strictly from `@ayingott/theme` tokens.
+
+<MotionMicroDemos />
+
 ## Component motion patterns
 
-Spec reference summarizing the six component motion patterns defined in `docs/spec/paper-ink-motion.md` (`@ayingott/theme` ships the underlying CSS tokens; consumers or headless libraries own component state machines and hover intent timers).
+Interactive demonstrations and copyable CSS recipes for the six component motion patterns defined in `docs/spec/paper-ink-motion.md` (`@ayingott/theme` ships the underlying CSS tokens; consumers or headless libraries own component state machines and hover intent timers).
 
-<MotionPlayground section="patterns" />
+<MotionPatternDemos />
