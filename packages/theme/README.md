@@ -101,10 +101,13 @@ Use the scoped interaction utility with the existing accessibility utilities:
 
 `pressable` moves only inside `.brutal`, excludes disabled states, and owns a local reduced-motion and forced-colors fallback. The media fallbacks are preserved with Tailwind variants such as `md:pressable` and `brutal:pressable`, and with `@apply pressable`. The default entry still injects no global reduced-motion policy.
 
+Neo-Brutalism (`brutal.css`) is temporarily frozen for Neo-specific changes. Updates to shared `:root` motion tokens (`--duration-relaxed`, `--motion-duration-*`, `--transition-*`, `--animate-pop-in`) cascade under `.brutal` as usual; `pressable` keeps its `120ms` (`--duration-fast`) contract.
+
 ## Contract
 
 - Foundation tokens use `@theme static` so all token CSS variables are emitted. Tailwind generates utilities only for namespaces its core utilities read: color, font, text, font-weight, leading, tracking, spacing, size, radius, shadow, border-width, opacity, ease, animate, aspect, breakpoint, and container (for example `bg-lavender-500`, `size-icon-md`, `border-surface`, `opacity-disabled`).
 - `--z-*`, `--duration-*`, `--transition-*`, `--grid-gap-*`, `--grid-columns-*`, and `--border-style-*` are variable-only: classes such as `z-modal` or `duration-fast` generate nothing. Use them as `var(...)` or arbitrary values like `z-(--z-modal)`.
+- Motion exposes six physical durations (`--duration-instant` `0ms`, `--duration-fast` `120ms`, `--duration-normal` `180ms`, `--duration-slow` `260ms`, `--duration-relaxed` `340ms`, `--duration-slower` `420ms`) and five `:root` semantic duration roles (`--motion-duration-feedback` `120ms`, `--motion-duration-exit` `120ms`, `--motion-duration-surface` `260ms`, `--motion-duration-enter` `340ms`, `--motion-duration-layout` `420ms`). `--transition-interactive`, `--transition-surface`, `--transition-motion`, and `--animate-pop-in` reference those roles so `:root` overrides cascade; overriding a role in a local subtree requires redeclaring any dependent composite transition or animation variable in that subtree.
 - Semantic variables such as `--surface-canvas` and `--text-primary` are runtime CSS variables.
 - `--shadow-card`, `--shadow-panel`, and `--shadow-focus` are runtime variables remapped by Ink and Neo. The `shadow-card`, `shadow-panel`, and `shadow-focus` utilities read them, so they follow the active mode.
 - `--opacity-*` values are percentages, so they work with both `opacity-disabled` and color modifiers such as `bg-black/disabled`.

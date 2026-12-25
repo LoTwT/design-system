@@ -50,7 +50,7 @@ Defined in `packages/theme/src/foundation/`. Names like `--color-lavender-500`, 
 
 ### Layer tokens (system primitives)
 
-Defined in `packages/theme/src/layers/`. Names like `--z-header`, `--breakpoint-md`, `--container-reading`, `--grid-columns-page`, `--grid-gap-page`, `--touch-target-min`, `--opacity-overlay`, `--transition-interactive`. Use these directly when laying out structural concerns.
+Defined in `packages/theme/src/layers/`. Names like `--z-header`, `--breakpoint-md`, `--container-reading`, `--grid-columns-page`, `--grid-gap-page`, `--touch-target-min`, `--opacity-overlay`, `--motion-duration-enter`, `--transition-interactive`. Use these directly when laying out structural concerns or timing transitions.
 
 ### Semantic CSS variables (the primary API)
 
@@ -195,6 +195,8 @@ Use `pressable` only with the opt-in entry and compose accessibility utilities:
 
 `pressable` excludes disabled movement and owns a local reduced-motion and forced-colors fallback. These fallbacks travel with Tailwind variants and `@apply pressable`. Consumers still own family persistence and initial class placement. Removing `.brutal` is the clean fallback to Paper or Ink.
 
+Neo-Brutalism (`brutal.css`) is temporarily frozen: do not add Neo-specific styling or motion overrides. Shared `:root` motion tokens (`--duration-relaxed`, `--motion-duration-*`, `--transition-*`, `--animate-pop-in`) cascade under `.brutal` as usual, and `pressable` keeps its `120ms` (`--duration-fast`) timing.
+
 ## Fonts (opt-in)
 
 Font files ship inside the npm package, but `@ayingott/theme` does not load `fonts.css` automatically. Webfonts are not loaded by default. To enable Bricolage Grotesque, Space Mono, Literata, and LXGW WenKai in a consumer project, import `fonts.css` explicitly:
@@ -237,7 +239,10 @@ When producing visual artifacts (mockups, slides, prototype HTML), follow these 
 - **No nested containers or redundant borders**: Avoid cards inside cards or framing every internal block with borders. In Paper and Ink, build hierarchy first with typography, generous whitespace, and subtle surface shifts (`--surface-canvas`, `--surface-panel`, `--surface-elevated`). When a card container is needed, sit it on `var(--surface-elevated)` with `border: var(--border-width-surface) solid var(--border-default)`, `border-radius: var(--radius-card)`, and `box-shadow: var(--shadow-card)`.
 - **Single primary action**: Reserve `--accent-primary` for the single most important action in each view or group; keep competing actions secondary.
 - **Primary buttons** use `background: var(--accent-primary)` + `color: var(--accent-contrast)`, `border-radius: var(--radius-control)` (`0.5rem` in Paper/Ink, `0` in Neo), font family `var(--font-display)` weight 500, min-height `var(--touch-target-min)` (44px), `transition: var(--transition-interactive)`. Pair hover and active backgrounds with `--accent-contrast-hover` and `--accent-contrast-active` respectively. Note that composing `--size-control-md` (`40px`) with `touch-target` (`44px`) expands height to `44px`.
-- **Paper/Ink hover** may lift by `translateY(-1px)` with `var(--shadow-md)` when the consumer owns that interaction.
+- **Paper/Ink hover** may lift by `translateY(-1px)` with `var(--shadow-md)` when the consumer owns that interaction. Do not use `filter: brightness()` on Ink hover; share `--transition-surface` across Paper and Ink and convey hover with `--border-strong` and semantic lightness steps.
+- **Motion pacing and roles**: Use the six physical durations (`--duration-instant` `0ms`, `--duration-fast` `120ms`, `--duration-normal` `180ms`, `--duration-slow` `260ms`, `--duration-relaxed` `340ms`, `--duration-slower` `420ms`) through the five `:root` semantic roles (`--motion-duration-feedback` `120ms`, `--motion-duration-exit` `120ms`, `--motion-duration-surface` `260ms`, `--motion-duration-enter` `340ms`, `--motion-duration-layout` `420ms`). Use `--duration-normal` (`180ms`) for large modal or drawer exits. Pair easings by role with no bounces or springs: `--ease-standard` for color and regular state changes, `--ease-out-soft` for entry and settling, `--ease-in-soft` for exit, and `--ease-emphasized` for pop-in and large surface reveals.
+- **Composite transitions and overrides**: `--transition-motion` is for entry and state changes; override `transition-duration: var(--motion-duration-exit)` (or `var(--duration-normal)` for large modals/drawers) on closing states. Overriding `--motion-duration-*` on `:root` updates `--transition-*` and `--animate-pop-in` together; overriding a role inside a local subtree requires redeclaring any dependent composite variable (`--transition-surface`, `--transition-motion`, `--animate-pop-in`) on that subtree.
+- **Component-level `prefers-reduced-motion`**: The default package entry injects no global reduced-motion rule. Handle `prefers-reduced-motion: reduce` at the component level by removing translation/scale and fading opacity over `var(--duration-fast)` (`120ms`), instead of a global `0.01ms` wildcard override. Keep total discrete choreography at or under `520ms`, keep Paper/Ink theme switches instant by default, and keep focus rings instant or `var(--duration-fast)` with zero delay.
 - **Neo press feedback** uses the shipped `pressable` utility; do not reproduce its movement locally.
 - **Focus** is always visible. Use `focus-ring` for neutral controls, `focus-ring-inset` for inputs, and `focus-ring-on-accent` for primary accent buttons. Under increased contrast, outlines thicken to `3px` (Neo Dark retains its 2px dark inner ring on `focus-ring` and `focus-ring-inset` for dual-contrast visibility); under forced colors, outlines use system `Highlight`. Never strip the outline.
 - **Paper/Ink borders** are alpha derivatives at the default 1px (`thin`) thickness. **Neo borders** use the remapped structure width roles and semantic ink color.
@@ -322,6 +327,7 @@ These live in the design-system repository. Read them when the skill is not enou
 - `docs/index.md` — the documentation index; start here to find the right document.
 - `docs/architecture.md` — repository scope and the package contract.
 - `docs/spec/design-system-v1.0.md` — the V0 contract, including the §8 contrast table and §13 alignment notes.
+- `docs/spec/paper-ink-motion.md` — the Paper & Ink motion system: durations, easing roles, semantic duration roles, override rules, and global guardrails.
 - `docs/rfc/0001-theme-v0.md` — the implementation RFC (its font list is historical).
 - `docs/rfc/0002-reading-token-layer-v0.1.md` — the reading token layer RFC.
 - `docs/spec/rfc-brutal-theme.md` — the accepted Neo-Brutalism family RFC.

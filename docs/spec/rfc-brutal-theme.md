@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Accepted |
+| Status | Accepted (temporarily frozen for Neo-specific changes) |
 | Type | Additive minor; opt-in public CSS entry |
 | Accepted | 2026-07-18 |
 | Depends on | Paper & Ink paired theme, Ink dependency policy, muted headroom |
@@ -63,6 +63,10 @@ Zero radius, minimum border width, and zero-blur shadow checks apply to the fami
 ### 2.5 Pressable owns its local accessibility fallback
 
 `pressable` is scoped to `.brutal`. It uses `--duration-fast` and the existing easing token, excludes disabled states from hover/active movement, and composes with `focus-ring` and `touch-target`. It includes local `prefers-reduced-motion` and forced-colors fallbacks. The default entry still injects no global reduced-motion policy.
+
+### 2.6 Freeze status
+
+Neo-Brutalism (`brutal.css`, `semantic/brutal.css`, and `utilities/pressable.css`) is temporarily frozen: follow-up work does not introduce Neo-specific changes. Updates to shared `:root` motion tokens (`--duration-relaxed`, `--motion-duration-*`, `--transition-*`, `--animate-pop-in`) cascade under `.brutal` as usual; `brutal.css` does not hardcode legacy motion values, and `pressable` keeps its existing `120ms` (`--duration-fast`) contract.
 
 ## 3. Package structure
 

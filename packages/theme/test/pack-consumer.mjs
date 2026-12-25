@@ -190,6 +190,10 @@ try {
   @import "@ayingott/theme/fonts.css";
   @import "@ayingott/theme";
   `, ["bg-lavender-500", "text-neutral-950", "font-display", "font-reading", "font-mono", "rounded-card", "shadow-card", "shadow-focus", "focus-ring", "focus-ring-on-accent", "touch-target"])
+    for (const required of ["--duration-relaxed", "--motion-duration-enter"]) {
+      if (!defaultCss.includes(required))
+        throw new Error(`Tailwind ${tailwindVersion} default consumer compile is missing: ${required}`)
+    }
     for (const forbidden of [".brutal", "--shadow-hard-", ".pressable", "@media (prefers-reduced-motion: reduce)"]) {
       if (defaultCss.includes(forbidden))
         throw new Error(`Tailwind ${tailwindVersion} default consumer compile unexpectedly contains: ${forbidden}`)
