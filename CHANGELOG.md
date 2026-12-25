@@ -1,3 +1,9 @@
+## 0.5.0 - 2026-12-25
+
+### Fixed
+
+- **BREAKING** Refine color/focus contrast, 4px radius scale, and site baseline (#68)
+
 ## 0.4.0 - 2026-11-03
 
 ### Documentation
