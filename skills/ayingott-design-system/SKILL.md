@@ -446,11 +446,17 @@ Minimal consumer CSS recipes (using only shipped `@ayingott/theme` tokens and li
   .list-row,
   .list-row[data-state="leaving"],
   .sortable-item,
+  .sortable-item[data-dragging="true"],
   .sortable-item-body { transition-duration: var(--duration-instant); transition-delay: var(--duration-instant); }
   .hover-label,
+  .hover-label[data-state="open"],
   .hover-card,
+  .hover-card[data-state="open"],
   .hover-preview,
+  .hover-preview[data-state="open"],
   .list-row-content,
+  .list-row[data-state="entering"] .list-row-content,
+  .list-row[data-state="leaving"] .list-row-content,
   .view-pane[data-state="entering"],
   .view-pane[data-state="active"],
   .view-pane[data-state="leaving"] {

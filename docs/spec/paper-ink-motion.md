@@ -227,8 +227,7 @@ Neo-Brutalism（`@ayingott/theme/brutal.css`）当前处于暂时冻结状态，
 
   .top-progress-bar[data-state="indeterminate"] {
     animation: none;
-    transform: scaleX(1);
-    opacity: var(--opacity-muted);
+    transform: scaleX(0.35);
   }
 }
 ```
@@ -329,8 +328,11 @@ Neo-Brutalism（`@ayingott/theme/brutal.css`）当前处于暂时冻结状态，
 
 @media (prefers-reduced-motion: reduce) {
   .hover-label,
+  .hover-label[data-state="open"],
   .hover-card,
-  .hover-preview {
+  .hover-card[data-state="open"],
+  .hover-preview,
+  .hover-preview[data-state="open"] {
     transform: none;
     transition: opacity var(--duration-fast) var(--ease-standard);
   }
@@ -406,7 +408,8 @@ Neo-Brutalism（`@ayingott/theme/brutal.css`）当前处于暂时冻结状态，
 
 @media (prefers-reduced-motion: reduce) {
   .field-error-region,
-  .field-error-inner {
+  .field-error-inner,
+  .field-error-region[data-open="true"] .field-error-inner {
     transition-duration: var(--duration-instant);
   }
 
@@ -582,6 +585,7 @@ Neo-Brutalism（`@ayingott/theme/brutal.css`）当前处于暂时冻结状态，
 
 @media (prefers-reduced-motion: reduce) {
   .sortable-item,
+  .sortable-item[data-dragging="true"],
   .sortable-item-body {
     transition-duration: var(--duration-instant);
   }
