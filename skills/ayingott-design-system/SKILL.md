@@ -241,7 +241,7 @@ When producing visual artifacts (mockups, slides, prototype HTML), follow these 
 - **Primary buttons** use `background: var(--accent-primary)` + `color: var(--accent-contrast)`, `border-radius: var(--radius-control)` (`0.5rem` in Paper/Ink, `0` in Neo), font family `var(--font-display)` weight 500, min-height `var(--touch-target-min)` (44px), `transition: var(--transition-interactive)`. Pair hover and active backgrounds with `--accent-contrast-hover` and `--accent-contrast-active` respectively. Note that composing `--size-control-md` (`40px`) with `touch-target` (`44px`) expands height to `44px`.
 - **Paper/Ink hover** may lift by `translateY(-1px)` with `var(--shadow-md)` when the consumer owns that interaction. Do not use `filter: brightness()` on Ink hover; share `--transition-surface` across Paper and Ink and convey hover with `--border-strong` and semantic lightness steps.
 - **Motion pacing and roles**: Use the six physical durations (`--duration-instant` `0ms`, `--duration-fast` `120ms`, `--duration-normal` `180ms`, `--duration-slow` `260ms`, `--duration-relaxed` `340ms`, `--duration-slower` `420ms`) through the five `:root` semantic roles (`--motion-duration-feedback` `120ms`, `--motion-duration-exit` `120ms`, `--motion-duration-surface` `260ms`, `--motion-duration-enter` `340ms`, `--motion-duration-layout` `420ms`). Use `--duration-normal` (`180ms`) for large modal or drawer exits. Pair easings by role with no bounces or springs: `--ease-standard` for color and regular state changes, `--ease-out-soft` for entry and settling, `--ease-in-soft` for exit, and `--ease-emphasized` for pop-in and large surface reveals.
-- **Composite transitions and overrides**: `--transition-motion` is for entry and state changes; override `transition-duration: var(--motion-duration-exit)` (or `var(--duration-normal)` for large modals/drawers) on closing states. Overriding `--motion-duration-*` on `:root` updates `--transition-*` and `--animate-pop-in` together; overriding a role inside a local subtree requires redeclaring any dependent composite variable (`--transition-surface`, `--transition-motion`, `--animate-pop-in`) on that subtree.
+- **Composite transitions and overrides**: `--transition-motion` is for entry and state changes; override `transition-duration: var(--motion-duration-exit)` (or `var(--duration-normal)` for large modals/drawers) on closing states. Overriding `--motion-duration-*` on `:root` updates `--transition-*` and `--animate-pop-in` together; overriding a role inside a local subtree requires redeclaring any dependent composite variable (`--transition-*`, `--animate-pop-in`) on that subtree.
 - **Component-level `prefers-reduced-motion`**: The default package entry injects no global reduced-motion rule. Handle `prefers-reduced-motion: reduce` at the component level by removing translation/scale and fading opacity over `var(--duration-fast)` (`120ms`), instead of a global `0.01ms` wildcard override. Keep total discrete choreography at or under `520ms`, keep Paper/Ink theme switches instant by default, and keep focus rings instant or `var(--duration-fast)` with zero delay.
 - **Neo press feedback** uses the shipped `pressable` utility; do not reproduce its movement locally.
 - **Focus** is always visible. Use `focus-ring` for neutral controls, `focus-ring-inset` for inputs, and `focus-ring-on-accent` for primary accent buttons. Under increased contrast, outlines thicken to `3px` (Neo Dark retains its 2px dark inner ring on `focus-ring` and `focus-ring-inset` for dual-contrast visibility); under forced colors, outlines use system `Highlight`. Never strip the outline.
@@ -254,6 +254,212 @@ When producing visual artifacts (mockups, slides, prototype HTML), follow these 
 - **Backgrounds** are flat near-neutral surfaces. No gradients, no images, no patterns, no textures.
 - **Geometric motifs (no decorative dots)**: Reserve solid dots strictly for live states (online, running, alert). Use lines, outlined circles, and rotated squares in `var(--accent-primary)` sparingly at background corners or section breaks; never next to headings, labels, or controls, and never as pattern fills.
 - **Consumer-owned interaction patterns**: Keep secondary region actions hidden at rest and reveal them on hover, focus, or active interaction. For desktop multi-level menus, pair open/close delays with a safe-triangle pointer corridor.
+
+## Paper & Ink component motion patterns
+
+`@ayingott/theme` ships motion tokens only; consumers own component markup, state machines, and headless interaction delays. Use these six Paper & Ink patterns when building consumer components. Full specification and headless-library delay tables (Radix UI / Reka UI and Floating UI) live in `docs/spec/paper-ink-motion.md`.
+
+1. **Loading states (solid-color skeleton and top hairline progress)**
+   - **Skeleton**: Never use gradient shimmer sweeps (Paper & Ink allows no gradients). Breathe flat color between `--surface-subtle` and `--surface-muted` over `1.6s` with `--ease-standard`. Continuous loading loops are exempt from the `520ms` discrete choreography cap. Under `prefers-reduced-motion: reduce`, stop the animation and keep a static `--surface-subtle` placeholder.
+   - **Top hairline progress**: Use a `2px` solid `--text-accent` bar. For determinate progress, animate `transform: scaleX(...)` from `transform-origin: left center` with `var(--motion-duration-enter)` (`340ms`) and `var(--ease-out-soft)` (never animate `width`). For indeterminate progress, loop a restrained solid `--text-accent` bar with `transform` only (no gradient tail; exempt from the `520ms` cap). Under `prefers-reduced-motion: reduce`, set determinate duration to `var(--duration-instant)` and replace indeterminate motion with a static bar or status text.
+2. **Hover intent tiers (Label, Card, Preview)**
+   - **Division of labor**: Open/close intent delays, warm skip-delay windows, and pointer safe polygons belong to the consumer interaction layer or headless library, not `@ayingott/theme` CSS. Never use hover when the primary task is an action, text input, or selection menu (click-only boundary).
+   - **Label (tooltip, non-interactive)**: Open after `500ms` stationary hover; close on group leave with a `400ms` warm skip-delay; switch between triggers in the same group at `0ms` without flashing; hide on trigger press until pointer leave. Animate entry with `var(--motion-duration-feedback)` (`120ms`) and exit with `var(--motion-duration-feedback)` (`120ms`) or `var(--duration-instant)` (`0ms`) — never use an off-scale `80ms` duration.
+   - **Card (hover card with clickable items)**: Open at `700ms`, close with a `300ms` buffer plus a transparent hit bridge across the gap. Enter with `var(--motion-duration-surface)` (`260ms`) + `4px` translation; exit with `var(--motion-duration-exit)` (`120ms`). Dismiss on `Esc` or outside click.
+   - **Preview (large preview card)**: Open at `900ms`, close with a `400ms` buffer and a diagonal safe-polygon corridor. Enter with `var(--motion-duration-enter)` (`340ms`) + `6–8px` translation; exit with `var(--motion-duration-exit)` (`120ms`) or `var(--duration-normal)` (`180ms`). Dismiss on `Esc` or outside click.
+   - **Accessibility and touch**: Wrap `:hover` rules in `@media (hover: hover)`. Show Label immediately on keyboard focus with `aria-describedby`. Restore focus on `Esc` for Card and Preview. Remove translation under `prefers-reduced-motion: reduce`.
+3. **Form validation and inline errors**
+   - **Default (expansion only)**: Switch input border to `var(--status-danger-border)` over `var(--motion-duration-feedback)` (`120ms`) with `var(--ease-standard)`. Reveal the inline message using the controlled height exception `grid-template-rows: 0fr` to `1fr` over `var(--motion-duration-enter)` (`340ms`) with `var(--ease-emphasized)` so controls below do not jump abruptly.
+   - **Optional enhancement (restrained `±3px` nudge)**: Trigger a single horizontal `±3px` nudge over `var(--motion-duration-surface)` (`260ms`) **only** when a submit attempt still fails validation — never on `blur` or `input`. Never rely on motion alone (always pair border color and inline text), animate `transform` only, and disable it completely under `prefers-reduced-motion: reduce`.
+4. **Single-item list insert and delete (strictly `≤ 520ms` total)**
+   - **Insert**: Expand row height (`grid-template-rows: 0fr` to `1fr`, `var(--motion-duration-surface)` `260ms`) and overlap content fade-in (for example, start a `260ms` fade after `var(--duration-fast)` `120ms`, totaling `380ms`; or sequential `260ms` + `260ms` = `520ms` max). Never chain `surface` (`260ms`) + `enter` (`340ms`) = `600ms`.
+   - **Delete**: Fade content out over `var(--motion-duration-exit)` (`120ms`, translation `≤ 4px`), then collapse row height over `var(--motion-duration-surface)` (`260ms`) — `380ms` total.
+   - **Reduced motion**: Drop height expansion/collapse animation and translation; fade opacity over `var(--duration-fast)` (`120ms`) or update immediately.
+5. **View and content-area switches (locked `6px` shift)**
+   - **Entering view**: Fade and lift `6px` over `var(--motion-duration-surface)` (`260ms`) with `var(--ease-out-soft)`. **Do not apply `--transition-motion` directly**, because its `transform` runs at `340ms` (`--motion-duration-enter`).
+   - **Leaving view**: Fade opacity only over `var(--motion-duration-exit)` (`120ms`) with `var(--ease-in-soft)` and zero translation.
+   - **Layout stability**: Avoid large full-page horizontal slides on desktop and prevent container height jumps during long-form switches. Under `prefers-reduced-motion: reduce`, remove the `6px` shift and fade opacity over `var(--duration-fast)` (`120ms`).
+6. **Drag-and-drop reorder**
+   - **Dragged item**: On pickup, apply `scale(1.018)` with `var(--shadow-lg)` in Paper and `var(--border-strong)` in Ink (no glow, no `filter`). **Never attach a `transform` transition while dragging** so pointer tracking stays 1:1 without lag. On drop, settle over `var(--motion-duration-surface)` (`260ms`) with `var(--ease-out-soft)`.
+   - **Sibling displacement**: Move siblings with an interruptible `transition` (FLIP or `transform var(--motion-duration-surface) var(--ease-out-soft)`, never `@keyframes`) and highlight the drop slot with a dashed border (`var(--border-width-control) var(--border-style-dashed) var(--border-strong)`) and `var(--accent-soft)` fill.
+   - **Reduced motion**: Remove the `scale(1.018)` lift and snap siblings and drop placement immediately (`var(--duration-instant)`).
+
+Minimal consumer CSS recipes (using only shipped `@ayingott/theme` tokens and literal values):
+
+```css
+/* 1. Loading: solid-color skeleton + 2px top progress */
+@keyframes skeleton-breathe {
+  0%, 100% { background-color: var(--surface-subtle); }
+  50% { background-color: var(--surface-muted); }
+}
+.skeleton {
+  background-color: var(--surface-subtle);
+  animation: skeleton-breathe 1.6s var(--ease-standard) infinite;
+}
+.top-progress-bar {
+  height: 2px;
+  background-color: var(--text-accent);
+  transform-origin: left center;
+  transition: transform var(--motion-duration-enter) var(--ease-out-soft);
+}
+
+/* 2. Hover overlays (open/close delays owned by consumer or headless library) */
+.hover-label {
+  z-index: var(--z-tooltip);
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity var(--motion-duration-feedback) var(--ease-in-soft),
+    transform var(--motion-duration-feedback) var(--ease-in-soft);
+}
+.hover-label[data-state="open"] {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--motion-duration-feedback) var(--ease-out-soft),
+    transform var(--motion-duration-feedback) var(--ease-out-soft);
+}
+.hover-card {
+  z-index: var(--z-popover);
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--motion-duration-exit) var(--ease-in-soft),
+    transform var(--motion-duration-exit) var(--ease-in-soft);
+}
+.hover-card[data-state="open"] {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--motion-duration-surface) var(--ease-out-soft),
+    transform var(--motion-duration-surface) var(--ease-out-soft);
+}
+.hover-preview {
+  z-index: var(--z-popover);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity var(--duration-normal) var(--ease-in-soft),
+    transform var(--duration-normal) var(--ease-in-soft);
+}
+.hover-preview[data-state="open"] {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--motion-duration-surface) var(--ease-standard),
+    transform var(--motion-duration-enter) var(--ease-out-soft);
+}
+@media (hover: hover) {
+  .hover-trigger:hover { border-color: var(--border-strong); }
+}
+
+/* 3. Form validation: default expansion + optional submit-only nudge */
+.field-input {
+  border: var(--border-width-control) solid var(--border-strong);
+  transition: border-color var(--motion-duration-feedback) var(--ease-standard);
+}
+.field-input[aria-invalid="true"] { border-color: var(--status-danger-border); }
+.field-error-region {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-duration-enter) var(--ease-emphasized);
+}
+.field-error-region[data-open="true"] { grid-template-rows: 1fr; }
+.field-error-inner { overflow: hidden; color: var(--status-danger-fg); }
+
+@keyframes field-nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  55% { transform: translateX(3px); }
+  80% { transform: translateX(-1.5px); }
+}
+.field-input[data-submit-error="true"] {
+  animation: field-nudge var(--motion-duration-surface) var(--ease-standard) 1;
+}
+
+/* 4. List insert/delete (380ms <= 520ms) */
+.list-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--motion-duration-surface) var(--ease-out-soft);
+}
+.list-row-content {
+  overflow: hidden;
+  transition:
+    opacity var(--motion-duration-surface) var(--ease-standard) var(--duration-fast),
+    transform var(--motion-duration-surface) var(--ease-out-soft) var(--duration-fast);
+}
+.list-row[data-state="entering"] { grid-template-rows: 0fr; }
+.list-row[data-state="entering"] .list-row-content { opacity: 0; transform: translateY(-4px); }
+.list-row[data-state="leaving"] {
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-duration-surface) var(--ease-standard) var(--motion-duration-exit);
+}
+.list-row[data-state="leaving"] .list-row-content {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity var(--motion-duration-exit) var(--ease-in-soft),
+    transform var(--motion-duration-exit) var(--ease-in-soft);
+}
+
+/* 5. View switch (explicit 260ms, not --transition-motion) */
+.view-pane[data-state="entering"] { opacity: 0; transform: translateY(6px); }
+.view-pane[data-state="active"] {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--motion-duration-surface) var(--ease-out-soft),
+    transform var(--motion-duration-surface) var(--ease-out-soft);
+}
+.view-pane[data-state="leaving"] {
+  opacity: 0;
+  transition: opacity var(--motion-duration-exit) var(--ease-in-soft);
+}
+
+/* 6. Drag-and-drop reorder (no transform transition while dragging) */
+.sortable-item {
+  transition:
+    transform var(--motion-duration-surface) var(--ease-out-soft),
+    box-shadow var(--motion-duration-feedback) var(--ease-standard),
+    border-color var(--motion-duration-feedback) var(--ease-standard);
+}
+.sortable-item[data-dragging="true"] {
+  box-shadow: var(--shadow-lg);
+  transition:
+    box-shadow var(--motion-duration-feedback) var(--ease-standard),
+    border-color var(--motion-duration-feedback) var(--ease-standard);
+}
+.dark .sortable-item[data-dragging="true"] { border-color: var(--border-strong); }
+.sortable-item[data-dragging="true"] .sortable-item-body { transform: scale(1.018); }
+.sortable-drop-slot {
+  background-color: var(--accent-soft);
+  border: var(--border-width-control) var(--border-style-dashed) var(--border-strong);
+  border-radius: var(--radius-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .field-input[data-submit-error="true"] { animation: none; }
+  .top-progress-bar,
+  .field-error-region,
+  .list-row,
+  .list-row[data-state="leaving"],
+  .sortable-item,
+  .sortable-item-body { transition-duration: var(--duration-instant); transition-delay: var(--duration-instant); }
+  .hover-label,
+  .hover-card,
+  .hover-preview,
+  .list-row-content,
+  .view-pane[data-state="entering"],
+  .view-pane[data-state="active"],
+  .view-pane[data-state="leaving"] {
+    transform: none;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+  .sortable-item[data-dragging="true"] .sortable-item-body { transform: none; }
+}
+```
 
 ## Out of scope — do not invent these
 
@@ -327,7 +533,7 @@ These live in the design-system repository. Read them when the skill is not enou
 - `docs/index.md` — the documentation index; start here to find the right document.
 - `docs/architecture.md` — repository scope and the package contract.
 - `docs/spec/design-system-v1.0.md` — the V0 contract, including the §8 contrast table and §13 alignment notes.
-- `docs/spec/paper-ink-motion.md` — the Paper & Ink motion system: durations, easing roles, semantic duration roles, override rules, and global guardrails.
+- `docs/spec/paper-ink-motion.md` — the Paper & Ink motion system: durations, easing roles, semantic duration roles, override rules, global guardrails, and the six component motion patterns.
 - `docs/rfc/0001-theme-v0.md` — the implementation RFC (its font list is historical).
 - `docs/rfc/0002-reading-token-layer-v0.1.md` — the reading token layer RFC.
 - `docs/spec/rfc-brutal-theme.md` — the accepted Neo-Brutalism family RFC.
