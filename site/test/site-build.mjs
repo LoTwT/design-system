@@ -468,13 +468,29 @@ async function verifyBrowserBehavior() {
       expect(relaxedLabelBefore?.trim() === "340ms", `1x relaxed label must be 340ms; received ${relaxedLabelBefore}`)
       expect(Math.abs(Number.parseFloat(relaxedDurBefore) - 0.34) < 0.01, `1x relaxed transitionDuration must be 0.34s; received ${relaxedDurBefore}`)
 
+      await page.locator('[data-play-animate="animate-fade-in"]').click()
+      await page.locator('[data-play-animate="animate-pop-in"]').click()
+      await page.waitForFunction(() => document.querySelectorAll(".mp-anim-box.is-playing").length === 2)
+      const animDurations1x = await page.evaluate(() => ({
+        fadeIn: getComputedStyle(document.querySelector('[data-animate-token="animate-fade-in"] .mp-anim-box.is-playing')).animationDuration,
+        popIn: getComputedStyle(document.querySelector('[data-animate-token="animate-pop-in"] .mp-anim-box.is-playing')).animationDuration,
+      }))
+      expect(Math.abs(Number.parseFloat(animDurations1x.fadeIn) - 0.18) < 0.01, `1x animate-fade-in must compute to 0.18s; received ${animDurations1x.fadeIn}`)
+      expect(Math.abs(Number.parseFloat(animDurations1x.popIn) - 0.34) < 0.01, `1x animate-pop-in must compute to 0.34s; received ${animDurations1x.popIn}`)
+
       await page.locator('[data-scale="4"]').click()
       const relaxedLabelAfter = await page.locator('[data-duration-token="duration-relaxed"] [data-duration-label]').textContent()
       const relaxedDurAfter = await page.locator('[data-duration-token="duration-relaxed"] .mp-dur-fill').evaluate(el => getComputedStyle(el).transitionDuration)
       const curveDotDurAfter = await page.locator(".mp-race-dot").first().evaluate(el => getComputedStyle(el).transitionDuration)
+      const animDurations4x = await page.evaluate(() => ({
+        fadeIn: getComputedStyle(document.querySelector('[data-animate-token="animate-fade-in"] .mp-anim-box.is-playing')).animationDuration,
+        popIn: getComputedStyle(document.querySelector('[data-animate-token="animate-pop-in"] .mp-anim-box.is-playing')).animationDuration,
+      }))
       expect(relaxedLabelAfter?.trim() === "340ms → 1360ms", `4x relaxed label must show 340ms → 1360ms; received ${relaxedLabelAfter}`)
       expect(Math.abs(Number.parseFloat(relaxedDurAfter) - 1.36) < 0.01, `4x relaxed transitionDuration must compute to 1.36s; received ${relaxedDurAfter}`)
       expect(Math.abs(Number.parseFloat(curveDotDurAfter) - 1.36) < 0.01, `4x curve dot transitionDuration must compute to 1.36s; received ${curveDotDurAfter}`)
+      expect(Math.abs(Number.parseFloat(animDurations4x.fadeIn) - 0.72) < 0.01, `4x animate-fade-in must compute to 0.72s; received ${animDurations4x.fadeIn}`)
+      expect(Math.abs(Number.parseFloat(animDurations4x.popIn) - 1.36) < 0.01, `4x animate-pop-in must compute to 1.36s; received ${animDurations4x.popIn}`)
 
       for (const width of [1280, 320]) {
         await page.setViewportSize({ height: 844, width })
@@ -494,12 +510,21 @@ async function verifyBrowserBehavior() {
     expect(await page.locator("[data-reduced-motion-notice]").isVisible(), "Reduced motion notice must render under prefers-reduced-motion: reduce")
 
     await page.locator("[data-play-durations]").click()
+    await page.locator("[data-play-roles]").click()
     await page.locator("[data-race-curves]").click()
+    for (const button of await page.locator("[data-play-composite]").all())
+      await button.click()
+    await page.locator('[data-play-animate="animate-fade-in"]').click()
+    await page.locator('[data-play-animate="animate-pop-in"]').click()
+    await page.waitForFunction(() =>
+      document.querySelectorAll(".mp-comp-box.is-active").length === 3
+      && document.querySelectorAll(".mp-anim-box.is-playing").length === 2,
+    )
     const reducedMotionDurations = await page.evaluate(() => {
       const transitions = [...document.querySelectorAll(".mp-dur-fill, .mp-role-fill, .mp-race-dot, .mp-comp-box")].map(
         element => getComputedStyle(element).transitionDuration,
       )
-      const animations = [...document.querySelectorAll(".mp-anim-box")].map(
+      const animations = [...document.querySelectorAll(".mp-anim-box.is-playing")].map(
         element => getComputedStyle(element).animationDuration,
       )
       return { transitions, animations }
@@ -510,7 +535,7 @@ async function verifyBrowserBehavior() {
     )
     expect(
       reducedMotionDurations.animations.length === 2 && reducedMotionDurations.animations.every(isZero),
-      `All animation specimens must compute to 0s under reduced motion; received ${JSON.stringify(reducedMotionDurations.animations)}`,
+      `All active animation specimens must compute to 0s under reduced motion; received ${JSON.stringify(reducedMotionDurations.animations)}`,
     )
 
     await page.setViewportSize({ height: 844, width: 1280 })

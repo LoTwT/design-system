@@ -93,6 +93,7 @@ const textTokens = computed(() => {
 }
 
 .ts-sample {
+  margin: 0;
   color: var(--text-primary);
   font-weight: var(--font-weight-regular);
 }

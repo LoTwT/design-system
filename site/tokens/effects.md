@@ -38,15 +38,4 @@ Radius steps follow integer multiples of `4px` (`--radius-sm` `4px`, `--radius-m
 
 ## Motion
 
-<div class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-card border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-4">
-  <div class="min-w-0">
-    <p class="m-0 font-display text-sm font-semibold text-[var(--text-primary)]">Looking for motion durations, roles, and easing curves?</p>
-    <p class="mt-1 mb-0 text-xs text-[var(--text-secondary)]">Physical durations, semantic duration roles, bezier curves, composite transitions, and component patterns are documented on the Motion page.</p>
-  </div>
-  <a
-    class="inline-flex min-h-[var(--touch-target-min)] items-center justify-center rounded-control border border-[var(--border-default)] bg-[var(--surface-elevated)] px-4 text-sm font-semibold text-[var(--text-primary)] no-underline hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]"
-    href="/tokens/motion"
-  >
-    Explore Motion →
-  </a>
-</div>
+<EffectsMotionCallout />

@@ -1,6 +1,7 @@
 import type { Theme } from "vitepress"
 import DefaultTheme from "vitepress/theme-without-fonts"
 import ColorSwatchGrid from "./components/ColorSwatchGrid.vue"
+import EffectsMotionCallout from "./components/EffectsMotionCallout.vue"
 import FontRoleSpecimen from "./components/FontRoleSpecimen.vue"
 import HomeLanding from "./components/HomeLanding.vue"
 import MotionPlayground from "./components/MotionPlayground.vue"
@@ -14,6 +15,7 @@ export default {
   extends: DefaultTheme,
   enhanceApp({ app }) {
     app.component("ColorSwatchGrid", ColorSwatchGrid)
+    app.component("EffectsMotionCallout", EffectsMotionCallout)
     app.component("FontRoleSpecimen", FontRoleSpecimen)
     app.component("HomeLanding", HomeLanding)
     app.component("MotionPlayground", MotionPlayground)
