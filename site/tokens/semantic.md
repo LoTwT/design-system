@@ -24,15 +24,11 @@ The same semantic names are overridden under `.dark`. Ink also flattens semantic
   <ColorSwatchGrid title="Dark accent" prefix="accent-" source="semantic-dark" />
 </div>
 
-## Neo-Brutal Light and Dark
-
-Neo-Brutalism uses the same semantic and reading names through the opt-in `brutal.css` entry. `.brutal` activates Neo Light; `.brutal.dark` activates Neo Dark. Sticker colors remain fixed across schemes, including pure white text on `#2542e8` blue (`6.95:1`) and `#ffb020` amber warning (`10.33:1`) separate from the `#ffd02f` yellow primary action. Neo Light status badges use sticker fills with `#111111` ink; Neo Dark status badges switch polarity to dark high-chroma fills with bright foregrounds and borders (`5.81–9.86:1` on canvas).
-
-The family also remaps `--radius-card`, `--radius-control`, `--shadow-card`, and `--shadow-panel`, and remaps the foundation `--border-width-surface` / `--border-width-control` structure roles to `--border-width-heavy`. It does not alter the default Paper/Ink entry.
+## Usage guidance
 
 Use `--text-muted` for active muted UI copy such as helper text and metadata; disabled controls are a separate case. A physical color utility such as `text-neutral-600` can still serve decorative or explicitly fixed-color work, but it is not the default for semantic copy.
 
-Names such as `--surface-subtle`, `--surface-muted`, and `--accent-soft` express family-relative intent. They do not promise the same alpha, literal color, or visual weight across Paper, Ink, Neo Light, and Neo Dark.
+Names such as `--surface-subtle`, `--surface-muted`, and `--accent-soft` express mode-relative intent. They do not promise the same alpha, literal color, or visual weight across Paper and Ink.
 
 ## Interaction and status roles
 

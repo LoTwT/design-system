@@ -14,13 +14,11 @@ Radius steps follow integer multiples of `4px` (`--radius-sm` `4px`, `--radius-m
 
 <TokenPreview source="shadow" prefix="shadow-" preview="shadow" />
 
-Importing `brutal.css` adds the `--shadow-hard-color`, `--shadow-hard-sm`, `--shadow-hard-md`, and `--shadow-hard-lg` physical tokens at `:root`, together with utilities for the three size tokens. They use positive offsets with zero blur, do not appear in the default entry, and remain available even when the current theme root does not carry `.brutal`.
-
 ## Border width
 
 <TokenPreview source="border" prefix="border-width-" preview="border" />
 
-`--border-width-surface` and `--border-width-control` are foundation structure roles that default to `--border-width-thin`. Inside `.brutal`, both remap to `--border-width-heavy`. Unlike the entry-global hard-shadow tokens, they resolve in every family, so consumer CSS references them directly:
+`--border-width-surface` and `--border-width-control` are foundation structure roles that map to `--border-width-thin` (`1px`), so consumer CSS references them directly:
 
 ```css
 .card {
@@ -36,7 +34,7 @@ Importing `brutal.css` adds the `--shadow-hard-color`, `--shadow-hard-sm`, `--sh
 }
 ```
 
-`--border-strong` keeps at least 3:1 against every surface in all four theme states, so use it when the border alone identifies a control such as a text input.
+`--border-strong` keeps at least 3:1 against every surface in both Paper and Ink, so use it when the border alone identifies a control such as a text input.
 
 ## Motion duration
 
@@ -54,7 +52,7 @@ Paper & Ink defines five `:root` semantic duration roles in `layers/transitions.
 | `--motion-duration-enter` | `--duration-relaxed` | `340ms` | Panel, overlay, and card entry reveals |
 | `--motion-duration-layout` | `--duration-slower` | `420ms` | Controlled height expansion and layout shifts |
 
-Overriding a semantic duration role inside a local subtree requires redeclaring any dependent composite variables (`--transition-surface`, `--transition-motion`, `--animate-pop-in`) on that subtree.
+Overriding a semantic duration role inside a local subtree requires redeclaring any dependent composite variables (`--transition-*`, `--animate-pop-in`) on that subtree.
 
 <TokenPreview source="transitions" prefix="motion-duration-" preview="motion" />
 

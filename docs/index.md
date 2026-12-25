@@ -6,13 +6,12 @@
 
 | 文档 | 阅读场景 |
 |---|---|
-| [`architecture.md`](architecture.md) | 判断改动是否超出 V0 范围；修改公开导出、peer 依赖、`fonts.css` / `brutal.css` opt-in 边界或语义变量契约。 |
+| [`architecture.md`](architecture.md) | 判断改动是否超出 V0 范围；修改公开导出、peer 依赖、`fonts.css` opt-in 边界或语义变量契约。 |
 | [`development.md`](development.md) | 本地开发、运行 `pnpm check` 与 site 检查、复现固定版本的 Chrome 浏览器测试。 |
 | [`release.md`](release.md) | 发布新版本、排查 release workflow、发布失败后的回滚。 |
 | [`spec/design-system-v1.0.md`](spec/design-system-v1.0.md) | V0 设计系统契约：token、对比度表、对齐说明。 |
 | [`spec/paper-ink-theme.md`](spec/paper-ink-theme.md) | Paper & Ink 默认主题的不变量与 dependency policy；合约见 `spec/paper-ink-theme-contract.json`。 |
 | [`spec/paper-ink-motion.md`](spec/paper-ink-motion.md) | Paper & Ink 动效体系：6 档物理时长、4 条曲线分工、5 个语义角色、覆写规则、全局护栏与 6 类组件动效模式。 |
-| [`spec/rfc-brutal-theme.md`](spec/rfc-brutal-theme.md) | Neo-Brutalism 主题族的映射与交互；合约见 `spec/brutal-theme-contract.json`。 |
 | [`rfc/0001-theme-v0.md`](rfc/0001-theme-v0.md) | `@ayingott/theme` 的包结构、CSS 分层与 smoke / pack gate 的来由。 |
 | [`rfc/0002-reading-token-layer-v0.1.md`](rfc/0002-reading-token-layer-v0.1.md) | 长文阅读 token 层（`--reading-*`）的设计。 |
 | [`decisions/index.md`](decisions/index.md) | DS-D-01~11 基础决策的背景与取舍：范围、Tailwind v4、仓库形态、showcase、skill、发布模型。 |

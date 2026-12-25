@@ -21,7 +21,7 @@ CHROME_PATH=<chrome-binary> pnpm site:browser
 
 - `pnpm check` 包括：字体 vendoring 失败用例测试、源码 smoke、包 dry-run、用真实 tarball 分别在 Tailwind peer 下限（`4.0.0`）与 workspace 版本下安装并编译的消费方测试、site 对比度检查，以及 living docs 的 token 检查。
 - `pnpm site:typecheck` 与 `pnpm site:build` 校验 VitePress 实现。`site:build` 同时是可移植的静态构建与产物检查。
-- `pnpm site:browser` 在构建产物上运行 Playwright 浏览器合约（主题族初始化与真实 Chrome 中的行为）。它也在 CI 的 `site` job 和 release workflow 中运行，因此推送影响浏览器表现的改动前要先在本地跑过。
+- `pnpm site:browser` 在构建产物上运行 Playwright 浏览器合约（Paper & Ink 切换、焦点/动效/字体合约与真实 Chrome 中的行为）。它也在 CI 的 `site` job 和 release workflow 中运行，因此推送影响浏览器表现的改动前要先在本地跑过。
 
 PR 会运行 CI 的 `check` 与 `site` 两个 job，但目前没有 `main` ruleset 强制要求它们通过。
 

@@ -1,11 +1,11 @@
-# lotwt Design System · v1.0 Spec + Theme Family Update
+# lotwt Design System · v1.0 Spec
 
 - 起草人：@UX · 2026-05-06
 - 项目：`@ayingott/theme` V0 design system + V0.1 additive reading layer
-- 状态：v1.3 update（Paper & Ink default pair + opt-in Neo-Brutalism family；spec 与当前 `packages/theme/src/**/*.css` 1:1 对齐 source of truth）
+- 状态：v1.4 update（Paper & Ink theme；spec 与当前 `packages/theme/src/**/*.css` 1:1 对齐 source of truth）
 - Source of truth：**当前已实施的 `packages/theme/src/**/*.css` + `package.json#exports`**
 - 锁定输入：DS-D-01~04 / DS-D-11 / RFC 0001 v0.3 final / RFC 0002 reading token layer
-- 配套：`docs/spec/paper-ink-theme.md` + `docs/spec/paper-ink-theme-contract.json` + `docs/spec/paper-ink-motion.md` + `docs/spec/rfc-brutal-theme.md` + `docs/spec/brutal-theme-contract.json`
+- 配套：`docs/spec/paper-ink-theme.md` + `docs/spec/paper-ink-theme-contract.json` + `docs/spec/paper-ink-motion.md`
 
 > **重要约定**：本 spec 是 V0 契约与 V0.1 additive reading layer 的设计意图文档。token 值 / semantic 命名 / utility 实现 / 公共 exports **与当前 source of truth 1:1 对齐**；任何 UX 关于后续演进的想法移到 §A 标为 future / non-contract。
 
@@ -22,8 +22,6 @@
 ## §1 · Foundation Tokens（V0 已 ship）
 
 所有 foundation token 在 `packages/theme/src/foundation/*.css` 通过 `@theme static` 暴露，强制输出完整 token CSS variables。Tailwind 只为其 core utilities 读取的命名空间生成 utilities（如 `bg-surface-0` / `text-lavender-700` / `text-base` / `p-4` / `size-icon-md` / `border-surface` 等）。`--z-*` / `--duration-*` / `--transition-*` / `--grid-gap-*` / `--grid-columns-*` / `--border-style-*` 只输出变量：`z-modal` / `duration-fast` 这类 class 不生成任何规则，consumer 应写 `var(...)` 或 `z-(--z-modal)` 这类 arbitrary value。
-
-例外：Neo-Brutalism 的 `--shadow-hard-*` 物理族位于 opt-in `brutal.css` import chain，不进入默认 `index.css`。该入口同时声明匹配的 `shadow-hard-sm/md/lg` utilities；只有 consumer 明确 import 第五入口时才出现。
 
 Foundation / public utility 的准入遵循 [Paper & Ink dependency policy](./paper-ink-theme.md#ink-dependency-policy)：只有可脱离特定 mode、供 consumer 直接组合或生成 utility 的稳定物理 token 才进入 `@theme static`。仅服务 mode-local semantic mapping 的值继续由 semantic contract 以 direct literal 持有。
 
@@ -100,7 +98,7 @@ Foundation / public utility 的准入遵循 [Paper & Ink dependency policy](./pa
 ### 1.6 Color · Syntax Highlight（V0 ship 6 个 token）
 
 ```css
-/* Paper（:root）与 Neo Light（.brutal）；Neo Light 的 comment / operator 为 #6e685f / #514a3e（brutal.css） */
+/* Paper（:root） */
 --color-syntax-keyword:   #554199
 --color-syntax-string:    #136246
 --color-syntax-function:  #1763bd
@@ -108,7 +106,7 @@ Foundation / public utility 的准入遵循 [Paper & Ink dependency policy](./pa
 --color-syntax-comment:   #676663
 --color-syntax-operator:  #4e4d4b
 
-/* Ink（.dark）与 Neo Dark（.brutal.dark）；Neo Dark 的 comment / operator 为 #a3a197 / #d1cfc6（brutal.css） */
+/* Ink（.dark） */
 --color-syntax-keyword:   #d6c2ff
 --color-syntax-string:    #6ee2b8
 --color-syntax-function:  #6eb5ff
@@ -117,7 +115,7 @@ Foundation / public utility 的准入遵循 [Paper & Ink dependency policy](./pa
 --color-syntax-operator:  #d6d6dc
 ```
 
-Syntax token 随主题族与明暗模式切换；四种 root 状态下均在 canvas 与 `--reading-code-bg` 上达到 4.5:1，由两份 theme contract 的 legal pairs 校验。
+Syntax token 随明暗模式切换；Paper 与 Ink 下均在 canvas 与 `--reading-code-bg` 上达到 4.5:1，由 `paper-ink-theme-contract.json` 的 legal pairs 校验。
 
 > [FUTURE]：UX baseline 曾提议 14 syntax token（含 boolean / class-name / tag / attr-* / punct / bg / line-num 等）；V0 仅 6 个。后续按真实代码高亮库需要扩。
 
@@ -195,9 +193,7 @@ V0 token：`--spacing-px / -0 / -0-5 / -1 / -1-5 / -2 / -2-5 / -3 / -3-5 / -4 / 
 --shadow-focus: var(--focus-ring-shadow)
 ```
 
-设计意图：multi-layer 阴影（每个含 2 层）提质感；语义阴影 (`--shadow-card`, `--shadow-panel`, `--shadow-focus`) 让 consumer 不直接绑 size。三者均为 `:root` runtime 变量而非 `@theme` token：Tailwind 会把 `@theme` 中的 shadow 值内联进 utility，导致 `.dark` / `.brutal` 的重映射失效；`shadow-card` / `shadow-panel` / `shadow-focus` utility 由显式 `@utility` 提供，分别输出 `box-shadow: var(--shadow-card)` / `var(--shadow-panel)` / `var(--shadow-focus)`。
-
-Opt-in `brutal.css` 在 `:root` 追加 `--shadow-hard-color` 与 `--shadow-hard-sm/md/lg`（4/6/8px 正向 offset、zero blur），因此 import 后这些 physical tokens 为 entry-global；它另在 `.brutal` 下重映射 semantic shadow aliases。默认 soft-shadow scale 与编译输出不变。
+设计意图：multi-layer 阴影（每个含 2 层）提质感；语义阴影 (`--shadow-card`, `--shadow-panel`, `--shadow-focus`) 让 consumer 不直接绑 size。三者均为 `:root` runtime 变量而非 `@theme` token：Tailwind 会把 `@theme` 中的 shadow 值内联进 utility，导致 `.dark` 的重映射失效；`shadow-card` / `shadow-panel` / `shadow-focus` utility 由显式 `@utility` 提供，分别输出 `box-shadow: var(--shadow-card)` / `var(--shadow-panel)` / `var(--shadow-focus)`。
 
 ### 1.14 Border（5 width + 3 style）
 
@@ -207,7 +203,7 @@ Opt-in `brutal.css` 在 `:root` 追加 `--shadow-hard-color` 与 `--shadow-hard-
 --border-width-surface / -control                              (2 structure roles → thin)
 ```
 
-`--border-width-surface` / `--border-width-control` 是默认入口的 foundation structure roles，默认映射 `--border-width-thin`；opt-in `.brutal` 将其 remap 到 `--border-width-heavy`。两个 family 的 structure role 集合完全一致，consumer 直接引用即可，无需 `var()` fallback。
+`--border-width-surface` / `--border-width-control` 是默认入口的 foundation structure roles，默认映射 `--border-width-thin`，consumer 直接引用即可，无需 `var()` fallback。
 
 ### 1.15 Motion（6 duration + 4 ease + 2 named animation + 2 keyframes）
 
@@ -490,26 +486,11 @@ V0.1 新增 long-form reading 语义层，供 miru 文档阅读、ayingott.me bl
 
 `--reading-link` 必须使用 `--text-accent`。不要绑定 `--accent-primary`；light 模式下当前 `--accent-primary` 在 `--surface-canvas` 上只有约 1.7:1，不满足正文链接 AA。V0.1 smoke gate 会验证 reading fg / muted / link / code foreground 在 light 和 dark 下均达到 4.5:1。
 
-### 3.6 Neo-Brutalism opt-in family
-
-`@ayingott/theme/brutal.css` 在同一 semantic API 上增加 family 轴：
-
-| `.brutal` | `.dark` | effective theme |
-| --- | --- | --- |
-| absent | absent | Paper |
-| absent | present | Ink |
-| present | absent | Neo-Brutal Light |
-| present | present | Neo-Brutal Dark |
-
-`.dark` 仍是 scheme selector；`.brutal` 只选择 family。V0 要求两个 class 共置同一 theme root；arbitrary mixed nested theme islands 不受支持，因为拆分两个轴会通过 cascade 产生未纳入 contract 的 hybrid mapping。Neo Light/Dark 使用等价 declaration key set，完整覆盖 surface / text / border / accent / focus / status / reading，并重映射 card/control radius、card/panel shadow 与 surface/control border width。移除 `.brutal` 或额外 import 即回退 Paper/Ink。
-
-Neo sticker palette 使用 `--brutal-*` family-local direct literals，由 `brutal-theme-contract.json` digest 持有；这些变量是 contract-owned implementation values，不是 consumer direct-use API。Blue `#2542e8` 的 foreground 固定 pure white `#FFFFFF`（`6.95:1`），Amber `#ffb020` 独立承担警告色（`10.33:1`）以与黄色主按钮区分。
-
-Active muted UI copy 默认使用 semantic `--text-muted`；physical color utility 仍可用于 decorative 或显式 fixed-color 场景。`subtle` / `muted` / `soft` 表示 active family 内的 relative intent，不承诺跨 family 相同 alpha、literal 或视觉重量。
+Active muted UI copy 默认使用 semantic `--text-muted`；physical color utility 仍可用于 decorative 或显式 fixed-color 场景。`subtle` / `muted` / `soft` 表示 active mode 内的 relative intent，不承诺跨 Paper 与 Ink 相同 alpha、literal 或视觉重量。
 
 ---
 
-## §4 · Theme Utilities（default 8 + opt-in 4）
+## §4 · Theme Utilities（8 个）
 
 ### 4.1 `focus-ring` / `focus-ring-inset` / `focus-ring-on-accent`
 
@@ -517,7 +498,7 @@ V0 `packages/theme/src/utilities/focus.css` 提供三枚焦点工具类：
 - `focus-ring` 标准外层焦点（外侧 2px outline + halo shadow）— 适合中性表面上的 button / link / tab 等独立交互元素
 - `focus-ring-inset` 内嵌焦点（内偏移 outline + inner ring）— 适合 input / textarea / 卡片内可点击区域
 - `focus-ring-on-accent` 强调面焦点（`-4px` 内嵌 `--focus-ring-on-accent-color` 描边 + `--focus-ring-on-accent-shadow` 外环）— 适合主操作按钮
-- light/dark 与 Neo 切换通过 semantic vars cascade，不重定义 utility；Neo Dark 在 `prefers-contrast: more` 与 `focus-ring-inset` 下通过焦点回退变量保留 `2px #111111` 深色内环以维持双色高对比。
+- light/dark 切换通过 semantic vars cascade，不重定义 utility；在 `prefers-contrast: more` 下描边加粗至 `3px` 并移除 shadow，在 `forced-colors: active` 下改用系统 `Highlight`。
 
 应用规则：所有交互元素必须 `:focus-visible` 状态使用 `focus-ring`、`focus-ring-inset` 或 `focus-ring-on-accent` 之一。
 
@@ -547,19 +528,7 @@ V0 `packages/theme/src/utilities/touch-target.css`：
 
 > [FUTURE]：UX baseline 曾在 utility 内置 `display: inline-flex; align-items / justify-content`；V0 不 ship 这些（避免 utility 越界做 layout，consumer 自决）。
 
-### 4.3 `pressable`（opt-in `brutal.css`）
-
-`packages/theme/src/utilities/pressable.css` 只在 `.brutal` self/descendant 生效。Hover `translate(-2px, -2px)` + 8px family-ink hard shadow；active `translate(6px, 6px)` + zero-offset family-ink shadow；native / ARIA / data-disabled 均保持 `transform: none`。交互阴影独立于默认使用 `currentColor` 的物理 `shadow-hard-*` tokens。duration 使用现有 `--duration-fast`（120ms）。
-
-使用时组合现有 a11y utilities：
-
-```html
-<button class="pressable focus-ring touch-target">Action</button>
-```
-
-该 opt-in utility 自带局部 `prefers-reduced-motion` transform fallback 与 forced-colors boundary/focus fallback；回退定义在 utility 内，随 `md:pressable`、`brutal:pressable` 和 `@apply pressable` 保留；它不改变默认入口无全局 reduced-motion 注入的承诺。
-
-### 4.4 V0 Base CSS（`packages/theme/src/base.css`）
+### 4.3 V0 Base CSS（`packages/theme/src/base.css`）
 
 V0 在 `@layer base` 提供：
 - `*, ::before, ::after { box-sizing: border-box }`
@@ -584,7 +553,7 @@ consumer 不 import `@ayingott/theme` 主入口时不会拿到这些 base 样式
 | Primary CTA 按钮 | `bg: var(--accent-primary)` / `color: var(--accent-contrast)`；同一视图或操作组只保留一个主操作；hover / active 同步使用对应 accent background + contrast foreground |
 | Secondary 按钮 | `bg: var(--surface-elevated)` / `color: var(--text-primary)` / `border: var(--border-width-control) solid var(--border-default)` |
 | Outline accent button | `bg: transparent` / `color: var(--text-accent)` / `border: var(--border-width-control) solid var(--text-accent)`（或 `var(--border-strong)`，禁用低对比 `var(--accent-primary)`） |
-| 链接（inline）| `color: var(--text-accent)` + 强制下划线（SC 1.4.1，全四态链接与正文亮度差均 < 3:1） |
+| 链接（inline）| `color: var(--text-accent)` + 强制下划线（SC 1.4.1，Paper 与 Ink 链接与正文亮度差均 < 3:1） |
 | 装饰几何元素 | `stroke/bg: var(--accent-primary)` 或 neutral-300（细线、空心圆环、微旋小方块；禁止装饰圆点，实心圆点仅留给真实在线/运行/告警状态） |
 | Tag chip 默认 | `bg: var(--accent-soft)` / `color: var(--text-primary)`（选中行配 `--text-accent` 指示条或边框） |
 | Card border | 优先用表面阶梯与留白分层、禁止盒子套盒子；需要卡片框时用 `border: var(--border-width-surface) solid var(--border-default)` / `var(--border-strong)` focus |
@@ -828,7 +797,7 @@ QA 用 `axe` 实测 + light/dark 切换 visual diff。
 
 ### 8.5 Reduced motion 处理
 
-默认 `@ayingott/theme` entry **不**包含任何 `prefers-reduced-motion` media query。它仅暴露 motion token（`--animate-fade-in` / `--animate-pop-in` / `--duration-*` / `--motion-duration-*` / `--ease-*` / `--transition-*`），**不做全局动画禁用注入**（避免越界影响 consumer app 动画）。唯一窄例外是 opt-in `brutal.css` 的 `.pressable` utility：它只移除自身 hover/active transform 并把自身 transition duration 归零。
+默认 `@ayingott/theme` entry **不**包含任何 `prefers-reduced-motion` media query。它仅暴露 motion token（`--animate-fade-in` / `--animate-pop-in` / `--duration-*` / `--motion-duration-*` / `--ease-*` / `--transition-*`），**不做全局动画禁用注入**（避免越界影响 consumer app 动画）。
 
 V0 a11y 验收范围（QA 用）：
 - ✅ V0 theme motion token 命名清晰（consumer 引用时能识别用途）
@@ -868,8 +837,6 @@ Consumer-side recipe（**必需**，组件级降级：移除位移与缩放，�
 - **patch (1.0.0 → 1.0.1)**：hex 微调 / 阴影数值 / 修 bug / 文档修订
 
 未来新增 public foundation token / hue / utility 必须遵循 [Paper & Ink dependency policy](./paper-ink-theme.md#ink-dependency-policy)，作为 additive minor 发布，并同时提供 CHANGELOG 与显式 migration note（即使 consumer 无需操作也要说明）。不得静默重释现有 decorative `--color-ink-*` 的名字、值或 utility 语义。
-
-新增 public export 同样是 additive minor。`./brutal.css` 不改变默认 entry，但 release 必须记录 import order、selector matrix、fallback 与 utility-local reduced-motion 边界。
 
 ### 9.2 视觉回归 token 清单（QA 用）
 
@@ -950,13 +917,13 @@ pnpm add @ayingott/theme
 | Tailwind v4 CSS-first `@theme static` | foundation/layers 全部用 `@theme static` | §1 + §2 都标 V0 token |
 | 独立仓 `LoTwT/design-system` | repo 已 bootstrap | §10.1 npm package 消费 |
 | Semantic vars CSS-only | semantic/light.css + dark.css 用 `:root` / `.dark` | §3 全部 |
-| Public exports minimal | `.` / `./index.css` / `./brutal.css` / `./fonts.css` / `./fonts/*` (5 项)| §10.1 + §7.1 + §3.6 |
+| Public exports minimal | `.` / `./index.css` / `./fonts.css` / `./fonts/*` (4 项)| §10.1 + §7.1 |
 | Surface 命名 | V0 用 `--color-surface-0` ~ `-5` (numbered) | §1.1 |
 | Semantic vars 命名 | V0 用 `--text-muted` / `--text-accent` / `--accent-primary` 等 | §3.2 + §3.3 |
 | Font: Bricolage Grotesque + Space Mono + Literata + LXGW WenKai | fonts/ 8 个 woff2，文楷 400 / 500 | §7 |
 | `THIRD_PARTY_NOTICES.md` 包内 | `packages/theme/THIRD_PARTY_NOTICES.md` | §7.1 |
 | 框架无关 (DS-D-04) | 仅 CSS variables，无 framework 绑定 | §10 |
-| `focus-ring` / `focus-ring-inset` / `focus-ring-on-accent` / `touch-target` / `touch-target-inline` / runtime `shadow-*` + opt-in `pressable` | utilities/ + foundation/shadow.css 实现 | §4.1 + §4.2 + §4.3 |
+| `focus-ring` / `focus-ring-inset` / `focus-ring-on-accent` / `touch-target` / `touch-target-inline` / runtime `shadow-*` | utilities/ + foundation/shadow.css 实现 | §4.1 + §4.2 |
 
 ---
 

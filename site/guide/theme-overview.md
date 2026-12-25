@@ -7,6 +7,6 @@ pageClass: theme-overview-page
 
 # Theme overview
 
-<p class="theme-page-lede">Paper and Ink remain the default pair. Neo-Brutal Light and Dark are an opt-in family on the same semantic anatomy.</p>
+<p class="theme-page-lede">Paper and Ink share one semantic anatomy across light and dark modes.</p>
 
 <ThemeOverview />

@@ -42,4 +42,4 @@ only on `:focus-visible` so mouse interaction does not leave a persistent ring.
 Use keyboard navigation to inspect the real utility behavior. These controls
 render the ring only when they match `:focus-visible`.
 
-Under `prefers-contrast: more`, outlines thicken to 3px (shadows are removed in Paper, Ink, and Neo Light; Neo Dark retains its 2px dark inner ring on `focus-ring` and `focus-ring-inset` for dual-contrast visibility). Under forced colors they use the system Highlight outline. These fallbacks also apply when the utility is used through Tailwind variants or `@apply`.
+Under `prefers-contrast: more`, outlines thicken to 3px and focus shadows are removed. Under forced colors they use the system Highlight outline. These fallbacks also apply when the utility is used through Tailwind variants or `@apply`.

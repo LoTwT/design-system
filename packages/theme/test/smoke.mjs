@@ -7,15 +7,11 @@ import { fileURLToPath } from "node:url"
 import postcss from "postcss"
 
 const packageDir = dirname(dirname(fileURLToPath(import.meta.url)))
-const rootDir = dirname(dirname(packageDir))
-const brutalContract = JSON.parse(readFileSync(join(rootDir, "docs/spec/brutal-theme-contract.json"), "utf8"))
 const tmpDir = join(packageDir, "test", ".tmp")
 const input = join(packageDir, "test", "smoke.package.css")
 const output = join(tmpDir, "smoke.css")
-const themeOnlyInput = join(rootDir, brutalContract.defaultBaseline.compiledInput)
-const themeOnlyOutput = join(rootDir, brutalContract.defaultBaseline.compiledOutput)
-const brutalInput = join(tmpDir, "smoke.brutal.css")
-const brutalOutput = join(tmpDir, "smoke.brutal.output.css")
+const themeOnlyInput = join(packageDir, "test", "smoke.theme-only.css")
+const themeOnlyOutput = join(tmpDir, "smoke.theme-only.output.css")
 const namespaceInput = join(tmpDir, "smoke.namespaces.css")
 const namespaceOutput = join(tmpDir, "smoke.namespaces.output.css")
 // README contract: which token namespaces Tailwind turns into utilities.
@@ -26,12 +22,6 @@ execFileSync("python3", ["-B", join(packageDir, "test/vendor-wenkai.py")], { std
 
 rmSync(tmpDir, { recursive: true, force: true })
 mkdirSync(tmpDir, { recursive: true })
-writeFileSync(brutalInput, `@import "tailwindcss";
-@import "@ayingott/theme";
-@import "@ayingott/theme/brutal.css";
-
-@source inline("pressable shadow-hard-sm shadow-hard-md shadow-hard-lg focus-ring touch-target");
-`)
 writeFileSync(namespaceInput, `@import "tailwindcss" source(none);
 @import "@ayingott/theme";
 
@@ -41,7 +31,6 @@ writeFileSync(namespaceInput, `@import "tailwindcss" source(none);
 for (const [fixtureInput, fixtureOutput] of [
   [input, output],
   [themeOnlyInput, themeOnlyOutput],
-  [brutalInput, brutalOutput],
   [namespaceInput, namespaceOutput],
 ]) {
   execFileSync("pnpm", ["exec", "tailwindcss", "-i", fixtureInput, "-o", fixtureOutput], {
@@ -52,7 +41,6 @@ for (const [fixtureInput, fixtureOutput] of [
 
 const css = readFileSync(output, "utf8")
 const themeOnlyCss = readFileSync(themeOnlyOutput, "utf8")
-const brutalCss = readFileSync(brutalOutput, "utf8")
 const compiled = postcss.parse(css, { from: output })
 const fontFaces = []
 const fontSource = postcss.parse(readFileSync(join(packageDir, "src/fonts.css"), "utf8"))
@@ -151,11 +139,11 @@ if (!darkUtility.includes("&:where(.dark, .dark *)") || darkUtility.includes("pr
 // cannot observe a missing fallback; keep the authored fallbacks pinned here.
 for (const [utility, fallbacks] of [
   ["focus-ring", [
-    "@media (prefers-contrast: more) { outline-width: 3px; box-shadow: var(--focus-ring-contrast-shadow, none); }",
+    "@media (prefers-contrast: more) { outline-width: 3px; box-shadow: none; }",
     "@media (forced-colors: active) { outline-color: Highlight; box-shadow: none; }",
   ]],
   ["focus-ring-inset", [
-    "@media (prefers-contrast: more) { outline-width: 3px; outline-offset: var(--focus-ring-inset-contrast-offset, -2px); box-shadow: var(--focus-ring-inset-contrast-shadow, none); }",
+    "@media (prefers-contrast: more) { outline-width: 3px; box-shadow: none; }",
     "@media (forced-colors: active) { outline-color: Highlight; box-shadow: none; }",
   ]],
   ["focus-ring-on-accent", [
@@ -169,9 +157,6 @@ for (const [utility, fallbacks] of [
       throw new Error(`Compiled .${utility} must keep fallback: ${fallback}`)
   }
 }
-
-const themeOnlySha256 = createHash("sha256").update(themeOnlyCss).digest("hex")
-const requiredThemeOnlySha256 = brutalContract.defaultBaseline.compiledSha256
 
 const motionEnterDecls = []
 postcss.parse(themeOnlyCss, { from: themeOnlyOutput }).walkRules(":root", rule => {
@@ -199,9 +184,7 @@ const readCssVarMap = (file) => {
 const tokenSourceFiles = [
   ...readdirSync(join(packageDir, "src", "foundation")).map((file) => `src/foundation/${file}`),
   ...readdirSync(join(packageDir, "src", "layers")).map((file) => `src/layers/${file}`),
-  ...readdirSync(join(packageDir, "src", "semantic"))
-    .filter(file => file !== "brutal.css")
-    .map(file => `src/semantic/${file}`),
+  ...readdirSync(join(packageDir, "src", "semantic")).map((file) => `src/semantic/${file}`),
 ]
 
 const missingTokenVars = [...new Set(tokenSourceFiles.flatMap(readCssVars))]
@@ -256,28 +239,11 @@ const forbiddenPackageOutput = [
 const forbiddenThemeOnlyOutput = [
   ["font-face declaration", "@font-face"],
   ["bundled font asset", ".woff2"],
-  ["Brutal selector", ".brutal"],
-  ["hard shadow token", "--shadow-hard-"],
-  ["pressable utility", ".pressable"],
   ["package-level reduced motion override", "@media (prefers-reduced-motion: reduce)"],
 ].filter(([, needle]) => themeOnlyCss.includes(needle))
-const requiredBrutalOutput = [
-  ["Brutal Light selector", ".brutal"],
-  ["Brutal Dark selector", ".brutal.dark"],
-  ["hard shadow token", "--shadow-hard-md"],
-  ["hard shadow utility", ".shadow-hard-md"],
-  ["surface border role", "--border-width-surface"],
-  ["control border role", "--border-width-control"],
-  ["pressable utility", ".pressable"],
-  ["local reduced motion override", "@media (prefers-reduced-motion: reduce)"],
-  ["forced colors override", "@media (forced-colors: active)"],
-].filter(([, needle]) => !brutalCss.includes(needle))
 
 const requiredFiles = [
   "src/index.css",
-  "src/brutal.css",
-  "src/semantic/brutal.css",
-  "src/utilities/pressable.css",
   "src/fonts.css",
   "src/fonts/bricolage-grotesque-latin-opsz-wght-normal.woff2",
   "src/fonts/bricolage-grotesque-latin-ext-opsz-wght-normal.woff2",
@@ -374,8 +340,6 @@ if (
   || requiredFiles.length
   || forbiddenPackageOutput.length
   || forbiddenThemeOnlyOutput.length
-  || requiredBrutalOutput.length
-  || themeOnlySha256 !== requiredThemeOnlySha256
 ) {
   for (const [label, needle] of missing) {
     console.error(`Missing ${label}: ${needle}`)
@@ -392,11 +356,6 @@ if (
   for (const [label, needle] of forbiddenThemeOnlyOutput) {
     console.error(`Theme-only build unexpectedly contains ${label}: ${needle}`)
   }
-  for (const [label, needle] of requiredBrutalOutput) {
-    console.error(`Brutal build is missing ${label}: ${needle}`)
-  }
-  if (themeOnlySha256 !== requiredThemeOnlySha256)
-    console.error(`Default compiled CSS drifted: expected ${requiredThemeOnlySha256}; received ${themeOnlySha256}`)
   for (const [label, foreground, background, ratio] of contrastFailures) {
     console.error(`Reading contrast below 4.5:1 for ${label}: ${foreground} on ${background} = ${ratio.toFixed(2)}:1`)
   }

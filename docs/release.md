@@ -21,7 +21,7 @@
 1. 合并 release PR 后，从干净且与 live `origin/main` 一致的 `main` 开始，确认各 `package.json` 版本一致。
 2. 确认目标 npm 版本与远端 release tag 都不存在。
 3. 运行 [`development.md`](development.md#验证) 中的全部验证命令。
-4. （可选）在隔离的 checkout 中运行 `pnpm release:bump X.Y.Z --yes --no-push` 演练，检查生成的 changelog 与 site 文案。
+4. （可选）在隔离的 checkout 中运行 `pnpm release:bump X.Y.Z --yes --no-push` 演练，检查生成的 changelog。
 5. 在干净的 `main` 上运行 `pnpm release:bump X.Y.Z`（不带版本时为 patch）。push 被拒绝后，不要重新运行已完成的 bump。
 6. 只有在校验、npm 发布、GitHub Release 创建与 registry install smoke 全部成功后，才算发布完成。完成后回读 npm 上的版本与 dist-tag。
 
@@ -32,7 +32,7 @@
 - 只能在 `main` 上运行，要求工作区干净（包括 untracked 文件），且本地 `HEAD` 与远端 `main` 一致。
 - 版本文件为 `package.json` 与 `packages/theme/package.json`。
 - commit 与 tag 使用 bumpp 内置格式：`chore: release vX.Y.Z` 与 `vX.Y.Z`。
-- `execute` 先运行 `scripts/sync-release-docs.mjs` 更新 site 中的版本文案，再运行 `pnpm changelog`，并把 `CHANGELOG.md` 与这些 site 文件加入 release commit。
+- `execute` 运行 `pnpm changelog` 并把 `CHANGELOG.md` 加入 release commit。
 - bumpp 自身的 push 已关闭（`push: false`）。脚本确认只产生了一个干净的 commit 与对应 tag 后，用 `git push --atomic` 只推送这个 commit 到 `main` 和这个 tag，不推送其他 tag。`--no-push` 只在本地准备 commit 与 tag。
 
 `CHANGELOG.md` 不放在 bumpp 的 `files` 中：bumpp 会对非 manifest 文件做版本字符串替换，从而改写旧版本的 changelog 标题。

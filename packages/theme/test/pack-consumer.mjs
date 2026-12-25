@@ -120,7 +120,6 @@ try {
     const expectedExports = {
       ".": "./src/index.css",
       "./index.css": "./src/index.css",
-      "./brutal.css": "./src/brutal.css",
       "./fonts.css": "./src/fonts.css",
       "./fonts/*": "./src/fonts/*",
     }
@@ -145,9 +144,6 @@ try {
       "README.md",
       "THIRD_PARTY_NOTICES.md",
       "src/index.css",
-      "src/brutal.css",
-      "src/semantic/brutal.css",
-      "src/utilities/pressable.css",
       "src/fonts.css",
       "src/fonts/bricolage-grotesque-latin-opsz-wght-normal.woff2",
       "src/fonts/bricolage-grotesque-latin-ext-opsz-wght-normal.woff2",
@@ -170,7 +166,6 @@ try {
   const expected = ${JSON.stringify({
     "@ayingott/theme": "src/index.css",
     "@ayingott/theme/index.css": "src/index.css",
-    "@ayingott/theme/brutal.css": "src/brutal.css",
     "@ayingott/theme/fonts.css": "src/fonts.css",
     "@ayingott/theme/fonts/space-mono-latin-400-normal.woff2": "src/fonts/space-mono-latin-400-normal.woff2",
     "@ayingott/theme/fonts/lxgw-wenkai-400-normal.woff2": "src/fonts/lxgw-wenkai-400-normal.woff2",
@@ -190,21 +185,6 @@ try {
   @import "@ayingott/theme/fonts.css";
   @import "@ayingott/theme";
   `, ["bg-lavender-500", "text-neutral-950", "font-display", "font-reading", "font-mono", "rounded-card", "shadow-card", "shadow-focus", "focus-ring", "focus-ring-on-accent", "touch-target"])
-    for (const required of ["--duration-relaxed", "--motion-duration-enter"]) {
-      if (!defaultCss.includes(required))
-        throw new Error(`Tailwind ${tailwindVersion} default consumer compile is missing: ${required}`)
-    }
-    for (const forbidden of [".brutal", "--shadow-hard-", ".pressable", "@media (prefers-reduced-motion: reduce)"]) {
-      if (defaultCss.includes(forbidden))
-        throw new Error(`Tailwind ${tailwindVersion} default consumer compile unexpectedly contains: ${forbidden}`)
-    }
-
-    const css = compileConsumer(consumerDir, "brutal", `
-  @import "tailwindcss" source(none);
-  @import "@ayingott/theme/fonts.css";
-  @import "@ayingott/theme";
-  @import "@ayingott/theme/brutal.css";
-  `, ["bg-lavender-500", "text-neutral-950", "font-display", "font-reading", "font-mono", "rounded-card", "shadow-card", "shadow-focus", "shadow-hard-md", "focus-ring", "focus-ring-on-accent", "touch-target", "pressable"])
     const requiredOutput = [
       "--surface-canvas",
       "--reading-link",
@@ -215,15 +195,12 @@ try {
       ".rounded-card",
       ".shadow-card",
       ".shadow-focus",
-      ".shadow-hard-md",
       ".focus-ring",
       ".focus-ring-on-accent",
       ".touch-target",
-      ".pressable",
-      ".brutal",
-      ".brutal.dark",
       "--border-width-surface",
-      "@media (prefers-reduced-motion: reduce)",
+      "--duration-relaxed",
+      "--motion-duration-enter",
       "@font-face",
       "bricolage-grotesque-latin-opsz-wght-normal.woff2",
       "bricolage-grotesque-latin-ext-opsz-wght-normal.woff2",
@@ -235,9 +212,11 @@ try {
       "lxgw-wenkai-500-normal.woff2",
     ]
     for (const needle of requiredOutput) {
-      if (!css.includes(needle))
+      if (!defaultCss.includes(needle))
         throw new Error(`Tailwind ${tailwindVersion} consumer compile output is missing: ${needle}`)
     }
+    if (defaultCss.includes("@media (prefers-reduced-motion: reduce)"))
+      throw new Error(`Tailwind ${tailwindVersion} default consumer compile unexpectedly contains: @media (prefers-reduced-motion: reduce)`)
 
     // Compile the actual documented recipe against the installed tarball.
     const spec = readFileSync(join(repoRoot, "docs/spec/design-system-v1.0.md"), "utf8")

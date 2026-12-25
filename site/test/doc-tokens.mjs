@@ -59,7 +59,7 @@ expect(
   JSON.stringify(documentedExports) === JSON.stringify(manifestExports),
   `README public exports ${JSON.stringify(documentedExports)} must match package.json ${JSON.stringify(manifestExports)}`,
 )
-for (const entry of ["@ayingott/theme", "@ayingott/theme/fonts.css", "@ayingott/theme/brutal.css"])
+for (const entry of ["@ayingott/theme", "@ayingott/theme/fonts.css"])
   expect(readme.includes(`@import "${entry}";`), `README must show how to import ${entry}`)
 
 console.log(`doc token contract passed: ${livingDocs.length} living docs, ${declared.size} declared variables`)

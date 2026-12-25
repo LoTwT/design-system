@@ -110,24 +110,6 @@ Each status also exposes `-fg`, `-bg`, and `-border` roles. Paper uses the `700`
 
 `--reading-link` intentionally uses `--text-accent` rather than `--accent-primary`, so normal-size links pass AA on the light canvas.
 
-## Neo-Brutal opt-in scope
-
-Import `@ayingott/theme/brutal.css` after the default entry. Keep the family and scheme axes on one theme root: no classes select Paper, `.dark` selects Ink, `.brutal` selects Neo Light, and `.brutal.dark` selects Neo Dark. Arbitrary mixed nested theme islands are unsupported in V0.
-
-| Category | Scope after `brutal.css` import | Consumer guidance |
-| --- | --- | --- |
-| Semantic roles such as `--surface-canvas` and `--text-muted` | Remapped inside `.brutal` / `.brutal.dark` | Primary consumer API |
-| `--border-width-surface`, `--border-width-control` | Foundation roles defaulting to `--border-width-thin`; remapped to `--border-width-heavy` inside `.brutal` / `.brutal.dark` | Reference directly across families |
-| `--shadow-hard-color`, `--shadow-hard-sm`, `--shadow-hard-md`, `--shadow-hard-lg` | Defined at `:root` | Entry-global physical tokens default to `currentColor` in every family; size utilities exist for `sm` / `md` / `lg`; Neo semantic shadows use a separate family depth color |
-| `--focus-ring-contrast-shadow`, `--focus-ring-inset-offset`, `--focus-ring-inset-shadow`, `--focus-ring-inset-contrast-offset`, `--focus-ring-inset-contrast-shadow` | Defined inside `.brutal` / `.brutal.dark` | Contract-owned Neo focus-fallback variables consumed by `focus-ring` and `focus-ring-inset` (preserves Neo Dark C40 dual-contrast under `prefers-contrast: more` and inset focus); do not override directly |
-| `--brutal-*` palette variables | Family-local implementation values | Contract-owned; do not use directly in consumer CSS |
-
-Use `--text-muted` for active muted UI copy. Physical color utilities remain valid for decorative or fixed-color work. `subtle`, `muted`, and `soft` are family-relative intents, not promises of equal alpha, literal color, or visual weight.
-
-Neo Dark uses charcoal surfaces, ivory text, dark high-chroma status badges (borders `5.81–9.86:1` on canvas), and a dual-contrast C40 focus ring (2px dark inner ring + 2px ivory outer ring, preserved under `prefers-contrast: more` and `focus-ring-inset`). Its `--border-default` and `--border-strong` roles identify essential boundaries; `--border-subtle` is decorative. `--accent-soft` supplies a deep-purple selected surface in Neo Dark and `#e8dbff` in Neo Light, where deepened `--text-accent` (`#2542e8`) passes at `5.29:1`; pair selected rows with an accent indicator or border and keep body links underlined in all four modes. Warning uses amber (`#ffb020`) distinct from the yellow primary CTA (`#ffd02f`). Semantic shadows and every `pressable` state use the internal `--brutal-shadow` depth color (`#111111` in Neo Light, `#080808` in Neo Dark); consumers must not reference that internal value directly.
-
-Neo-Brutalism (`brutal.css`) is temporarily frozen for Neo-specific changes. Shared `:root` motion tokens cascade under `.brutal` as usual, and `pressable` retains its `120ms` (`--duration-fast`) duration.
-
 ## Foundation palettes (use only when semantic vars do not fit)
 
 - **Surface** (near-neutral paper ramp): `--color-surface-0` `#f8f8f7` → `--color-surface-5` `#d2d1d0`. 6 steps.
@@ -135,7 +117,7 @@ Neo-Brutalism (`brutal.css`) is temporarily frozen for Neo-specific changes. Sha
 - **Neutral** (near-neutral warm grey): `--color-neutral-50` → `--color-neutral-950`. 11 steps.
 - **Decorative hues**, 5 families × 11 steps: `mint`, `sky`, `amber`, `rose`, `ink`.
 - **Status families** (4 steps each): `success`, `warning`, `danger`, `info` at `50 / 500 / 700 / 950`.
-- **Syntax** (code highlighting): 6 tokens — `--color-syntax-keyword`, `--color-syntax-string`, `--color-syntax-number`, `--color-syntax-function`, `--color-syntax-comment`, `--color-syntax-operator`. Mode-aware: `.dark`, `.brutal`, and `.brutal.dark` redeclare them, and every family meets 4.5:1 on the canvas and on `--reading-code-bg`.
+- **Syntax** (code highlighting): 6 tokens — `--color-syntax-keyword`, `--color-syntax-string`, `--color-syntax-number`, `--color-syntax-function`, `--color-syntax-comment`, `--color-syntax-operator`. Mode-aware: `.dark` redeclares them, and both Paper and Ink meet 4.5:1 on the canvas and on `--reading-code-bg`.
 
 ## Type
 
@@ -164,12 +146,13 @@ Neo-Brutalism (`brutal.css`) is temporarily frozen for Neo-specific changes. Sha
 ## Shadow
 
 - Levels: `--shadow-none / -2xs / -xs / -sm / -md / -lg / -xl / -2xl`. Near-neutral shadows; base alpha-color is `--color-neutral-900`. `-2xs` and `-2xl` replace Tailwind's black defaults with the same tint.
-- Aliases: `--shadow-card` = `--shadow-sm`; `--shadow-panel` = `--shadow-md`; `--shadow-focus` = `var(--focus-ring-shadow)`. All three are mode-remapped runtime variables; the `shadow-card`, `shadow-panel`, and `shadow-focus` utilities read them, so they follow Paper, Ink, and Neo.
+- Aliases: `--shadow-card` = `--shadow-sm`; `--shadow-panel` = `--shadow-md`; `--shadow-focus` = `var(--focus-ring-shadow)`. All three are mode-remapped runtime variables; the `shadow-card`, `shadow-panel`, and `shadow-focus` utilities read them, so they follow Paper and Ink.
 - No inset shadows in V0.
 
 ## Border weights
 
 - 5 widths: `--border-width-hairline 0.5px`, `--border-width-thin 1px` (default), `--border-width-medium 1.5px`, `--border-width-thick 2px`, `--border-width-heavy 3px`.
+- Structure roles: `--border-width-surface` and `--border-width-control` map to `--border-width-thin` (`1px`).
 
 ## Motion
 
@@ -199,7 +182,7 @@ Neo-Brutalism (`brutal.css`) is temporarily frozen for Neo-specific changes. Sha
 
 ## Utilities
 
-`@ayingott/theme` default entry ships three utility families (8 static `@utility` classes); opt-in `brutal.css` adds `pressable` and `shadow-hard-sm/md/lg` (4 classes). They are static utility classes, not Tailwind variants.
+`@ayingott/theme` ships three utility families (8 static `@utility` classes). They are static utility classes, not Tailwind variants.
 
 - `.focus-ring` / `.focus-ring-inset` / `.focus-ring-on-accent` — applies `--focus-ring-color` / `--focus-ring-on-accent-color` outline + matching halo. Use `inset` on inputs, `on-accent` on primary accent buttons, and plain `focus-ring` on neutral controls.
 - `.touch-target` — sets `min-width` and `min-height` to `--touch-target-min` (44px). `.touch-target-inline` sets only the minimum height plus horizontal padding. Consumers choose a layout such as `inline-flex` that honors minimum sizes; ordinary inline links ignore them. Note that composing `--size-control-md` (`40px`) with `touch-target` expands height to `44px`.
