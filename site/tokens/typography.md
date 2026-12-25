@@ -4,12 +4,7 @@ Typography tokens come from `packages/theme/src/foundation/typography.css`.
 
 ## Font families
 
-| Token | Use |
-| --- | --- |
-| `--font-display` | Page titles, nav, hero text, chips, compact UI labels |
-| `--font-sans` | Body copy and regular UI text |
-| `--font-mono` | Code, dates, metadata, technical labels |
-| `--font-reading` | Long-form reading body and headings |
+<FontRoleSpecimen />
 
 With `@ayingott/theme/fonts.css`, all four roles use original LXGW WenKai for Chinese glyphs. Latin text retains Bricolage Grotesque, system UI, Space Mono, and Literata respectively. Without the opt-in import, the font stacks use available local/system fallbacks.
 

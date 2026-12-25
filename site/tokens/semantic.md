@@ -1,28 +1,36 @@
 # Semantic variables
 
-Semantic variables are runtime CSS variables. They do not generate Tailwind utilities in V0.
+Semantic variables are runtime CSS variables rendered live in the active theme. Paper is the default `:root` mapping and Ink activates under `.dark` — toggle the appearance switch in the navigation bar to inspect how every surface, text, border, accent, focus, and status role adapts. Ink also flattens semantic card and panel depth via `--shadow-none`; see [Effects](/tokens/effects) for shadow role details.
 
-## Paper
+## Surfaces
 
-Paper is the default `:root` mapping.
+<SemanticRoleGrid prefix="surface-" layout="surface" />
 
-<ColorSwatchGrid title="Surfaces" prefix="surface-" source="semantic-light" />
+## Text
 
-<ColorSwatchGrid title="Text" prefix="text-" source="semantic-light" />
+<SemanticRoleGrid prefix="text-" layout="table" />
 
-<ColorSwatchGrid title="Accent" prefix="accent-" source="semantic-light" />
+## Borders
 
-<ColorSwatchGrid title="Status" prefix="status-" source="semantic-light" />
+`--border-strong` keeps at least 3:1 against every surface in both Paper and Ink, so use it when the border alone identifies a control such as a text input.
 
-## Ink
+<SemanticRoleGrid prefix="border-" layout="table" />
 
-The same semantic names are overridden under `.dark`. Ink also flattens semantic card and panel depth through `--shadow-none`.
+## Accent
 
-<div class="semantic-dark-preview dark rounded-card border p-4">
-  <ColorSwatchGrid title="Dark surfaces" prefix="surface-" source="semantic-dark" />
-  <ColorSwatchGrid title="Dark text" prefix="text-" source="semantic-dark" />
-  <ColorSwatchGrid title="Dark accent" prefix="accent-" source="semantic-dark" />
-</div>
+<SemanticRoleGrid prefix="accent-" layout="table" />
+
+## Focus
+
+Focus tokens pair a high-contrast outline color with a mode-aware outer halo for neutral and primary accent surfaces.
+
+<SemanticRoleGrid prefix="focus-ring-" layout="focus" />
+
+## Status
+
+Status text and banners should use the verified foreground (`-fg`), background (`-bg`), and border (`-border`) roles together. The four base `--status-*` tokens remain as compatibility aliases without standalone contrast guarantees.
+
+<SemanticRoleGrid prefix="status-" layout="status" />
 
 ## Usage guidance
 

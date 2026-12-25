@@ -31,7 +31,7 @@ Paper is active by default (`:root`). Apply `.dark` to activate Ink:
 </html>
 ```
 
-The same semantic variables update through CSS cascade. Typography, spacing, layout, component anatomy, radius, icons, copy, and interaction structure remain unchanged. Consumers do not need a framework adapter. See [Theme overview](./theme-overview) for Paper and Ink specimens, [Effects](../tokens/effects) for border-width and motion roles, and [Semantic variables](../tokens/semantic) for mode-relative intent guidance.
+The same semantic variables update through CSS cascade. Typography, spacing, layout, component anatomy, radius, icons, copy, and interaction structure remain unchanged. Consumers do not need a framework adapter. See [Theme overview](./theme-overview) for Paper and Ink specimens, [Effects](../tokens/effects) for radius, shadow, and border-width roles, [Motion](../tokens/motion) for durations, easing curves, and motion roles, and [Semantic variables](../tokens/semantic) for mode-relative intent guidance.
 
 ## Status roles
 

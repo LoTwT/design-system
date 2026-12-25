@@ -37,6 +37,7 @@ export default defineConfig({
           { text: "Typography", link: "/tokens/typography" },
           { text: "Spacing", link: "/tokens/spacing" },
           { text: "Effects", link: "/tokens/effects" },
+          { text: "Motion", link: "/tokens/motion" },
           { text: "Semantic", link: "/tokens/semantic" },
         ],
       },

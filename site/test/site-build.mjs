@@ -80,8 +80,49 @@ async function focusByTab(page, locator, label, maximumTabs = 24) {
 }
 
 async function verifyThemeOverview(page, origin) {
+  await page.setViewportSize({ height: 844, width: 1280 })
   await page.goto(`${origin}/guide/theme-overview`)
   await page.evaluate(() => document.fonts.ready)
+  await page.evaluate(() => {
+    document.documentElement.classList.remove("dark")
+  })
+
+  const overviewModeCheck = await page.evaluate(() => {
+    const matrix = document.querySelector(".theme-mode-matrix")
+    const paperCard = document.querySelector('[data-mode-card="paper"]')
+    const inkCard = document.querySelector('[data-mode-card="ink"]')
+    return {
+      hasMatrix: matrix !== null,
+      paperTag: paperCard?.tagName ?? null,
+      inkTag: inkCard?.tagName ?? null,
+      paperActive: paperCard?.getAttribute("data-active"),
+      inkActive: inkCard?.getAttribute("data-active"),
+    }
+  })
+  expect(!overviewModeCheck.hasMatrix, "Theme overview must remove .theme-mode-matrix")
+  expect(
+    overviewModeCheck.paperTag !== "BUTTON" && overviewModeCheck.inkTag !== "BUTTON",
+    "Theme overview mode indicators must be read-only elements, not buttons",
+  )
+  expect(
+    overviewModeCheck.paperActive === "true" && overviewModeCheck.inkActive === "false",
+    `Theme overview must highlight Paper by default; received ${JSON.stringify(overviewModeCheck)}`,
+  )
+
+  const appearanceSwitch = page.locator(".VPSwitchAppearance:visible")
+  await appearanceSwitch.click()
+  await page.waitForFunction(() => document.documentElement.classList.contains("dark"))
+  const inkState = await page.evaluate(() => ({
+    paper: document.querySelector('[data-mode-card="paper"]')?.getAttribute("data-active"),
+    ink: document.querySelector('[data-mode-card="ink"]')?.getAttribute("data-active"),
+  }))
+  expect(
+    inkState.paper === "false" && inkState.ink === "true",
+    `Theme overview mode indicator must sync to Ink when appearance switch is clicked; received ${JSON.stringify(inkState)}`,
+  )
+  await appearanceSwitch.click()
+  await page.waitForFunction(() => !document.documentElement.classList.contains("dark"))
+
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ height: 844, width })
     for (const dark of [false, true]) {
@@ -254,7 +295,7 @@ async function verifyBrowserBehavior() {
     await page.locator(".VPSwitchAppearance:visible").click()
     await page.waitForFunction(() => !document.documentElement.classList.contains("dark"))
 
-    for (const width of [768, 769, 1024]) {
+    for (const width of [320, 390, 768, 769, 1024, 1280]) {
       await page.setViewportSize({ height: 844, width })
       await page.goto(`${origin}/`)
       // Measure only after webfonts settle; fallback-font metrics differ across platforms.
@@ -284,24 +325,64 @@ async function verifyBrowserBehavior() {
     const typographyWidth = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }))
     expect(typographyWidth.scroll <= typographyWidth.client, `Typography page must not overflow at 320px; received ${typographyWidth.scroll}px content in ${typographyWidth.client}px viewport`)
 
+    await page.setViewportSize({ height: 844, width: 1280 })
     await page.goto(`${origin}/tokens/semantic`)
+    await page.evaluate(() => {
+      document.documentElement.classList.remove("dark")
+    })
+    await page.waitForFunction(() =>
+      document.querySelector('[data-semantic-token="surface-canvas"] [data-semantic-value]')?.textContent?.trim() === "#f8f8f7",
+    )
+    const paperSemantic = await page.evaluate(() => {
+      const canvasSwatch = document.querySelector('[data-semantic-token="surface-canvas"] [data-semantic-swatch]')
+      const canvasValue = document.querySelector('[data-semantic-token="surface-canvas"] [data-semantic-value]')?.textContent?.trim()
+      const borderSubtleValue = document.querySelector('[data-semantic-token="border-subtle"] [data-semantic-value]')?.textContent?.trim()
+      return {
+        canvasBg: canvasSwatch ? getComputedStyle(canvasSwatch).backgroundColor : null,
+        canvasValue,
+        borderSubtleValue,
+      }
+    })
+    expect(paperSemantic.canvasBg === "rgb(248, 248, 247)", `Paper --surface-canvas swatch must compute to rgb(248, 248, 247); received ${paperSemantic.canvasBg}`)
+    expect(paperSemantic.canvasValue === "#f8f8f7", `Paper --surface-canvas must display #f8f8f7; received ${paperSemantic.canvasValue}`)
+    expect(
+      paperSemantic.borderSubtleValue !== "#161615" && Boolean(paperSemantic.borderSubtleValue?.includes("/")),
+      `Paper --border-subtle must preserve translucent alpha; received ${paperSemantic.borderSubtleValue}`,
+    )
+
     await page.evaluate(() => {
       document.documentElement.classList.add("dark")
     })
-    const paperSwatch = page.locator(".token-section").first().locator(".token-card > div").first()
-    const paperSwatchColor = await paperSwatch.evaluate(element => getComputedStyle(element).backgroundColor)
-    expect(paperSwatchColor === "rgb(248, 248, 247)", `Paper swatch must retain its source color under Ink; received ${paperSwatchColor}`)
+    await page.waitForFunction(() =>
+      document.querySelector('[data-semantic-token="surface-canvas"] [data-semantic-value]')?.textContent?.trim() === "#131318",
+    )
+    const inkSemantic = await page.evaluate(() => {
+      const canvasSwatch = document.querySelector('[data-semantic-token="surface-canvas"] [data-semantic-swatch]')
+      const canvasValue = document.querySelector('[data-semantic-token="surface-canvas"] [data-semantic-value]')?.textContent?.trim()
+      const borderSubtleValue = document.querySelector('[data-semantic-token="border-subtle"] [data-semantic-value]')?.textContent?.trim()
+      return {
+        canvasBg: canvasSwatch ? getComputedStyle(canvasSwatch).backgroundColor : null,
+        canvasValue,
+        borderSubtleValue,
+      }
+    })
+    expect(inkSemantic.canvasBg === "rgb(19, 19, 24)", `Ink --surface-canvas swatch must flip to rgb(19, 19, 24); received ${inkSemantic.canvasBg}`)
+    expect(inkSemantic.canvasValue === "#131318", `Ink --surface-canvas must display #131318; received ${inkSemantic.canvasValue}`)
+    expect(
+      inkSemantic.borderSubtleValue !== "#e8e7ec" && Boolean(inkSemantic.borderSubtleValue?.includes("/")),
+      `Ink --border-subtle must preserve translucent alpha; received ${inkSemantic.borderSubtleValue}`,
+    )
 
     await page.evaluate(() => {
       document.documentElement.classList.remove("dark")
     })
-    const inkPreviewColors = await page.locator(".semantic-dark-preview").evaluate((element) => {
-      const style = getComputedStyle(element)
-      return { background: style.backgroundColor, foreground: style.color }
-    })
-    expect(inkPreviewColors.background === "rgb(19, 19, 24)", `Ink preview must retain its dark background under Paper; received ${inkPreviewColors.background}`)
-    expect(inkPreviewColors.foreground === "rgb(232, 231, 236)", `Ink preview text must retain its light foreground under Paper; received ${inkPreviewColors.foreground}`)
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ height: 844, width })
+      const semanticLayout = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }))
+      expect(semanticLayout.scroll <= semanticLayout.client, `Semantic page must not overflow at ${width}px; received ${semanticLayout.scroll}px in ${semanticLayout.client}px`)
+    }
 
+    await page.setViewportSize({ height: 844, width: 1280 })
     await page.goto(`${origin}/tokens/effects`)
     for (const name of ["border-width-surface", "border-width-control"]) {
       const sample = page.locator(".token-card").filter({ has: page.locator(".token-label", { hasText: `--${name}` }) }).locator(".h-12")
@@ -333,8 +414,11 @@ async function verifyBrowserBehavior() {
 
     await page.emulateMedia({ reducedMotion: "no-preference" })
     try {
-      const computedMotion = await page.evaluate(() => {
+      await page.goto(`${origin}/tokens/motion`)
+      await page.evaluate(() => {
         document.documentElement.classList.remove("dark")
+      })
+      const computedMotion = await page.evaluate(() => {
         const interactive = document.createElement("div")
         interactive.style.transition = "var(--transition-interactive)"
         const surface = document.createElement("div")
@@ -362,25 +446,72 @@ async function verifyBrowserBehavior() {
       expect(allEqualSeconds(computedMotion.surface, 0.26), `--transition-surface must compute to 0.26s; received ${computedMotion.surface}`)
       expect(JSON.stringify(parseSeconds(computedMotion.motion)) === JSON.stringify([0.26, 0.34]), `--transition-motion must compute to 0.26s, 0.34s; received ${computedMotion.motion}`)
       expect(allEqualSeconds(computedMotion.popIn, 0.34), `--animate-pop-in must compute to 0.34s; received ${computedMotion.popIn}`)
+
+      const motionCounts = await page.evaluate(() => ({
+        durations: document.querySelectorAll("[data-duration-token]").length,
+        roles: document.querySelectorAll("[data-role-token]").length,
+        curves: document.querySelectorAll("[data-curve-token]").length,
+        composites: document.querySelectorAll("[data-composite-token]").length,
+        animations: document.querySelectorAll("[data-animate-token]").length,
+      }))
+      expect(
+        motionCounts.durations === 6
+        && motionCounts.roles === 5
+        && motionCounts.curves === 4
+        && motionCounts.composites === 3
+        && motionCounts.animations === 2,
+        `Motion page must render 6 durations, 5 roles, 4 curves, 3 composites, 2 animations; received ${JSON.stringify(motionCounts)}`,
+      )
+
+      const relaxedLabelBefore = await page.locator('[data-duration-token="duration-relaxed"] [data-duration-label]').textContent()
+      const relaxedDurBefore = await page.locator('[data-duration-token="duration-relaxed"] .mp-dur-fill').evaluate(el => getComputedStyle(el).transitionDuration)
+      expect(relaxedLabelBefore?.trim() === "340ms", `1x relaxed label must be 340ms; received ${relaxedLabelBefore}`)
+      expect(Math.abs(Number.parseFloat(relaxedDurBefore) - 0.34) < 0.01, `1x relaxed transitionDuration must be 0.34s; received ${relaxedDurBefore}`)
+
+      await page.locator('[data-scale="4"]').click()
+      const relaxedLabelAfter = await page.locator('[data-duration-token="duration-relaxed"] [data-duration-label]').textContent()
+      const relaxedDurAfter = await page.locator('[data-duration-token="duration-relaxed"] .mp-dur-fill').evaluate(el => getComputedStyle(el).transitionDuration)
+      const curveDotDurAfter = await page.locator(".mp-race-dot").first().evaluate(el => getComputedStyle(el).transitionDuration)
+      expect(relaxedLabelAfter?.trim() === "340ms → 1360ms", `4x relaxed label must show 340ms → 1360ms; received ${relaxedLabelAfter}`)
+      expect(Math.abs(Number.parseFloat(relaxedDurAfter) - 1.36) < 0.01, `4x relaxed transitionDuration must compute to 1.36s; received ${relaxedDurAfter}`)
+      expect(Math.abs(Number.parseFloat(curveDotDurAfter) - 1.36) < 0.01, `4x curve dot transitionDuration must compute to 1.36s; received ${curveDotDurAfter}`)
+
+      for (const width of [1280, 320]) {
+        await page.setViewportSize({ height: 844, width })
+        const motionLayout = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }))
+        expect(motionLayout.scroll <= motionLayout.client, `Motion page must not overflow at ${width}px; received ${motionLayout.scroll}px in ${motionLayout.client}px`)
+      }
     }
     finally {
       await page.emulateMedia({ reducedMotion: "reduce" })
     }
 
-    const motionSpecimenDurations = await page.locator(".motion-demo__bar").evaluateAll(elements =>
-      elements.map(element => getComputedStyle(element).transitionDuration),
+    await page.setViewportSize({ height: 844, width: 1280 })
+    const scaleButtonsDisabled = await page.locator("[data-scale]").evaluateAll(elements =>
+      elements.every(element => element.disabled),
     )
-    expect(motionSpecimenDurations.length === 11, `Effects page must render 6 duration + 5 motion-duration role previews; received ${motionSpecimenDurations.length}`)
-    expect(motionSpecimenDurations.every(isZero), `All motion duration and role specimens must compute to zero duration under reduced motion; received ${JSON.stringify(motionSpecimenDurations)}`)
+    expect(scaleButtonsDisabled, "Speed scale buttons must be disabled under prefers-reduced-motion: reduce")
+    expect(await page.locator("[data-reduced-motion-notice]").isVisible(), "Reduced motion notice must render under prefers-reduced-motion: reduce")
 
-    const transitionDurations = await page.locator(".transition-demo").first().evaluate((element) => {
-      const dot = element.querySelector(".transition-demo__dot")
-      return {
-        container: getComputedStyle(element).transitionDuration,
-        dot: getComputedStyle(dot).transitionDuration,
-      }
+    await page.locator("[data-play-durations]").click()
+    await page.locator("[data-race-curves]").click()
+    const reducedMotionDurations = await page.evaluate(() => {
+      const transitions = [...document.querySelectorAll(".mp-dur-fill, .mp-role-fill, .mp-race-dot, .mp-comp-box")].map(
+        element => getComputedStyle(element).transitionDuration,
+      )
+      const animations = [...document.querySelectorAll(".mp-anim-box")].map(
+        element => getComputedStyle(element).animationDuration,
+      )
+      return { transitions, animations }
     })
-    expect(isZero(transitionDurations.container) && isZero(transitionDurations.dot), "Transition specimens must compute to zero duration under reduced motion")
+    expect(
+      reducedMotionDurations.transitions.length === 18 && reducedMotionDurations.transitions.every(isZero),
+      `All motion specimens must compute to 0s transition under reduced motion; received ${JSON.stringify(reducedMotionDurations.transitions)}`,
+    )
+    expect(
+      reducedMotionDurations.animations.length === 2 && reducedMotionDurations.animations.every(isZero),
+      `All animation specimens must compute to 0s under reduced motion; received ${JSON.stringify(reducedMotionDurations.animations)}`,
+    )
 
     await page.setViewportSize({ height: 844, width: 1280 })
     for (const dark of [false, true]) {
