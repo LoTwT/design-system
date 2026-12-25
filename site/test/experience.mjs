@@ -173,83 +173,44 @@ function sha256(file) {
 }
 
 const config = readConfig()
-const hasNeoStableRelease = /^## 0\.2\.0(?:\s|$)/m.test(readSource("CHANGELOG.md"))
-const isPreNeoRelease = !hasNeoStableRelease
 
 const homepageSource = expectSourceIncludes("site/index.md", [
-  "text: Compare theme families",
+  "text: Explore Paper & Ink",
   "link: /guide/theme-overview",
-  "title: Two-axis themes",
+  "title: Paper & Ink semantics",
 ])
-expect(
-  homepageSource.includes("not included in npm `latest` (`0.1.0`) yet.") === isPreNeoRelease,
-  "Homepage main-only Neo notice must match the package release state",
-)
 expect(!homepageSource.includes("title: Runtime Semantics"), "Homepage must replace the Runtime Semantics card")
 expect((homepageSource.match(/^  - title:/gm) ?? []).length === 3, "Homepage must keep exactly three feature cards")
 
-const gettingStartedSource = expectSourceIncludes("site/guide/getting-started.md", [
-  '<html class="brutal dark">',
-  "Arbitrary mixed nested theme islands are unsupported",
-  "The `--brutal-*` palette variables are contract-owned implementation details",
+expectSourceIncludes("site/guide/getting-started.md", [
+  '<html class="dark">',
   "[Theme overview](./theme-overview)",
+  "var(--duration-fast)",
 ])
-expect(
-  gettingStartedSource.includes("not included in npm `latest` (`0.1.0`) yet") === isPreNeoRelease,
-  "Getting Started main-only Neo notice must match the package release state",
-)
 expectSourceIncludes("site/tokens/effects.md", [
-  "at `:root`",
-  "foundation structure roles that default to `--border-width-thin`",
-  "remap to `--border-width-heavy`",
+  "foundation structure roles that map to `--border-width-thin`",
   "var(--border-width-control) solid var(--border-default)",
+  "(`--transition-*`, `--animate-pop-in`)",
 ])
 expectSourceIncludes("site/tokens/semantic.md", [
   "Use `--text-muted` for active muted UI copy",
-  "express family-relative intent",
+  "express mode-relative intent",
 ])
-const packageContractSource = expectSourceIncludes("site/guide/package-contract.md", [
+expectSourceIncludes("site/guide/package-contract.md", [
+  "exposes four public entries",
   "Tailwind CSS `^4.0.0` is a required peer dependency",
   "does not load bundled fonts",
-  "does not load Neo-Brutalism",
-  "The family-local `--brutal-*` palette variables are contract-owned implementation details",
 ])
-expect(
-  packageContractSource.includes("npm `latest` is `0.1.0` and does not include the `./brutal.css` export yet") === isPreNeoRelease,
-  "Package Contract main-only Neo notice must match the package release state",
-)
 expectSourceIncludes("packages/theme/README.md", [
-  "place both classes on that same root",
-  "Arbitrary mixed nested theme islands are unsupported",
-  "not a consumer direct-use API",
   "are variable-only: classes such as `z-modal` or `duration-fast` generate nothing",
 ])
 expectSourceIncludes("skills/ayingott-design-system/SKILL.md", [
-  "Place the family and scheme classes together on the same theme root",
-  "Do not consume the family-local `--brutal-*` palette variables directly",
   "Use `--text-muted` for active muted UI copy",
-])
-expectSourceIncludes("skills/ayingott-design-system/references/tokens.md", [
-  "## Neo-Brutal opt-in scope",
-  "Contract-owned; do not use directly in consumer CSS",
-])
-expectSourceIncludes("docs/spec/rfc-brutal-theme.md", [
-  "co-located on one theme root",
-  "not a consumer direct-use API",
-  "default to `--border-width-thin` in the default entry",
-  "remap to the existing `--border-width-heavy` physical token",
-  "stays identical across families",
+  "foundation structure roles that map to `--border-width-thin`",
 ])
 expectSourceIncludes("docs/spec/design-system-v1.0.md", [
-  "两个 class 共置同一 theme root",
-  "不是 consumer direct-use API",
   "默认映射 `--border-width-thin`",
-  "structure role 集合完全一致",
   "只输出变量：`z-modal` / `duration-fast` 这类 class 不生成任何规则",
-])
-expectSourceIncludes("skills/ayingott-design-system/SKILL.md", [
-  "foundation roles that resolve in every family",
-  "remaps `--border-width-surface` / `--border-width-control` to `--border-width-heavy`",
 ])
 
 expect(stringValue(property(config, "lang"), "lang") === "en", "VitePress lang must be en")
@@ -368,27 +329,6 @@ expect(typeScaleSource.includes("min-w-0 break-words font-display"), "Type speci
 const tokenPreviewSource = readSource("site/.vitepress/theme/components/TokenPreview.vue")
 expect(tokenPreviewSource.includes(".transition-demo__dot {\n    transition: none !important;"), "Reduced motion must disable transition specimen motion")
 expect(!tokenPreviewSource.includes("transition-property: width"), "Motion specimens must not animate layout width")
-
-const themeFamilyControlSource = readSource("site/.vitepress/theme/components/ThemeFamilyControl.vue")
-expect(themeFamilyControlSource.includes('v-if="placement === \'screen\'"'), "Theme Family visible label must render only in the screen placement")
-expect(themeFamilyControlSource.includes(".theme-family-control--header .theme-family-control__status"), "Header Theme Family status must stay as a screen-reader-only live region")
-expect(!themeFamilyControlSource.includes("theme-family-control__label-header"), "Header Theme Family control must not render a visible text label")
-
-const brutalChrome = readDeclarations(findRule(css, [".brutal"], "Neo chrome surfaces"))
-expectDeclaration(brutalChrome, "--vp-c-bg-alt", "var(--surface-elevated)")
-expectDeclaration(brutalChrome, "--vp-sidebar-bg-color", "color-mix(in oklab, var(--surface-canvas) 60%, var(--surface-subtle))")
-const neoLightChrome = readDeclarations(findRule(css, [".brutal:not(.dark)"], "Neo Light chrome surfaces"))
-expectDeclaration(neoLightChrome, "--vp-c-bg-alt", "color-mix(in oklab, var(--surface-canvas) 70%, var(--surface-muted))")
-expectDeclaration(neoLightChrome, "--vp-sidebar-bg-color", "var(--vp-c-bg-alt)")
-const neoDarkBrand = readDeclarations(findRule(css, [".brutal.dark"], "Neo Dark brand color"))
-expectDeclaration(neoDarkBrand, "--vp-c-brand-1", "var(--text-accent)")
-
-const tabletNav = css.nodes.filter(node => node.type === "atrule" && node.name === "media" && node.params === "(min-width: 768px)")
-expect(tabletNav.length === 1, "Expected exactly one min-width: 768px media query")
-const familyOrder = readDeclarations(findRule(tabletNav[0], [".VPNavBar .theme-family-control--header"], "family switch nav order"))
-expectDeclaration(familyOrder, "order", "1")
-const chromeOrder = readDeclarations(findRule(tabletNav[0], [".VPNavBar .social-links", ".VPNavBar .extra"], "nav chrome order"))
-expectDeclaration(chromeOrder, "order", "2")
 
 const navTitleFont = readDeclarations(findRule(css, [".VPNavBarTitle .title"], "nav title font size"))
 expectDeclaration(navTitleFont, "font-size", "var(--text-sm)")

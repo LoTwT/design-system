@@ -18,11 +18,9 @@
 
 ## 包契约
 
-- 公开 CSS 导出只有 `.`、`./index.css`、`./brutal.css`、`./fonts.css` 和 `./fonts/*`。
+- 公开 CSS 导出只有 `.`、`./index.css`、`./fonts.css` 和 `./fonts/*`。
 - Tailwind CSS `^4.0.0` 是必需的 peer dependency。发布的包不得暴露仓库内部的测试脚本。
 - `@ayingott/theme` 不得 import `fonts.css`。Bricolage Grotesque、Space Mono、Literata 与 LXGW WenKai 字体由使用方 opt-in 加载。
-- `@ayingott/theme` 不得 import `brutal.css`。Neo-Brutalism 由使用方在默认入口之后 opt-in 引入。
-- Neo-Brutalism（`brutal.css`）当前暂时冻结：后续改动不再做 Neo 专属修改；共享 `:root` motion token（如 `--motion-duration-*`、`--transition-*`、`--animate-pop-in`）的变化在 `.brutal` 下照常生效，不在 `brutal.css` 内硬编码旧值。
 - `--surface-canvas`、`--text-primary` 等语义变量是运行时 CSS 变量，不保证生成对应的 Tailwind utility。
-- 默认入口不注入全局 reduced-motion 策略。只有 opt-in 的 `pressable` utility 自带作用于 `.brutal` 的 reduced-motion 回退。
+- 默认入口不注入全局 reduced-motion 策略；消费方在组件级自行处理 `prefers-reduced-motion`。
 - 包内发布字体文件时，必须同时发布 `THIRD_PARTY_NOTICES.md`。

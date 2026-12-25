@@ -153,16 +153,10 @@ const recipes = [
   ["skill primary button", skill.match(/\*\*Primary buttons\*\* use `background: var\(--([^)]*)\)` \+ `color: var\(--([^)]*)\)`/)],
   ["voice primary button", voice.match(/A primary button uses `var\(--([^)]*)\)` background and `var\(--([^)]*)\)` text/)],
 ]
-const brutalLight = readVariables("packages/theme/src/semantic/brutal.css", ".brutal")
-const brutalDark = readVariables("packages/theme/src/semantic/brutal.css", ".brutal.dark")
 for (const [label, recipe] of recipes) {
   if (!recipe)
     throw new Error(`Missing executable foreground/background pair in ${label}`)
-  for (const [mode, maps] of [
-    ...modes,
-    ["neo light", [foundation, lightSemantic, brutalLight]],
-    ["neo dark", [foundation, lightSemantic, darkSemantic, brutalLight, brutalDark]],
-  ]) {
+  for (const [mode, maps] of modes) {
     const background = resolveVariable(recipe[1], maps)
     const foreground = resolveVariable(recipe[2], maps)
     const ratio = contrastRatio(foreground, background)

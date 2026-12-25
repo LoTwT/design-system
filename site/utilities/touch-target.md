@@ -18,24 +18,9 @@ touch-target-inline
   <button class="touch-target rounded-control border demo-control">
     44px target
   </button>
-  <a class="inline-flex items-center touch-target-inline rounded-control border no-underline demo-control" href="#neo-brutal-pressable" style="color: var(--text-accent);">
+  <a class="inline-flex items-center touch-target-inline rounded-control border no-underline demo-control" href="#preview" style="color: var(--text-accent);">
     inline touch target
   </a>
 </div>
 
 `--touch-target-min` defaults to `2.75rem` (44px).
-
-## Neo-Brutal pressable
-
-`pressable` ships only through `@ayingott/theme/brutal.css` and only moves inside `.brutal`. Compose it with the default accessibility utilities:
-
-```html
-<button class="pressable focus-ring touch-target">Action</button>
-```
-
-Hover lifts the control `2px` up and left; active presses it `6px` down and right; disabled controls do not move. The utility owns local reduced-motion and forced-colors fallbacks. It does not replace focus or target-size behavior.
-
-<div class="brutal grid gap-5 p-5" style="overflow: visible; background: var(--surface-canvas); color: var(--text-primary);">
-  <button class="theme-action theme-action--primary pressable focus-ring touch-target">Pressable</button>
-  <button class="theme-action pressable focus-ring touch-target" disabled>Disabled</button>
-</div>

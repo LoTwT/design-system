@@ -1,6 +1,6 @@
 ---
 name: ayingott-design-system
-description: Use this skill whenever you are building, mocking, or prototyping any UI surface — pages, components, slides, marketing one-pagers, blog layouts, settings screens, dashboards — that consumes `@ayingott/theme` or follows the Ayingott design language. Trigger this skill any time the user mentions @ayingott/theme, ayingott design, ayingott.me, the default Paper/Ink family, the opt-in Neo-Brutalism family, or asks for an interface that should match the Ayingott brand voice. The skill captures the theme-only contract, scheme and family selectors, font opt-in, and voice rules so output stays consistent across consumers.
+description: Use this skill whenever you are building, mocking, or prototyping any UI surface — pages, components, slides, marketing one-pagers, blog layouts, settings screens, dashboards — that consumes `@ayingott/theme` or follows the Ayingott design language. Trigger this skill any time the user mentions @ayingott/theme, ayingott design, ayingott.me, Paper & Ink, or asks for an interface that should match the Ayingott brand voice. The skill captures the theme-only contract, Paper/Ink scheme selectors, font opt-in, and voice rules so output stays consistent across consumers.
 ---
 
 # Ayingott Design System
@@ -32,7 +32,6 @@ Public CSS exports:
 | Path | What it is |
 | --- | --- |
 | `@ayingott/theme` (or `@ayingott/theme/index.css`) | All foundation tokens, layer tokens, semantic vars (`:root` + `.dark`), focus and touch-target utilities, and base styles. Does **not** auto-import fonts. |
-| `@ayingott/theme/brutal.css` | Opt-in Neo-Brutal Light/Dark semantic mappings, zero-blur hard shadows, structure roles, and the scoped `pressable` utility. Import after the default entry. |
 | `@ayingott/theme/fonts.css` | `@font-face` declarations for Bricolage Grotesque (variable opsz/wght, latin + latin-ext), Space Mono (400/700), Literata (variable opsz/wght, latin + latin-ext), and original LXGW WenKai (400/500, CJK use). Opt-in. |
 | `@ayingott/theme/fonts/<file>.woff2` | The woff2 files referenced by `fonts.css`. |
 
@@ -54,20 +53,20 @@ Defined in `packages/theme/src/layers/`. Names like `--z-header`, `--breakpoint-
 
 ### Semantic CSS variables (the primary API)
 
-Defined in `packages/theme/src/semantic/`. These are the variables you should reach for in 90% of consumer code. `.dark` changes the scheme; the optional `.brutal` class changes the family.
+Defined in `packages/theme/src/semantic/`. These are the variables you should reach for in 90% of consumer code. `:root` activates Paper (light); `.dark` activates Ink (dark).
 
 | Variable | Use for |
 | --- | --- |
 | `--surface-canvas` | The page background. Near-neutral paper white in light, softly purple-tinged near-black in dark. |
 | `--surface-panel` | Sidebars, secondary panels. |
 | `--surface-elevated` | Cards. The lightest surface (near white, not pure white, in light mode). |
-| `--surface-subtle` | Inset chips, hover backgrounds, code block panels. The exact alpha and visual weight are family-relative. |
+| `--surface-subtle` | Inset chips, hover backgrounds, code block panels. The exact alpha and visual weight are mode-relative. |
 | `--surface-muted` | Borders or backgrounds that need slightly more contrast than `subtle`. |
 | `--text-primary` | All body and heading text. |
 | `--text-secondary` | Captions, supporting prose. |
 | `--text-muted` | De-emphasized labels, helper text. |
 | `--text-inverse` | Inverse text on a contrasting surface; check the foreground/background pair. |
-| `--text-accent` | Hyperlinks and inline emphasis. Lavender-700 in light, lavender-300 in dark. Also the standalone indicator color for checked checkboxes/radios, switch tracks, progress fills, and selected-tab underlines: at least 3:1 on canvas, panel, elevated, and subtle surfaces in every family. |
+| `--text-accent` | Hyperlinks and inline emphasis. Lavender-700 in light, lavender-300 in dark. Also the standalone indicator color for checked checkboxes/radios, switch tracks, progress fills, and selected-tab underlines: at least 3:1 on canvas, panel, elevated, and subtle surfaces in both Paper and Ink. |
 | `--border-subtle` | Default divider weight. Alpha of the text color in both modes. |
 | `--border-default` | Card outlines. |
 | `--border-strong` | Essential control boundaries such as text inputs (at least 3:1 on canvas, panel, elevated, subtle, and muted surfaces), outline buttons, and hover emphasis. |
@@ -80,7 +79,7 @@ Defined in `packages/theme/src/semantic/`. These are the variables you should re
 
 Full list: see `references/tokens.md`.
 
-Use `--text-muted` for active muted UI copy such as metadata and helper text. Physical color utilities remain available for decorative or explicitly fixed-color work, but do not substitute them for semantic copy by default. Names such as `subtle`, `muted`, and `soft` express intent within the active family; they do not guarantee equal alpha, literal color, or visual weight across families.
+Use `--text-muted` for active muted UI copy such as metadata and helper text. Physical color utilities remain available for decorative or explicitly fixed-color work, but do not substitute them for semantic copy by default. Names such as `subtle`, `muted`, and `soft` express mode-relative intent; they do not guarantee equal alpha, literal color, or visual weight across Paper and Ink. `--border-width-surface` and `--border-width-control` are foundation structure roles that map to `--border-width-thin` (`1px`).
 
 ### Reading semantic variables
 
@@ -144,59 +143,6 @@ If the consumer wants to honor system preference, write that wiring on the consu
 
 When you write component styles, you almost never need a `.dark` block of your own. Semantic vars flip automatically. Only write a `.dark` override when a specific property cannot use a semantic var (rare).
 
-## Neo-Brutalism family (opt-in)
-
-Import the family after the default theme:
-
-```css
-@import "tailwindcss";
-@import "@ayingott/theme";
-@import "@ayingott/theme/brutal.css";
-```
-
-The selector matrix is orthogonal:
-
-| Family | Scheme | Effective theme |
-| --- | --- | --- |
-| default | light | Paper |
-| default | `.dark` | Ink |
-| `.brutal` | light | Neo Light |
-| `.brutal` | `.dark` | Neo Dark |
-
-Place the family and scheme classes together on the same theme root:
-
-```html
-<html class="brutal dark">
-```
-
-V0 supports these four co-located root states. Arbitrary mixed nested theme islands are unsupported because splitting `.brutal` and `.dark` across nested scopes can produce an uncontracted hybrid mapping.
-
-The family keeps the semantic API and component anatomy. It maps card/control radius to zero, card/panel depth to zero-blur hard shadows, and remaps `--border-width-surface` / `--border-width-control` to `--border-width-heavy`:
-
-```css
-.card {
-  border: var(--border-width-surface) solid var(--border-default);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-}
-```
-
-Importing `brutal.css` defines `--shadow-hard-color` and the `--shadow-hard-sm` / `md` / `lg` size tokens at `:root`. Those physical tokens and the three size utilities are entry-global after import and default to `currentColor` in every family. Neo card/panel shadows and `pressable` feedback use a separate family depth color. The surface/control width roles are foundation roles that resolve in every family; `.brutal` only remaps them to heavy widths.
-
-Do not consume the family-local `--brutal-*` palette variables directly. They are contract-owned implementation details used to map the public semantic roles.
-
-Neo Dark separates ivory text, default/strong borders, dark high-chroma status badges, and dark hard shadows on warm charcoal surfaces. Use `--border-default` or `--border-strong` for essential control boundaries; reserve `--border-subtle` for decoration. Use `--accent-soft` for selected surfaces, keeping them distinct from `--surface-muted`. In Neo Light, deepened `--text-accent` (`#2542e8`) passes on `--accent-soft` (`#e8dbff`) at `5.29:1`; pair selected rows with a `--text-accent` indicator bar or border so selection does not rely on tint alone. Keep body links underlined in all four modes (link-to-body contrast is below 3:1 across Paper, Ink, Neo Light, and Neo Dark). The internal `--brutal-shadow` depth color is not a consumer API; keep using the semantic shadow roles and `pressable` in every state.
-
-Use `pressable` only with the opt-in entry and compose accessibility utilities:
-
-```html
-<button class="pressable focus-ring touch-target">Action</button>
-```
-
-`pressable` excludes disabled movement and owns a local reduced-motion and forced-colors fallback. These fallbacks travel with Tailwind variants and `@apply pressable`. Consumers still own family persistence and initial class placement. Removing `.brutal` is the clean fallback to Paper or Ink.
-
-Neo-Brutalism (`brutal.css`) is temporarily frozen: do not add Neo-specific styling or motion overrides. Shared `:root` motion tokens (`--duration-relaxed`, `--motion-duration-*`, `--transition-*`, `--animate-pop-in`) cascade under `.brutal` as usual, and `pressable` keeps its `120ms` (`--duration-fast`) timing.
-
 ## Fonts (opt-in)
 
 Font files ship inside the npm package, but `@ayingott/theme` does not load `fonts.css` automatically. Webfonts are not loaded by default. To enable Bricolage Grotesque, Space Mono, Literata, and LXGW WenKai in a consumer project, import `fonts.css` explicitly:
@@ -238,16 +184,15 @@ When producing visual artifacts (mockups, slides, prototype HTML), follow these 
 - **Page background is near-neutral paper white**, not yellow cream, not pure white. Use `var(--surface-canvas)`. Note that `--color-surface-0..5` is indexed by semantic role (`surface-2` is lightest), not monotonic lightness.
 - **No nested containers or redundant borders**: Avoid cards inside cards or framing every internal block with borders. In Paper and Ink, build hierarchy first with typography, generous whitespace, and subtle surface shifts (`--surface-canvas`, `--surface-panel`, `--surface-elevated`). When a card container is needed, sit it on `var(--surface-elevated)` with `border: var(--border-width-surface) solid var(--border-default)`, `border-radius: var(--radius-card)`, and `box-shadow: var(--shadow-card)`.
 - **Single primary action**: Reserve `--accent-primary` for the single most important action in each view or group; keep competing actions secondary.
-- **Primary buttons** use `background: var(--accent-primary)` + `color: var(--accent-contrast)`, `border-radius: var(--radius-control)` (`0.5rem` in Paper/Ink, `0` in Neo), font family `var(--font-display)` weight 500, min-height `var(--touch-target-min)` (44px), `transition: var(--transition-interactive)`. Pair hover and active backgrounds with `--accent-contrast-hover` and `--accent-contrast-active` respectively. Note that composing `--size-control-md` (`40px`) with `touch-target` (`44px`) expands height to `44px`.
+- **Primary buttons** use `background: var(--accent-primary)` + `color: var(--accent-contrast)`, `border-radius: var(--radius-control)` (`0.5rem`), font family `var(--font-display)` weight 500, min-height `var(--touch-target-min)` (44px), `transition: var(--transition-interactive)`. Pair hover and active backgrounds with `--accent-contrast-hover` and `--accent-contrast-active` respectively. Note that composing `--size-control-md` (`40px`) with `touch-target` (`44px`) expands height to `44px`.
 - **Paper/Ink hover** may lift by `translateY(-1px)` with `var(--shadow-md)` when the consumer owns that interaction. Do not use `filter: brightness()` on Ink hover; share `--transition-surface` across Paper and Ink and convey hover with `--border-strong` and semantic lightness steps.
 - **Motion pacing and roles**: Use the six physical durations (`--duration-instant` `0ms`, `--duration-fast` `120ms`, `--duration-normal` `180ms`, `--duration-slow` `260ms`, `--duration-relaxed` `340ms`, `--duration-slower` `420ms`) through the five `:root` semantic roles (`--motion-duration-feedback` `120ms`, `--motion-duration-exit` `120ms`, `--motion-duration-surface` `260ms`, `--motion-duration-enter` `340ms`, `--motion-duration-layout` `420ms`). Use `--duration-normal` (`180ms`) for large modal or drawer exits. Pair easings by role with no bounces or springs: `--ease-standard` for color and regular state changes, `--ease-out-soft` for entry and settling, `--ease-in-soft` for exit, and `--ease-emphasized` for pop-in and large surface reveals.
 - **Composite transitions and overrides**: `--transition-motion` is for entry and state changes; override `transition-duration: var(--motion-duration-exit)` (or `var(--duration-normal)` for large modals/drawers) on closing states. Overriding `--motion-duration-*` on `:root` updates `--transition-*` and `--animate-pop-in` together; overriding a role inside a local subtree requires redeclaring any dependent composite variable (`--transition-*`, `--animate-pop-in`) on that subtree.
 - **Component-level `prefers-reduced-motion`**: The default package entry injects no global reduced-motion rule. Handle `prefers-reduced-motion: reduce` at the component level by removing translation/scale and fading opacity over `var(--duration-fast)` (`120ms`), instead of a global `0.01ms` wildcard override. Keep total discrete choreography at or under `520ms`, keep Paper/Ink theme switches instant by default, and keep focus rings instant or `var(--duration-fast)` with zero delay.
-- **Neo press feedback** uses the shipped `pressable` utility; do not reproduce its movement locally.
-- **Focus** is always visible. Use `focus-ring` for neutral controls, `focus-ring-inset` for inputs, and `focus-ring-on-accent` for primary accent buttons. Under increased contrast, outlines thicken to `3px` (Neo Dark retains its 2px dark inner ring on `focus-ring` and `focus-ring-inset` for dual-contrast visibility); under forced colors, outlines use system `Highlight`. Never strip the outline.
-- **Paper/Ink borders** are alpha derivatives at the default 1px (`thin`) thickness. **Neo borders** use the remapped structure width roles and semantic ink color.
+- **Focus** is always visible. Use `focus-ring` for neutral controls, `focus-ring-inset` for inputs, and `focus-ring-on-accent` for primary accent buttons. Under increased contrast, outlines thicken to `3px` and shadows are removed; under forced colors, outlines use system `Highlight`. Never strip the outline.
+- **Paper/Ink borders** are alpha derivatives at the default 1px (`thin`) thickness for `--border-subtle` / `--border-default`, with solid `--border-strong` (`≥ 3:1`) for essential control boundaries.
 - **Type scale and legibility floor**: The scale has 13 steps from `--text-2xs` to `--text-7xl`; always use the paired `--text-{size}--line-height`, not a freehand number. Never render readable body or metadata below `--text-xs` (`12px`); `--text-2xs` (`10px`) is restricted and must not be used for UI text. Default section/component headings to `--text-lg` (`18px`) weight `600`/`700` (Latin) or `500` (Chinese); keep body text at `--text-base` (`16px`) or `--text-sm` (`14px`).
-- **Numerals, links, icons, and headings**: Use `font-variant-numeric: tabular-nums` for dynamic or column-aligned numbers (tables, metrics, timers, token readouts). Align mixed-size numbers with their units on the text baseline, and vertically center icons with single-line text. Keep body links underlined in all four modes (SC 1.4.1). Avoid decorative italicized foreign words inside headings.
+- **Numerals, links, icons, and headings**: Use `font-variant-numeric: tabular-nums` for dynamic or column-aligned numbers (tables, metrics, timers, token readouts). Align mixed-size numbers with their units on the text baseline, and vertically center icons with single-line text. Keep body links underlined in both Paper and Ink (SC 1.4.1). Avoid decorative italicized foreign words inside headings.
 - **4px spacing grid and radius geometry**: Prefer integer multiples of `4px` (`--spacing-1`, `-2`, `-3`, `-4`, `-6`, `-8`, `-12`, `-16`+) over half-steps (`-0-5`, `-1-5`, `-2-5`, `-3-5`), keeping intra-group spacing tighter than inter-group spacing. Radii follow 4px multiples (`--radius-sm` `4px`, `--radius-control` / `--radius-md` `8px`, `--radius-card` / `--radius-lg` `12px`, `--radius-xl` `16px`, `--radius-2xl` `24px`) with `--radius-xs` (`2px`) reserved for tiny elements such as checkboxes, micro-badges, or inline code; keep nested elements close to an outer edge concentric (`outer ≈ inner + padding`).
 - **Long-form reading** uses the `--reading-*` semantic layer. Constrain body copy with `max-inline-size: min(100%, var(--reading-measure))`; use `--container-reading` / `--layout-prose-width` for the outer shell.
 - **Display headlines** (Bricolage Grotesque) lean tight: `letter-spacing` `tight` to `tighter`. **Mono labels** (Space Mono) lean wide: `letter-spacing` `wide` to `widest`.
@@ -419,6 +364,7 @@ Minimal consumer CSS recipes (using only shipped `@ayingott/theme` tokens and li
 
 /* 6. Drag-and-drop reorder (no transform transition while dragging) */
 .sortable-item {
+  border: var(--border-width-surface) solid var(--border-default);
   transition:
     transform var(--motion-duration-surface) var(--ease-out-soft),
     box-shadow var(--motion-duration-feedback) var(--ease-standard),
@@ -431,6 +377,9 @@ Minimal consumer CSS recipes (using only shipped `@ayingott/theme` tokens and li
     border-color var(--motion-duration-feedback) var(--ease-standard);
 }
 .dark .sortable-item[data-dragging="true"] { border-color: var(--border-strong); }
+.sortable-item-body {
+  transition: transform var(--motion-duration-feedback) var(--ease-out-soft);
+}
 .sortable-item[data-dragging="true"] .sortable-item-body { transform: scale(1.018); }
 .sortable-drop-slot {
   background-color: var(--accent-soft);
@@ -476,7 +425,7 @@ V0 deliberately excludes the following. If the user asks for something here, sur
 - **Logo / wordmark / brand mark.** Not part of the design system. ayingott personal branding lives in the ayingott.me project, not in `@ayingott/theme`.
 - **Framework adapter.** No `@ayingott/theme/vue`, `/react`, `/svelte`. Consumers wire the CSS imports themselves.
 - **Imagery, illustrations, gradients, patterns.** The visual rhythm is type + space + sparse geometry only.
-- **Global `prefers-reduced-motion` injection at the base layer.** The default entry exposes motion tokens; the consumer handles its own animations. The scoped Neo `pressable` fallback is the only package-owned exception.
+- **Global `prefers-reduced-motion` injection at the base layer.** The package exposes motion tokens; the consumer handles its own animations at the component level.
 - **Component-level type-role tokens.** The theme ships family, scale, leading, and reading tokens. It does not ship `--type-h1`, `--type-meta`, or component-specific typography bundles.
 
 When you find yourself wanting to add one of these inside `@ayingott/theme`, stop and check with the user. The right move is almost always "implement it in the consumer project, not in the theme".
@@ -492,7 +441,6 @@ The order matters: import Tailwind first, then `fonts.css` if fonts are wanted, 
 @import "tailwindcss";
 @import "@ayingott/theme/fonts.css";
 @import "@ayingott/theme";
-/* Optional family: @import "@ayingott/theme/brutal.css"; */
 
 body { padding: var(--layout-page-gutter); }
 
@@ -542,8 +490,6 @@ These live in the design-system repository. Read them when the skill is not enou
 - `docs/spec/paper-ink-motion.md` — the Paper & Ink motion system: durations, easing roles, semantic duration roles, override rules, global guardrails, and the six component motion patterns.
 - `docs/rfc/0001-theme-v0.md` — the implementation RFC (its font list is historical).
 - `docs/rfc/0002-reading-token-layer-v0.1.md` — the reading token layer RFC.
-- `docs/spec/rfc-brutal-theme.md` — the accepted Neo-Brutalism family RFC.
-- `docs/spec/brutal-theme-contract.json` — the executable family declarations, invariants, and legal pairs.
 - `docs/decisions/index.md` — DS-D-01 through DS-D-11 design decisions.
 - `packages/theme/README.md` — package consumer guide.
 - `packages/theme/THIRD_PARTY_NOTICES.md` — font licensing.

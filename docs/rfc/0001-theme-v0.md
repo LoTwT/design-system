@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented as the historical V0 baseline. The current additive package contract also includes the opt-in Neo-Brutalism family defined by [`docs/spec/rfc-brutal-theme.md`](../spec/rfc-brutal-theme.md); that accepted addendum extends, but does not replace, this theme-only boundary. The bundled fonts listed below were later replaced: #46 swapped Space Grotesk for Bricolage Grotesque, and #56 added LXGW WenKai. See `docs/architecture.md` for the current font set.
+Implemented as the historical V0 baseline. An opt-in Neo-Brutalism addendum (`brutal.css`) existed from `v0.2.0` through `v0.5.0` and was later removed so `@ayingott/theme` focuses on Paper & Ink. The bundled fonts listed below were later replaced: #46 swapped Space Grotesk for Bricolage Grotesque, and #56 added LXGW WenKai. See `docs/architecture.md` for the current package contract and font set.
 
 ## Repository Addendum (DS-D-05)
 
@@ -31,7 +31,7 @@ Public exports:
 
 `@ayingott/theme` imports the default Paper/Ink CSS layers. It does not import `fonts.css` or `brutal.css`.
 
-`brutal.css` is an opt-in additive entry imported after `@ayingott/theme`. It adds the `.brutal` family selector, Neo Light/Dark semantic mappings, hard-shadow variables/utilities, structure roles, and the scoped `pressable` utility. `.dark` remains the scheme selector. The executable boundary lives in [`docs/spec/brutal-theme-contract.json`](../spec/brutal-theme-contract.json).
+`brutal.css` was an opt-in additive entry (removed after `v0.5.0`) imported after `@ayingott/theme`. It added the `.brutal` family selector, Neo Light/Dark semantic mappings, hard-shadow variables/utilities, structure roles, and the scoped `pressable` utility while `.dark` remained the scheme selector.
 
 `fonts.css` is opt-in and contains only `@font-face` declarations that point to package-local `.woff2` files.
 

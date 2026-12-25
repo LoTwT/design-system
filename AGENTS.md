@@ -13,7 +13,7 @@
 ## 项目约束
 
 - V0 范围仅限 `@ayingott/theme`：框架无关、Tailwind CSS v4 CSS-first 的主题包。除非后续决策明确扩大范围，不新增 component primitives、Vue 包、adapter、playground 或 fixtures。详见 `docs/architecture.md`。
-- `@ayingott/theme` 不得 import `fonts.css` 或 `brutal.css`；字体与 Neo-Brutalism 保持由使用方 opt-in。
+- `@ayingott/theme` 不得 import `fonts.css`；字体保持由使用方 opt-in。
 - `site/`、`skills/`、`packages/theme/README.md` 与 `docs/spec/` 是受合约测试保护的 living docs，只与其描述的实现一起修改。
 - 发布只通过 `pnpm release:bump`，在 release PR 合并后从干净的 `main` 运行。详见 `docs/release.md`。
 - 需要使用本设计系统生成 UI 的 AI 工具，从 `skills/ayingott-design-system/SKILL.md` 开始阅读。该 skill 仅是仓库文档，不属于 npm 包。

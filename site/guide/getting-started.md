@@ -23,7 +23,7 @@ Opt in to bundled fonts when the project should use Bricolage Grotesque, Space M
 
 ## Paper & Ink
 
-Paper is active by default. Apply `.dark` to activate Ink:
+Paper is active by default (`:root`). Apply `.dark` to activate Ink:
 
 ```html
 <html class="dark">
@@ -31,36 +31,7 @@ Paper is active by default. Apply `.dark` to activate Ink:
 </html>
 ```
 
-The same semantic variables update through CSS cascade. Typography, spacing, layout, component anatomy, radius, icons, copy, and interaction structure remain unchanged. Consumers do not need a framework adapter.
-
-## Choose a family and scheme
-
-Paper and Ink remain the defaults. Import the opt-in family entry after the default theme to add Neo-Brutal Light and Dark:
-
-```css
-@import "tailwindcss";
-@import "@ayingott/theme";
-@import "@ayingott/theme/brutal.css";
-```
-
-| Family class | Scheme class | Effective theme |
-| --- | --- | --- |
-| absent | absent | Paper |
-| absent | `.dark` | Ink |
-| `.brutal` | absent | Neo-Brutal Light |
-| `.brutal` | `.dark` | Neo-Brutal Dark |
-
-Place the family and scheme classes together on the same theme root:
-
-```html
-<html class="brutal dark">
-  ...
-</html>
-```
-
-V0 supports these co-located root states. Arbitrary mixed nested theme islands are unsupported because splitting the two axes across nested scopes can produce hybrid semantic mappings. See [Theme overview](./theme-overview) for the four-state specimens.
-
-Keep consumer CSS on semantic and structure roles. The `--brutal-*` palette variables are contract-owned implementation details, not a consumer direct-use API. See [Effects](../tokens/effects) for hard-shadow and border-width scope, and [Semantic variables](../tokens/semantic) for family-relative intent guidance.
+The same semantic variables update through CSS cascade. Typography, spacing, layout, component anatomy, radius, icons, copy, and interaction structure remain unchanged. Consumers do not need a framework adapter. See [Theme overview](./theme-overview) for Paper and Ink specimens, [Effects](../tokens/effects) for border-width and motion roles, and [Semantic variables](../tokens/semantic) for mode-relative intent guidance.
 
 ## Status roles
 
@@ -76,17 +47,27 @@ The legacy `--status-success`, `--status-warning`, `--status-danger`, and `--sta
 
 ## Reduced motion
 
-The package intentionally does not add a global `prefers-reduced-motion` override. Consumers own reduced-motion behavior for the animations they apply. Scope the override to the consumer's animated elements:
+The package intentionally does not add a global `prefers-reduced-motion` override. Consumers own reduced-motion behavior at the component level: degrade displacement and scale transitions to an opacity-only fade with `var(--duration-fast)` (`120ms`), and stop decorative infinite animations (such as skeleton breathing):
 
 ```css
-.motion-enter {
-  animation: var(--animate-fade-in);
+.panel {
+  transition: var(--transition-motion);
+}
+
+.panel-pop {
+  animation: var(--animate-pop-in);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .motion-enter {
-    animation: none;
-    transition: none;
+  .panel {
+    transition-property: opacity;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    transform: none;
+  }
+
+  .panel-pop {
+    animation: ayingott-fade-in var(--duration-fast) var(--ease-standard);
   }
 }
 ```

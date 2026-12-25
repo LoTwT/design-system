@@ -20,8 +20,7 @@ const env = {
 }
 const sourceFiles = [
   "package.json", "packages/theme/package.json", "pnpm-workspace.yaml", "bump.config.ts", "cliff.toml", "CHANGELOG.md",
-  "scripts/release-bump.mjs", "scripts/sync-release-docs.mjs",
-  "site/index.md", "site/guide/getting-started.md", "site/guide/package-contract.md",
+  "scripts/release-bump.mjs",
 ]
 function expect(condition, message) {
   if (!condition)
@@ -99,7 +98,7 @@ try {
     if (name === "ahead")
       git(cwd, "commit", "--allow-empty", "-m", "chore: unpushed")
     if (name === "execute-failure") {
-      writeFileSync(join(cwd, "scripts/sync-release-docs.mjs"), 'throw new Error("fixture execution failure")\n')
+      writeFileSync(join(cwd, "bump.config.ts"), `import { defineConfig } from 'bumpp'\nexport default defineConfig({\n  files: ['package.json', 'packages/theme/package.json'],\n  commit: true,\n  tag: true,\n  push: false,\n  install: false,\n  recursive: false,\n  noGitCheck: false,\n  execute: () => { throw new Error('fixture execution failure') },\n})\n`)
       git(cwd, "add", ".")
       git(cwd, "commit", "-m", "chore: failing fixture")
       git(cwd, "push", "origin", "main")

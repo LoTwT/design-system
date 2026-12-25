@@ -135,24 +135,20 @@ CSS 自定义属性的 `var()` 引用在其声明所在元素（`:root`）处求
 }
 ```
 
-## 6. 与 Neo-Brutalism 的边界
-
-Neo-Brutalism（`@ayingott/theme/brutal.css`）当前处于暂时冻结状态，不再做 Neo 专属改动。共享 `:root` motion token（`--duration-relaxed`、`--motion-duration-*`、`--transition-*`、`--animate-pop-in`）的更新在 `.brutal` 下照常通过级联生效，不在 `brutal.css` 内硬编码旧值；`pressable` 继续使用 `var(--duration-fast)`（`120ms`）及自身局部 reduced-motion 回退，详见 [`rfc-brutal-theme.md`](rfc-brutal-theme.md)。
-
-## 7. 组件动效模式与配方
+## 6. 组件动效模式与配方
 
 本节定义 Paper & Ink 在 6 类常见交互组件上的动效模式与消费方参考配方。所有配方均建立在第 1–5 节的 6 档物理时长、4 条缓动曲线、5 个语义时长角色与全局护栏之上；`@ayingott/theme` 只提供底层 token，组件结构、状态机与交互延时由消费方或其选用的无头组件库自行实现。
 
 | 模式 | 主时长角色 | 缓动曲线 | 位移 / 形态约束 | `prefers-reduced-motion: reduce` |
 | --- | --- | --- | --- | --- |
-| 7.1 加载态（骨架屏 / 顶部细进度线） | 持续循环约 `1.6s`（豁免 `≤ 520ms`）；确定进度 `enter (340ms)` | 持续态 `--ease-standard`；确定进度 `--ease-out-soft` | 无渐变；纯色呼吸；`2px` `--text-accent` `scaleX` | 停止循环呼吸/推进；骨架屏静态占位；确定进度瞬时更新，不确定进度改静态或文字态 |
-| 7.2 悬停意图分级（Label / Card / Preview） | Label `feedback (120ms)` / `instant (0ms)`；Card `surface (260ms)` / `exit (120ms)`；Preview `enter (340ms)` / `exit (120–180ms)` | 入场 `--ease-out-soft`；退场 `--ease-in-soft` | Label `≤ 2px`；Card `4px`；Preview `6–8px`；禁用刻度外 `80ms` | 取消位移，退化为 `120ms` 纯透明渐变（或 Label 瞬显/瞬隐） |
-| 7.3 表单校验与内联错误反馈 | 边框 `feedback (120ms)`；错误展开 `enter (340ms)`；可选微晃 `surface (260ms)` | 边框 `--ease-standard`；展开 `--ease-emphasized` | 默认仅展开不晃；可选微晃 `±3px` 仅提交无效时触发一次且仅改 `transform` | 彻底禁用微晃；保留边框切色与静态/瞬显内联错误文案 |
-| 7.4 列表单项平滑增删 | 新增 `surface (260ms)` 行高与淡入重叠（总 `≤ 520ms`）；删除 `exit (120ms)` + `surface (260ms)`（`380ms`） | 新增 `--ease-out-soft`；删除淡出 `--ease-in-soft`、收起 `--ease-standard` | 内容位移 `≤ 4px`；禁止 `260 + 340 = 600ms` 串联超限 | 取消位移与渐进撑开，直接切换行高并退化为 `120ms` 淡入/淡出或即时增删 |
-| 7.5 视图 / 内容区切换 | 入场 `surface (260ms)`；旧视图退场 `exit (120ms)` | 入场 `--ease-out-soft`；退场 `--ease-in-soft` | 入场锁定 `6px` 轻纵移；旧视图零位移；禁止直接套用 `--transition-motion` | 取消 `6px` 纵移，统一降级为 `120ms` 纯透明渐变 |
-| 7.6 拖拽排序 | 拖动中 `transform` 无 transition；落位与相邻让位 `surface (260ms)` | `--ease-out-soft` | 拾起 `scale(1.018)` + Paper `--shadow-lg` / Ink `--border-strong`；相邻项禁 keyframes | 取消放大抬升，相邻项与落位直接到位不做滑移 |
+| 6.1 加载态（骨架屏 / 顶部细进度线） | 持续循环约 `1.6s`（豁免 `≤ 520ms`）；确定进度 `enter (340ms)` | 持续态 `--ease-standard`；确定进度 `--ease-out-soft` | 无渐变；纯色呼吸；`2px` `--text-accent` `scaleX` | 停止循环呼吸/推进；骨架屏静态占位；确定进度瞬时更新，不确定进度改静态或文字态 |
+| 6.2 悬停意图分级（Label / Card / Preview） | Label `feedback (120ms)` / `instant (0ms)`；Card `surface (260ms)` / `exit (120ms)`；Preview `enter (340ms)` / `exit (120–180ms)` | 入场 `--ease-out-soft`；退场 `--ease-in-soft` | Label `≤ 2px`；Card `4px`；Preview `6–8px`；禁用刻度外 `80ms` | 取消位移，退化为 `120ms` 纯透明渐变（或 Label 瞬显/瞬隐） |
+| 6.3 表单校验与内联错误反馈 | 边框 `feedback (120ms)`；错误展开 `enter (340ms)`；可选微晃 `surface (260ms)` | 边框 `--ease-standard`；展开 `--ease-emphasized` | 默认仅展开不晃；可选微晃 `±3px` 仅提交无效时触发一次且仅改 `transform` | 彻底禁用微晃；保留边框切色与静态/瞬显内联错误文案 |
+| 6.4 列表单项平滑增删 | 新增 `surface (260ms)` 行高与淡入重叠（总 `≤ 520ms`）；删除 `exit (120ms)` + `surface (260ms)`（`380ms`） | 新增 `--ease-out-soft`；删除淡出 `--ease-in-soft`、收起 `--ease-standard` | 内容位移 `≤ 4px`；禁止 `260 + 340 = 600ms` 串联超限 | 取消位移与渐进撑开，直接切换行高并退化为 `120ms` 淡入/淡出或即时增删 |
+| 6.5 视图 / 内容区切换 | 入场 `surface (260ms)`；旧视图退场 `exit (120ms)` | 入场 `--ease-out-soft`；退场 `--ease-in-soft` | 入场锁定 `6px` 轻纵移；旧视图零位移；禁止直接套用 `--transition-motion` | 取消 `6px` 纵移，统一降级为 `120ms` 纯透明渐变 |
+| 6.6 拖拽排序 | 拖动中 `transform` 无 transition；落位与相邻让位 `surface (260ms)` | `--ease-out-soft` | 拾起 `scale(1.018)` + Paper `--shadow-lg` / Ink `--border-strong`；相邻项禁 keyframes | 取消放大抬升，相邻项与落位直接到位不做滑移 |
 
-### 7.1 加载态：纯色骨架屏与顶部细进度线
+### 6.1 加载态：纯色骨架屏与顶部细进度线
 
 #### 纸墨纯色骨架屏呼吸
 
@@ -232,7 +228,7 @@ Neo-Brutalism（`@ayingott/theme/brutal.css`）当前处于暂时冻结状态，
 }
 ```
 
-### 7.2 悬停意图分级（精简原则 + 开源库参数参考表）
+### 6.2 悬停意图分级（精简原则 + 开源库参数参考表）
 
 #### 边界与职责分工
 
@@ -339,7 +335,7 @@ Neo-Brutalism（`@ayingott/theme/brutal.css`）当前处于暂时冻结状态，
 }
 ```
 
-### 7.3 表单校验与内联错误反馈（双态主次明确）
+### 6.3 表单校验与内联错误反馈（双态主次明确）
 
 #### 默认方式：纯展开（首选）
 
@@ -419,7 +415,7 @@ Neo-Brutalism（`@ayingott/theme/brutal.css`）当前处于暂时冻结状态，
 }
 ```
 
-### 7.4 列表单项平滑增删（总时长严格 `≤ 520ms`）
+### 6.4 列表单项平滑增删（总时长严格 `≤ 520ms`）
 
 #### 新增项
 
@@ -494,7 +490,7 @@ Neo-Brutalism（`@ayingott/theme/brutal.css`）当前处于暂时冻结状态，
 }
 ```
 
-### 7.5 视图 / 内容区切换（锁定 `6px` 轻移）
+### 6.5 视图 / 内容区切换（锁定 `6px` 轻移）
 
 - **新视图入场**：使用 `var(--motion-duration-surface)`（`260ms`）与 `var(--ease-out-soft)`，配合 `translateY(6px) → translateY(0)` 的 `6px` 轻纵移淡入。
 - **不直接套用 `--transition-motion`**：`--transition-motion` 的 `transform` 时长为 `var(--motion-duration-enter)`（`340ms`），用于弹层与卡片落定，应用于频繁切换的标签页或内容区会显得拖沓；视图切换必须显式将 `opacity` 与 `transform` 均绑定至 `var(--motion-duration-surface)`（`260ms`）。
@@ -533,7 +529,7 @@ Neo-Brutalism（`@ayingott/theme/brutal.css`）当前处于暂时冻结状态，
 }
 ```
 
-### 7.6 拖拽排序（拾起、实时挤开与落位）
+### 6.6 拖拽排序（拾起、实时挤开与落位）
 
 - **被拖动元素（拾起与拖动中）**：
   - 拾起态应用轻微抬升 `transform: scale(1.018)`；Paper 模式下使用 `box-shadow: var(--shadow-lg)` 表达高度，Ink（`.dark`）模式下通过 `border-color: var(--border-strong)` 明确轮廓（不叠加发光、外光晕或 `filter` 滤镜）。
