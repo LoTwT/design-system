@@ -1,13 +1,14 @@
 import { execFileSync } from "node:child_process"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import postcss from "postcss"
 
 const packageDir = dirname(dirname(fileURLToPath(import.meta.url)))
-const tmpDir = join(packageDir, "test", ".tmp")
+const tmpDir = mkdtempSync(join(tmpdir(), "ayingott-theme-smoke-"))
 const input = join(packageDir, "test", "smoke.package.css")
 const output = join(tmpDir, "smoke.css")
 const themeOnlyInput = join(packageDir, "test", "smoke.theme-only.css")
@@ -18,12 +19,11 @@ const namespaceOutput = join(tmpDir, "smoke.namespaces.output.css")
 const generatedUtilities = ["size-icon-md", "border-surface", "border-thick", "opacity-disabled", "ease-standard", "aspect-portrait", "max-w-content", "animate-fade-in", "z-(--z-modal)"]
 const variableOnlyUtilities = ["z-modal", "duration-fast", "duration-relaxed", "transition-interactive", "gap-page", "grid-cols-page", "border-style-dashed"]
 
+try {
 execFileSync("python3", ["-B", join(packageDir, "test/vendor-wenkai.py")], { stdio: "inherit" })
 
-rmSync(tmpDir, { recursive: true, force: true })
-mkdirSync(tmpDir, { recursive: true })
-writeFileSync(namespaceInput, `@import "tailwindcss" source(none);
-@import "@ayingott/theme";
+writeFileSync(namespaceInput, `@import "${join(packageDir, "node_modules/tailwindcss/index.css")}" source(none);
+@import "${join(packageDir, "src/index.css")}";
 
 @source inline("${[...generatedUtilities, ...variableOnlyUtilities].join(" ")}");
 `)
@@ -75,13 +75,23 @@ for (const weight of ["400", "500"]) {
     throw new Error(`WenKai ${weight} must exclude emoji/text presentation selectors`)
 }
 // An unscoped family name like "LXGW WenKai" would match a locally installed full WenKai when fonts.css is not loaded.
-const typographySource = readFileSync(join(packageDir, "src/foundation/typography.css"), "utf8")
+const typographyPath = join(packageDir, "src/foundation/typography.css")
+const typographyAst = postcss.parse(readFileSync(typographyPath, "utf8"), { from: typographyPath })
+const fontRoleDecls = new Map()
+typographyAst.walkDecls(/^--font-(display|sans|reading|mono)$/, decl => {
+  const list = fontRoleDecls.get(decl.prop) ?? []
+  list.push(decl.value.trim())
+  fontRoleDecls.set(decl.prop, list)
+})
 for (const role of ["display", "sans", "reading", "mono"]) {
-  const stack = typographySource.match(new RegExp(`--font-${role}:([^;]+);`))?.[1] ?? ""
-  const families = stack.split(",").map(token => token.trim()).filter(Boolean)
+  const prop = `--font-${role}`
+  const values = fontRoleDecls.get(prop) ?? []
+  if (values.length !== 1)
+    throw new Error(`${prop} must be declared once in typography.css; found ${values.length}`)
+  const families = values[0].split(",").map(token => token.trim()).filter(Boolean)
   const wenkaiTokens = families.filter(token => /lxgw|wenkai/i.test(token))
-  if (!families.includes(wenkaiFamily) || wenkaiTokens.some(token => token !== wenkaiFamily))
-    throw new Error(`--font-${role} must reference only the opt-in WenKai family ${wenkaiFamily}; received ${JSON.stringify(families)}`)
+  if (wenkaiTokens.length !== 1 || !families.includes(wenkaiFamily) || wenkaiTokens.some(token => token !== wenkaiFamily))
+    throw new Error(`${prop} must reference only the opt-in WenKai family ${wenkaiFamily} once; received ${JSON.stringify(families)}`)
 }
 function verifyWenKaiLicense(notices) {
   const text = notices.match(/```text\r?\n([\s\S]*?)\r?\n```/)?.[1] ?? ""
@@ -171,24 +181,168 @@ postcss.parse(themeOnlyCss, { from: themeOnlyOutput }).walkRules(":root", rule =
 if (motionEnterDecls.length !== 1 || motionEnterDecls[0] !== "var(--duration-relaxed)")
   throw new Error(`Compiled :root must preserve --motion-duration-enter: var(--duration-relaxed); received ${JSON.stringify(motionEnterDecls)}`)
 
-const readCssVars = (file) => {
-  const source = readFileSync(join(packageDir, file), "utf8")
-  return [...source.matchAll(/--([A-Za-z0-9_-]+)\s*:/g)].map((match) => match[1])
+const parseCss = (file) => {
+  const fullPath = join(packageDir, file)
+  return postcss.parse(readFileSync(fullPath, "utf8"), { from: fullPath })
 }
 
-const readCssVarMap = (file) => {
-  const source = readFileSync(join(packageDir, file), "utf8")
-  return Object.fromEntries(
-    [...source.matchAll(/--([A-Za-z0-9_-]+)\s*:\s*([^;]+);/g)]
-      .map((match) => [match[1], match[2].trim()]),
-  )
+function topLevelScope(decl) {
+  const parent = decl.parent
+  if (!parent || parent.parent?.type !== "root")
+    return null
+  if (parent.type === "atrule" && parent.name === "theme")
+    return `@theme ${parent.params.trim()}`.trim()
+  if (parent.type === "rule")
+    return parent.selector.trim()
+  return null
 }
+
+function isDarkScoped(decl) {
+  let node = decl.parent
+  while (node && node.type !== "root") {
+    if (node.type === "rule" && node.selectors.every(selector => /^\.dark(?=$|[\s.:[#>,+~])/.test(selector.trim())))
+      return true
+    node = node.parent
+  }
+  return false
+}
+
+function skipQuotedString(text, start) {
+  const quote = text[start]
+  let cursor = start + 1
+  while (cursor < text.length) {
+    if (text[cursor] === "\\") {
+      cursor += 2
+      continue
+    }
+    if (text[cursor] === quote)
+      return cursor + 1
+    cursor += 1
+  }
+  return cursor
+}
+
+function extractVarRefs(value) {
+  const refs = []
+  let index = 0
+  while (index < value.length) {
+    const ch = value[index]
+    if (ch === '"' || ch === "'") {
+      index = skipQuotedString(value, index)
+      continue
+    }
+    if (
+      value.slice(index, index + 4).toLowerCase() === "var("
+      && (index === 0 || !/[A-Za-z0-9_-]/.test(value[index - 1]))
+    ) {
+      const startArgs = index + 4
+      let depth = 1
+      let cursor = startArgs
+      let commaIndex = -1
+      while (cursor < value.length && depth > 0) {
+        const current = value[cursor]
+        if (current === '"' || current === "'") {
+          cursor = skipQuotedString(value, cursor)
+          continue
+        }
+        if (current === "(") {
+          depth += 1
+        }
+        else if (current === ")") {
+          depth -= 1
+          if (depth === 0)
+            break
+        }
+        else if (current === "," && depth === 1 && commaIndex === -1) {
+          commaIndex = cursor
+        }
+        cursor += 1
+      }
+      if (depth !== 0)
+        throw new Error(`Unbalanced var() expression in CSS value: ${value}`)
+      const rawName = (commaIndex === -1 ? value.slice(startArgs, cursor) : value.slice(startArgs, commaIndex)).trim()
+      if (!rawName.startsWith("--") || rawName.length <= 2)
+        throw new Error(`Invalid var() target in CSS value: ${value}`)
+      refs.push(rawName.slice(2))
+      if (commaIndex !== -1)
+        refs.push(...extractVarRefs(value.slice(commaIndex + 1, cursor)))
+      index = cursor + 1
+      continue
+    }
+    index += 1
+  }
+  return refs
+}
+
+assert.deepEqual(
+  extractVarRefs("var(--outer, var(--inner, rgb(22 22 21 / 0.1))) max(var(--a), var(--b, ')'))"),
+  ["outer", "inner", "a", "b"],
+)
+assert.throws(() => extractVarRefs("var(--unclosed, rgb(1 2 3)"), /Unbalanced var\(\)/)
+
+const readCssVars = (file) => {
+  const vars = []
+  parseCss(file).walkDecls(decl => {
+    if (decl.prop.startsWith("--"))
+      vars.push(decl.prop.slice(2))
+  })
+  return vars
+}
+
+const readCssVarMap = (file, scopes = ["@theme static", ":root"]) => {
+  const allowed = new Set(scopes)
+  const vars = {}
+  parseCss(file).walkDecls(decl => {
+    if (!decl.prop.startsWith("--"))
+      return
+    const scope = topLevelScope(decl)
+    if (!scope || !allowed.has(scope))
+      return
+    vars[decl.prop.slice(2)] = decl.value.trim()
+  })
+  return vars
+}
+
+const listCssFiles = (dir) => readdirSync(join(packageDir, dir))
+  .filter((file) => file.endsWith(".css"))
+  .map((file) => `${dir}/${file}`)
 
 const tokenSourceFiles = [
-  ...readdirSync(join(packageDir, "src", "foundation")).map((file) => `src/foundation/${file}`),
-  ...readdirSync(join(packageDir, "src", "layers")).map((file) => `src/layers/${file}`),
-  ...readdirSync(join(packageDir, "src", "semantic")).map((file) => `src/semantic/${file}`),
+  ...listCssFiles("src/foundation"),
+  ...listCssFiles("src/layers"),
+  ...listCssFiles("src/semantic"),
 ]
+const staticScanFiles = [
+  ...tokenSourceFiles,
+  ...listCssFiles("src/utilities"),
+  "src/base.css",
+]
+
+const paperDeclared = new Set()
+const darkDeclared = []
+const allDeclared = new Set()
+const varReferences = []
+
+for (const file of staticScanFiles) {
+  parseCss(file).walkDecls(decl => {
+    if (decl.prop.startsWith("--")) {
+      const name = decl.prop.slice(2)
+      allDeclared.add(name)
+      const scope = topLevelScope(decl)
+      if (scope === "@theme static" || scope === ":root")
+        paperDeclared.add(name)
+      else if (scope === ".dark")
+        darkDeclared.push({ file, name })
+    }
+    for (const ref of extractVarRefs(decl.value)) {
+      varReferences.push({ file, prop: decl.prop, ref, dark: isDarkScoped(decl) })
+    }
+  })
+}
+
+const danglingVarRefs = varReferences.filter(({ ref }) => !allDeclared.has(ref))
+const missingPaperBaselineRefs = varReferences.filter(({ ref, dark }) => !dark && allDeclared.has(ref) && !paperDeclared.has(ref))
+const darkOnlyKeys = darkDeclared.filter(({ name }) => !paperDeclared.has(name))
 
 const missingTokenVars = [...new Set(tokenSourceFiles.flatMap(readCssVars))]
   .filter((token) => !css.includes(`--${token}:`))
@@ -309,28 +463,36 @@ if (Object.keys(zIndex).join() !== zLayers.map(layer => `z-${layer}`).join()
   throw new Error(`z-index layers must stay strictly ordered: ${zLayers.join(" < ")}`)
 
 const foundationMaps = [
-  readCssVarMap("src/foundation/colors.css"),
-  readCssVarMap("src/foundation/typography.css"),
+  readCssVarMap("src/foundation/colors.css", ["@theme static"]),
+  readCssVarMap("src/foundation/typography.css", ["@theme static"]),
 ]
 const lightMaps = [
   ...foundationMaps,
-  readCssVarMap("src/semantic/light.css"),
-  readCssVarMap("src/semantic/reading.css"),
+  readCssVarMap("src/semantic/light.css", [":root"]),
+  readCssVarMap("src/semantic/reading.css", [":root"]),
 ]
 const darkMaps = [
   ...foundationMaps,
-  readCssVarMap("src/semantic/light.css"),
-  readCssVarMap("src/semantic/dark.css"),
-  readCssVarMap("src/semantic/reading.css"),
+  readCssVarMap("src/semantic/light.css", [":root"]),
+  readCssVarMap("src/semantic/reading.css", [":root"]),
+  readCssVarMap("src/semantic/dark.css", [".dark"]),
+  readCssVarMap("src/semantic/reading.css", [".dark"]),
 ]
+const lightReadingLinkHover = resolveVar("reading-link-hover", lightMaps)
+const darkReadingLinkHover = resolveVar("reading-link-hover", darkMaps)
+assert.equal(lightReadingLinkHover, resolveVar("color-lavender-800", foundationMaps))
+assert.equal(darkReadingLinkHover, resolveVar("color-lavender-200", foundationMaps))
+assert.notEqual(lightReadingLinkHover, darkReadingLinkHover)
 const contrastChecks = [
   ["reading foreground light", resolveVar("reading-fg", lightMaps), resolveVar("reading-bg", lightMaps)],
   ["reading muted foreground light", resolveVar("reading-fg-muted", lightMaps), resolveVar("reading-bg", lightMaps)],
   ["reading link light", resolveVar("reading-link", lightMaps), resolveVar("reading-bg", lightMaps)],
+  ["reading link hover light", lightReadingLinkHover, resolveVar("reading-bg", lightMaps)],
   ["reading code foreground light", resolveVar("reading-code-fg", lightMaps), resolveVar("reading-code-bg", lightMaps)],
   ["reading foreground dark", resolveVar("reading-fg", darkMaps), resolveVar("reading-bg", darkMaps)],
   ["reading muted foreground dark", resolveVar("reading-fg-muted", darkMaps), resolveVar("reading-bg", darkMaps)],
   ["reading link dark", resolveVar("reading-link", darkMaps), resolveVar("reading-bg", darkMaps)],
+  ["reading link hover dark", darkReadingLinkHover, resolveVar("reading-bg", darkMaps)],
   ["reading code foreground dark", resolveVar("reading-code-fg", darkMaps), resolveVar("reading-code-bg", darkMaps)],
 ]
 const contrastFailures = contrastChecks
@@ -340,15 +502,28 @@ const contrastFailures = contrastChecks
 if (
   missing.length
   || missingTokenVars.length
+  || danglingVarRefs.length
+  || missingPaperBaselineRefs.length
+  || darkOnlyKeys.length
   || requiredFiles.length
   || forbiddenPackageOutput.length
   || forbiddenThemeOnlyOutput.length
+  || contrastFailures.length
 ) {
   for (const [label, needle] of missing) {
     console.error(`Missing ${label}: ${needle}`)
   }
   for (const token of missingTokenVars) {
     console.error(`Missing token CSS variable: --${token}`)
+  }
+  for (const { file, prop, ref } of danglingVarRefs) {
+    console.error(`Dangling CSS variable reference in ${file} (${prop}): --${ref}`)
+  }
+  for (const { file, prop, ref } of missingPaperBaselineRefs) {
+    console.error(`Global CSS variable reference missing from Paper baseline in ${file} (${prop}): --${ref}`)
+  }
+  for (const { file, name } of darkOnlyKeys) {
+    console.error(`.dark declaration missing Paper baseline key in ${file}: --${name}`)
   }
   for (const file of requiredFiles) {
     console.error(`Missing required package file: ${file}`)
@@ -362,14 +537,12 @@ if (
   for (const [label, foreground, background, ratio] of contrastFailures) {
     console.error(`Reading contrast below 4.5:1 for ${label}: ${foreground} on ${background} = ${ratio.toFixed(2)}:1`)
   }
-  process.exit(1)
+  process.exitCode = 1
 }
-
-if (contrastFailures.length) {
-  for (const [label, foreground, background, ratio] of contrastFailures) {
-    console.error(`Reading contrast below 4.5:1 for ${label}: ${foreground} on ${background} = ${ratio.toFixed(2)}:1`)
-  }
-  process.exit(1)
+else {
+  console.log("smoke passed")
 }
-
-console.log("smoke passed")
+}
+finally {
+  rmSync(tmpDir, { recursive: true, force: true })
+}

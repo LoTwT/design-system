@@ -32,10 +32,9 @@ export async function verifyUtilityComposition(context) {
   })
   const systemColors = () => page.evaluate(() => {
     const reference = document.createElement("button")
-    reference.style.cssText = "outline: 2px solid Highlight; border: 3px solid ButtonText"
+    reference.style.cssText = "outline: 2px solid Highlight"
     document.body.append(reference)
-    const style = getComputedStyle(reference)
-    const colors = { outline: style.outlineColor, border: style.borderTopColor }
+    const colors = { outline: getComputedStyle(reference).outlineColor }
     reference.remove()
     return colors
   })

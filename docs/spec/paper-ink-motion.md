@@ -2,7 +2,7 @@
 
 状态：已实施核心契约与 6 类组件动效模式规范。
 
-本文定义 Paper & Ink 主题族的动效节奏、物理时长、缓动曲线分工、语义时长角色、复合过渡用法、覆写规则、全局护栏与 6 类组件动效模式。Token 源定义见 `packages/theme/src/foundation/motion.css` 与 `packages/theme/src/layers/transitions.css`。
+本文定义 Paper & Ink 的动效节奏、物理时长、缓动曲线分工、语义时长角色、复合过渡用法、覆写规则、全局护栏与 6 类组件动效模式。Token 源定义见 `packages/theme/src/foundation/motion.css` 与 `packages/theme/src/layers/transitions.css`。
 
 ## 1. 物理时长阶梯（6 档）
 

@@ -32,7 +32,7 @@ Public CSS exports:
 | Path | What it is |
 | --- | --- |
 | `@ayingott/theme` (or `@ayingott/theme/index.css`) | All foundation tokens, layer tokens, semantic vars (`:root` + `.dark`), focus and touch-target utilities, and base styles. Does **not** auto-import fonts. |
-| `@ayingott/theme/fonts.css` | `@font-face` declarations for Bricolage Grotesque (variable opsz/wght, latin + latin-ext), Space Mono (400/700), Literata (variable opsz/wght, latin + latin-ext), and original LXGW WenKai (400/500, CJK use). Opt-in. |
+| `@ayingott/theme/fonts.css` | `@font-face` declarations for Bricolage Grotesque (variable opsz/wght, latin + latin-ext), Space Mono (400/700), Literata (variable opsz/wght, latin + latin-ext), and unmodified upstream LXGW WenKai (400/500, CJK use, registered under the opt-in CSS family `"LXGW WenKai Opt-In"`). Opt-in; consume fonts through `var(--font-*)` rather than hardcoding bare `"LXGW WenKai"`. |
 | `@ayingott/theme/fonts/<file>.woff2` | The woff2 files referenced by `fonts.css`. |
 
 Anything not in this list is **not** part of the contract. Do not assume `@ayingott/theme/components`, `@ayingott/theme/icons`, or any other path exists.
