@@ -207,7 +207,7 @@
 - **Bricolage Grotesque Variable**（SIL OFL 1.1）— `--font-display`，latin / latin-ext，optical size + weight 200-800
 - **Space Mono Regular + Bold**（SIL OFL 1.1）— `--font-mono`
 - **Literata Variable**（SIL OFL 1.1）— `--font-reading`，latin / latin-ext，optical size + weight 200-900
-- **LXGW WenKai Regular + Medium**（SIL OFL 1.1）— 以私有字体名 `Ayingott WenKai` 注册，作为所有字体栈的中文回退
+- **LXGW WenKai Regular + Medium**（SIL OFL 1.1）— 以未修改上游原版字库文件通过 opt-in CSS `@font-face` 家族别名 `LXGW WenKai Opt-In` 注册，作为所有字体栈的中文回退（`#63` 曾使用 `Ayingott WenKai` 隔离本机全字库）
 
 Fallback chain（CSS 引用，不打包）：
 

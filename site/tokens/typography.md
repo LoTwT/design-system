@@ -6,7 +6,7 @@ Typography tokens come from `packages/theme/src/foundation/typography.css`.
 
 <FontRoleSpecimen />
 
-With `@ayingott/theme/fonts.css`, all four roles use original LXGW WenKai for Chinese glyphs. Latin text retains Bricolage Grotesque, system UI, Space Mono, and Literata respectively. Without the opt-in import, the font stacks use available local/system fallbacks.
+With `@ayingott/theme/fonts.css`, all four roles use unmodified upstream LXGW WenKai for Chinese glyphs, registered under the opt-in CSS `@font-face` family alias `"LXGW WenKai Opt-In"` so a locally installed `"LXGW WenKai"` does not take over Latin body or monospace code text when `fonts.css` is omitted. Latin text retains Bricolage Grotesque, system UI, Space Mono, and Literata respectively. Without the opt-in import, the font stacks use available local/system fallbacks.
 
 WenKai ships real `400` (Regular) and `500` (Medium) faces. Use `font-medium` for slightly heavier Chinese text; the theme's `600` / `700` tokens do not add real WenKai weights. See [Fonts](/fonts) for a weight comparison and loading details.
 

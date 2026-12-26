@@ -1,8 +1,8 @@
-/* Original LXGW WenKai v1.522. Full font files; CSS limits use to CJK text. */
-/* A private family name keeps a locally installed LXGW WenKai from covering Latin text. */
+/* Original, unmodified upstream LXGW WenKai v1.522. Full font files; CSS unicode-range limits use to CJK text. */
+/* "LXGW WenKai Opt-In" is an opt-in CSS @font-face scoped alias pointing to those unmodified upstream files, so a locally installed "LXGW WenKai" does not take over Latin body or monospace code glyphs when fonts.css is not imported. */
 /* Exclude FE0E/FE0F so emoji presentation does not request unused CJK fonts. */
 @font-face {
-  font-family: "Ayingott WenKai";
+  font-family: "LXGW WenKai Opt-In";
   font-style: normal;
   font-display: swap;
   font-weight: 400;
@@ -26,7 +26,7 @@
 }
 
 @font-face {
-  font-family: "Ayingott WenKai";
+  font-family: "LXGW WenKai Opt-In";
   font-style: normal;
   font-display: swap;
   font-weight: 500;

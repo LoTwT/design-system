@@ -56,7 +56,8 @@ fontSource.walkAtRules("font-face", rule => {
   if (bytes.toString("ascii", 0, 4) !== "wOF2" || !fontNotices.includes(hash))
     throw new Error(`Invalid WOFF2 or missing checksum in notices: ${asset}`)
 })
-const wenkaiFaces = fontFaces.filter(face => face["font-family"] === '"Ayingott WenKai"')
+const wenkaiFamily = '"LXGW WenKai Opt-In"'
+const wenkaiFaces = fontFaces.filter(face => face["font-family"] === wenkaiFamily)
 if (wenkaiFaces.length !== 2)
   throw new Error("WenKai must expose exactly Regular and Medium")
 for (const weight of ["400", "500"]) {
@@ -73,12 +74,14 @@ for (const weight of ["400", "500"]) {
   if (["\uFE0E", "\uFE0F"].some(includes))
     throw new Error(`WenKai ${weight} must exclude emoji/text presentation selectors`)
 }
-// A public family name would match a locally installed full WenKai when fonts.css is not loaded.
+// An unscoped family name like "LXGW WenKai" would match a locally installed full WenKai when fonts.css is not loaded.
 const typographySource = readFileSync(join(packageDir, "src/foundation/typography.css"), "utf8")
 for (const role of ["display", "sans", "reading", "mono"]) {
   const stack = typographySource.match(new RegExp(`--font-${role}:([^;]+);`))?.[1] ?? ""
-  if (!stack.includes('"Ayingott WenKai"') || stack.includes("LXGW"))
-    throw new Error(`--font-${role} must reference the private WenKai family only`)
+  const families = stack.split(",").map(token => token.trim()).filter(Boolean)
+  const wenkaiTokens = families.filter(token => /lxgw|wenkai/i.test(token))
+  if (!families.includes(wenkaiFamily) || wenkaiTokens.some(token => token !== wenkaiFamily))
+    throw new Error(`--font-${role} must reference only the opt-in WenKai family ${wenkaiFamily}; received ${JSON.stringify(families)}`)
 }
 function verifyWenKaiLicense(notices) {
   const text = notices.match(/```text\r?\n([\s\S]*?)\r?\n```/)?.[1] ?? ""
