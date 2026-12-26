@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
 }
 
 .home-hero__subtitle {
-  margin: 0 0 var(--spacing-7);
+  margin: 0 0 var(--spacing-6);
   max-width: 44ch;
   font-size: var(--text-md);
   line-height: var(--text-md--line-height);

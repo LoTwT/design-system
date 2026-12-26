@@ -404,7 +404,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <div class="mp-speed-capsule" role="group" aria-label="Playback speed">
+        <div class="mp-speed-capsule" role="group" aria-label="Comparison playback speed">
           <button
             v-for="option in referenceScales"
             :key="option.value"

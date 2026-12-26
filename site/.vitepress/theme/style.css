@@ -286,8 +286,8 @@
 
 .theme-overview-page .content-container {
   position: relative;
-  inset-inline-start: var(--spacing-8);
   max-width: 800px !important;
+  padding-inline-start: 4.25rem;
 }
 
 .theme-overview-page .vp-doc h1 {
@@ -332,7 +332,7 @@
 .theme-section::after {
   position: absolute;
   inset-block-start: 0;
-  inset-inline: -4.25rem 0.5rem;
+  inset-inline: -4.25rem 0;
   border-block-start: 1px solid var(--border-subtle);
   content: "";
   pointer-events: none;
@@ -735,9 +735,9 @@
   background: var(--surface-elevated);
 }
 
-@media (max-width: 959px) {
+@media (max-width: 639px) {
   .theme-overview-page .content-container {
-    inset-inline-start: 0;
+    padding-inline-start: 0;
   }
 
   .theme-overview-page .vp-doc > div > .theme-page-index {
@@ -747,9 +747,7 @@
   .theme-section::after {
     inset-inline: 0;
   }
-}
 
-@media (max-width: 639px) {
   .theme-overview-page .VPDoc {
     padding-top: var(--spacing-6);
   }
