@@ -37,6 +37,7 @@ Paper is the default `:root` mapping. Ink overrides the same names under `.dark`
 | `--text-muted` | semantic literal `#646361` | `#a4a3ac` |
 | `--text-inverse` | `--color-surface-2` `#fdfcfb` | `--color-neutral-950` `#161615` |
 | `--text-accent` | `--color-lavender-700` `#66569d` | `--color-lavender-300` `#c7b6f5` |
+| `--text-accent-hover` | `--color-lavender-800` `#51457c` | `--color-lavender-200` `#ded4ff` |
 
 ### Borders
 
@@ -90,6 +91,14 @@ Each status also exposes `-fg`, `-bg`, and `-border` roles. Paper uses the `700`
 
 `base.css` does not modify native scrollbars. These variables are opt-in for `scrollbar-thin` or consumer CSS such as `html { scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }`.
 
+### Scrim
+
+| Variable | Light | Dark |
+| --- | --- | --- |
+| `--scrim` | `rgb(22 22 21 / 0.36)` | `rgb(10 10 14 / 0.64)` |
+
+Pure translucent backdrop for modals and drawers without `backdrop-filter`, decoupled from `--opacity-overlay`. For native `<dialog>::backdrop`, use `var(--scrim, rgb(22 22 21 / 0.36))` as a fallback for older browsers.
+
 ### Reading
 
 | Variable | Value / source |
@@ -106,7 +115,7 @@ Each status also exposes `-fg`, `-bg`, and `-border` roles. Paper uses the `700`
 | `--reading-bg` | `var(--surface-canvas)` |
 | `--reading-fg-muted` | `var(--text-secondary)` |
 | `--reading-link` | `var(--text-accent)` |
-| `--reading-link-hover` | Light: `var(--color-lavender-800)`; dark: `var(--color-lavender-200)` |
+| `--reading-link-hover` | `var(--text-accent-hover)` |
 | `--reading-accent` | `var(--accent-primary)` |
 | `--reading-code-fg` | `var(--text-primary)` |
 | `--reading-code-bg` | `var(--surface-subtle)` |
@@ -142,10 +151,18 @@ Each status also exposes `-fg`, `-bg`, and `-border` roles. Paper uses the `700`
 
 - 4px base. 19 steps from `--spacing-0-5` (`0.125rem`) to `--spacing-32` (`8rem`). Prefer integer 4px progression (`1, 2, 3, 4, 6, 8, 12, 16+`) over half-steps (`0-5`, `1-5`, `2-5`, `3-5`).
 
+## Sizing
+
+- Icons: `--size-icon-xs` (`0.75rem`), `--size-icon-sm` (`1rem`), `--size-icon-md` (`1.25rem`), `--size-icon-lg` (`1.5rem`), `--size-icon-xl` (`2rem`).
+- Controls: `--size-control-xs` (`1.75rem`), `--size-control-sm` (`2rem`), `--size-control-md` (`2.5rem`), `--size-control-lg` (`3rem`), `--size-control-xl` (`3.5rem`).
+- Avatars: `--size-avatar-sm` (`2rem`), `--size-avatar-md` (`2.75rem`), `--size-avatar-lg` (`4rem`), `--size-avatar-xl` (`6rem`).
+
 ## Layout
 
 - `--layout-page-gutter`: `clamp(1rem, 4vw, 3rem)`
 - `--layout-section-gap`: `clamp(3rem, 8vw, 7rem)`
+- `--layout-stack-gap`: `var(--spacing-6)`
+- `--layout-inline-gap`: `var(--spacing-3)`
 - `--layout-prose-width`: equals `--container-reading` (`42rem`)
 - `--reading-measure`: font-relative long-form body measure (`65ch`), not a layout shell width.
 
@@ -160,9 +177,10 @@ Each status also exposes `-fg`, `-bg`, and `-border` roles. Paper uses the `700`
 - Aliases: `--shadow-card` = `--shadow-sm`; `--shadow-panel` = `--shadow-md`; `--shadow-focus` = `var(--focus-ring-shadow)`. All three are mode-remapped runtime variables; the `shadow-card`, `shadow-panel`, and `shadow-focus` utilities read them, so they follow Paper and Ink.
 - No inset shadows in V0.
 
-## Border weights
+## Border weights and styles
 
 - 5 widths: `--border-width-hairline 0.5px`, `--border-width-thin 1px` (default), `--border-width-medium 1.5px`, `--border-width-thick 2px`, `--border-width-heavy 3px`.
+- 3 styles (variable-only): `--border-style-solid`, `--border-style-dashed`, `--border-style-dotted`.
 - Structure roles: `--border-width-surface` and `--border-width-control` map to `--border-width-thin` (`1px`).
 
 ## Motion
@@ -185,10 +203,12 @@ Each status also exposes `-fg`, `-bg`, and `-border` roles. Paper uses the `700`
 
 ## Layer tokens
 
+- `--aspect-*`: 5 ratios — `--aspect-portrait` (`4 / 5`), `--aspect-landscape` (`4 / 3`), `--aspect-wide` (`16 / 9`), `--aspect-ultrawide` (`21 / 9`), `--aspect-square` (`1 / 1`).
+- `--grid-*` (variable-only): `--grid-gap-page` (`var(--spacing-6)`), `--grid-gap-section` (`var(--spacing-8)`), `--grid-gap-cluster` (`var(--spacing-4)`), `--grid-columns-page` (`12`).
 - `--z-*`: 9 steps from `--z-base 0` to `--z-toast 1200`. Header sits at `--z-header 200`. Order: overlay 800 < modal 900 < popover 1000 < tooltip 1100 < toast 1200, so menus and tooltips opened from a dialog stay above it.
 - `--breakpoint-*`: 6 steps (xs, sm, md, lg, xl, 2xl).
 - `--container-*`: the theme adds only `--container-reading 42rem`, `--container-content 64rem`, and `--container-wide 80rem`. Size steps (`max-w-md`, `@md`, …) keep Tailwind's default container scale.
-- `--touch-target-min: 44px` (used by the `touch-target` utility).
+- `--touch-target-min: 2.75rem` (`44px`, used by the `touch-target` utility) and `--touch-target-gap: 0.5rem`.
 - `--opacity-disabled 45%`, `-muted 62%`, `-subtle 72%`, `-overlay 76%`, `-emphasis 88%`. Percentages work for both `opacity-disabled` and color modifiers such as `bg-black/disabled`.
 
 ## Utilities

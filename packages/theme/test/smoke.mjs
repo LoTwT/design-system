@@ -187,8 +187,8 @@ for (const fragment of [
   "@supports not (scrollbar-color: auto)",
   "&::-webkit-scrollbar { width: 6px; height: 6px; }",
   "&::-webkit-scrollbar-track { background: var(--scrollbar-track); }",
-  "&::-webkit-scrollbar-thumb { border-radius: var(--radius-full); background: var(--scrollbar-thumb); }",
-  "&::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }",
+  "&::-webkit-scrollbar-thumb { border-radius: var(--radius-full); background: var(--scrollbar-thumb); @media (prefers-contrast: more) { background: var(--border-strong); } }",
+  "&::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); @media (prefers-contrast: more) { background: var(--border-strong); } }",
 ]) {
   if (!scrollbarThinText.includes(fragment))
     throw new Error(`Compiled .scrollbar-thin must keep: ${fragment}`)
@@ -530,6 +530,8 @@ const requiredOutput = [
   ["scrollbar none utility", ".scrollbar-none"],
   ["surface semantic var", "--surface-canvas"],
   ["text semantic var", "--text-primary"],
+  ["text accent hover semantic var", "--text-accent-hover"],
+  ["scrim semantic var", "--scrim"],
   ["reading foreground var", "--reading-fg"],
   ["reading link var", "--reading-link"],
   ["reading measure var", "--reading-measure"],
@@ -651,13 +653,17 @@ const darkMaps = [
   readCssVarMap("src/semantic/light.css", ["@layer theme :root"]),
   readCssVarMap("src/semantic/reading.css", ["@layer theme :root"]),
   readCssVarMap("src/semantic/dark.css", ["@layer theme .dark"]),
-  readCssVarMap("src/semantic/reading.css", ["@layer theme .dark"]),
 ]
+const lightTextAccentHover = resolveVar("text-accent-hover", lightMaps)
+const darkTextAccentHover = resolveVar("text-accent-hover", darkMaps)
 const lightReadingLinkHover = resolveVar("reading-link-hover", lightMaps)
 const darkReadingLinkHover = resolveVar("reading-link-hover", darkMaps)
-assert.equal(lightReadingLinkHover, resolveVar("color-lavender-800", foundationMaps))
-assert.equal(darkReadingLinkHover, resolveVar("color-lavender-200", foundationMaps))
-assert.notEqual(lightReadingLinkHover, darkReadingLinkHover)
+assert.equal(lightTextAccentHover, resolveVar("color-lavender-800", foundationMaps))
+assert.equal(darkTextAccentHover, resolveVar("color-lavender-200", foundationMaps))
+assert.equal(lightReadingLinkHover, lightTextAccentHover)
+assert.equal(darkReadingLinkHover, darkTextAccentHover)
+assert.notEqual(lightTextAccentHover, darkTextAccentHover)
+const hoverSurfaces = ["surface-canvas", "surface-panel", "surface-elevated", "surface-subtle"]
 const contrastChecks = [
   ["reading foreground light", resolveVar("reading-fg", lightMaps), resolveVar("reading-bg", lightMaps)],
   ["reading muted foreground light", resolveVar("reading-fg-muted", lightMaps), resolveVar("reading-bg", lightMaps)],
@@ -669,6 +675,10 @@ const contrastChecks = [
   ["reading link dark", resolveVar("reading-link", darkMaps), resolveVar("reading-bg", darkMaps)],
   ["reading link hover dark", darkReadingLinkHover, resolveVar("reading-bg", darkMaps)],
   ["reading code foreground dark", resolveVar("reading-code-fg", darkMaps), resolveVar("reading-code-bg", darkMaps)],
+  ...hoverSurfaces.map(surface => [`text-accent-hover on ${surface} light`, lightTextAccentHover, resolveVar(surface, lightMaps)]),
+  ...hoverSurfaces.map(surface => [`text-accent-hover on ${surface} dark`, darkTextAccentHover, resolveVar(surface, darkMaps)]),
+  ["text-inverse on text-accent light", resolveVar("text-inverse", lightMaps), resolveVar("text-accent", lightMaps)],
+  ["text-inverse on text-accent dark", resolveVar("text-inverse", darkMaps), resolveVar("text-accent", darkMaps)],
 ]
 const contrastFailures = contrastChecks
   .map(([label, foreground, background]) => [label, foreground, background, contrastRatio(foreground, background)])
@@ -714,7 +724,7 @@ if (
     console.error(`Theme-only build unexpectedly contains ${label}: ${needle}`)
   }
   for (const [label, foreground, background, ratio] of contrastFailures) {
-    console.error(`Reading contrast below 4.5:1 for ${label}: ${foreground} on ${background} = ${ratio.toFixed(2)}:1`)
+    console.error(`Contrast below 4.5:1 for ${label}: ${foreground} on ${background} = ${ratio.toFixed(2)}:1`)
   }
   process.exitCode = 1
 }

@@ -32,8 +32,8 @@ Foundation / public utility 的准入遵循 [Paper & Ink dependency policy](./pa
 --color-surface-1: #f3f2f1;
 --color-surface-2: #fdfcfb;   /* 卡片底色 */
 --color-surface-3: #eeeeed;   /* code block / quote / 装饰二级背景 */
---color-surface-4: #e2e1e0;
---color-surface-5: #d2d1d0;   /* 弱化 / disabled 背景 */
+--color-surface-4: #e2e1e0;   /* 弱化 / disabled 背景（--surface-muted 映射）*/
+--color-surface-5: #d2d1d0;   /* 最深纸面阶（供 foundation 组合使用）*/
 ```
 
 设计意图：近中性纸白（极低彩度暖向，不发黄、不冷灰）；panel 略暗于 canvas，elevated 接近但不是纯白；6 阶让 surface 之间有细腻层级。
@@ -193,7 +193,7 @@ V0 token：`--spacing-px / -0 / -0-5 / -1 / -1-5 / -2 / -2-5 / -3 / -3-5 / -4 / 
 --shadow-focus: var(--focus-ring-shadow)
 ```
 
-设计意图：multi-layer 阴影（每个含 2 层）提质感；语义阴影 (`--shadow-card`, `--shadow-panel`, `--shadow-focus`) 让 consumer 不直接绑 size。三者均为 `:root` runtime 变量而非 `@theme` token：Tailwind 会把 `@theme` 中的 shadow 值内联进 utility，导致 `.dark` 的重映射失效；`shadow-card` / `shadow-panel` / `shadow-focus` utility 由显式 `@utility` 提供，分别输出 `box-shadow: var(--shadow-card)` / `var(--shadow-panel)` / `var(--shadow-focus)`。
+设计意图：multi-layer 阴影（每个含 2 层）提质感；语义阴影 (`--shadow-card`, `--shadow-panel`, `--shadow-focus`) 让 consumer 不直接绑 size。三者均在 `@layer theme { :root }` 中声明为 runtime 变量而非 `@theme` token：Tailwind 会把 `@theme` 中的 shadow 值内联进 utility，导致 `.dark` 的重映射失效；`shadow-card` / `shadow-panel` / `shadow-focus` utility 由显式 `@utility` 提供，分别输出 `box-shadow: var(--shadow-card)` / `var(--shadow-panel)` / `var(--shadow-focus)`。
 
 ### 1.14 Border（5 width + 3 style）
 
@@ -247,7 +247,7 @@ V0 token：`--spacing-px / -0 / -0-5 / -1 / -1-5 / -2 / -2-5 / -3 / -3-5 / -4 / 
 --grid-columns-page: 12
 ```
 
-### 2.5 Layout（responsive clamp values，`:root` 而非 `@theme`）
+### 2.5 Layout（responsive clamp values，`@layer theme { :root }` 而非 `@theme`）
 ```css
 --layout-page-gutter:  clamp(1rem, 4vw, 3rem)
 --layout-section-gap:  clamp(3rem, 8vw, 7rem)
@@ -271,10 +271,10 @@ V0 用语义命名而非数值阶 — consumer 用语义而非"50% / 60%"思考�
 
 ### 2.7 Transition（5 个语义时长角色 + 3 个语义 transition group）
 
-`packages/theme/src/layers/transitions.css` 在 `:root` 中定义 5 个 Paper & Ink 共享语义时长角色，并在 `@theme static` 中组合 3 组复合过渡变量：
+`packages/theme/src/layers/transitions.css` 在 `@layer theme { :root }` 中定义 5 个 Paper & Ink 共享语义时长角色，并在 `@theme static` 中组合 3 组复合过渡变量：
 
 ```css
-/* :root 运行时语义时长角色（不内联，支持 :root 覆写） */
+/* @layer theme { :root } 运行时语义时长角色（不内联，支持 :root 覆写） */
 --motion-duration-feedback: var(--duration-fast);    /* 120ms */
 --motion-duration-exit:     var(--duration-fast);    /* 120ms；大型 Modal/抽屉退场用 --duration-normal (180ms) */
 --motion-duration-surface:  var(--duration-slow);    /* 260ms */
@@ -289,7 +289,7 @@ V0 用语义命名而非数值阶 — consumer 用语义而非"50% / 60%"思考�
 
 `--transition-motion` 仅用于入场与状态变化；退场必须在关闭态单独覆盖 `transition-duration: var(--motion-duration-exit)`（大型 Modal/抽屉用 `var(--duration-normal)`）。局部子树覆写 `--motion-duration-*` 时需同步重声明依赖它的复合变量，详见 [`paper-ink-motion.md`](./paper-ink-motion.md)。
 
-### 2.8 Touch Target（`:root` 命名空间）
+### 2.8 Touch Target（`@layer theme { :root }` 命名空间）
 ```css
 --touch-target-min: 2.75rem   /* 44px，product acceptance（不是 WCAG AA universal 强制）*/
 --touch-target-gap: 0.5rem
@@ -310,7 +310,7 @@ popover 与 tooltip 位于 modal 之上：对话框内打开、渲染到 body �
 
 ### 3.1 设计契约
 
-V0 semantic vars **不**承诺生成 `bg-surface-canvas` / `text-primary` 等 Tailwind utility。它们是 runtime CSS variables，consumer 通过 `var()` 直接引用：
+V0 semantic vars **不**承诺生成 `bg-surface-canvas` / `text-primary` 等 Tailwind utility。它们是在 `@layer theme` 内声明的 runtime CSS variables（层级低于 `@layer base`、`components`、`utilities` 以及未分层消费方 CSS），consumer 通过 `var()` 直接引用：
 
 ```css
 .my-component { background: var(--surface-canvas); color: var(--text-primary); }
@@ -318,179 +318,195 @@ V0 semantic vars **不**承诺生成 `bg-surface-canvas` / `text-primary` 等 Ta
 
 `@apply` **不可直接用于 semantic vars**（因为没有对应 utility）。如果 consumer 想要 utility 形式，必须按 §6 Consumer-side Recipe 在自己 app 里加 `@theme inline` 提升。
 
-### 3.2 Paper mode 映射（默认 `:root`，`packages/theme/src/semantic/light.css`）
+### 3.2 Paper mode 映射（默认 `@layer theme { :root }`，`packages/theme/src/semantic/light.css`）
 
 ```css
-:root {
-  color-scheme: light;
+@layer theme {
+  :root {
+    color-scheme: light;
 
-  /* Surface */
-  --surface-canvas:    var(--color-surface-0);
-  --surface-panel:     var(--color-surface-1);
-  --surface-elevated:  var(--color-surface-2);
-  --surface-subtle:    var(--color-surface-3);
-  --surface-muted:     var(--color-surface-4);
+    /* Surface */
+    --surface-canvas:    var(--color-surface-0);
+    --surface-panel:     var(--color-surface-1);
+    --surface-elevated:  var(--color-surface-2);
+    --surface-subtle:    var(--color-surface-3);
+    --surface-muted:     var(--color-surface-4);
 
-  /* Text */
-  --text-primary:      var(--color-neutral-950);
-  --text-secondary:    var(--color-neutral-700);
-  --text-muted:        #646361;
-  --text-inverse:      var(--color-surface-2);
-  --text-accent:       var(--color-lavender-700);
+    /* Text */
+    --text-primary:      var(--color-neutral-950);
+    --text-secondary:    var(--color-neutral-700);
+    --text-muted:        #646361;
+    --text-inverse:      var(--color-surface-2);
+    --text-accent:       var(--color-lavender-700);
+    --text-accent-hover: var(--color-lavender-800);
 
-  /* Border (rgb + alpha 派生 Paper text-primary) */
-  --border-subtle:     rgb(22 22 21 / 0.10);
-  --border-default:    rgb(22 22 21 / 0.16);
-  --border-strong:     #7a7874;  /* 控件边界：五种表面上 ≥3:1 */
+    /* Border (rgb + alpha 派生 Paper text-primary) */
+    --border-subtle:     rgb(22 22 21 / 0.1);
+    --border-default:    rgb(22 22 21 / 0.16);
+    --border-strong:     #7a7874;  /* 控件边界：五种表面上 ≥3:1 */
 
-  /* Accent */
-  --accent-primary:        var(--color-lavender-300);
-  --accent-primary-hover:  var(--color-lavender-400);
-  --accent-primary-active: var(--color-lavender-500);
-  --accent-soft:           var(--color-lavender-100);
-  --accent-contrast:       var(--color-lavender-900);
-  --accent-contrast-hover: var(--color-lavender-950);
-  --accent-contrast-active: var(--color-lavender-950);
+    /* Accent */
+    --accent-primary:        var(--color-lavender-300);
+    --accent-primary-hover:  var(--color-lavender-400);
+    --accent-primary-active: var(--color-lavender-500);
+    --accent-soft:           var(--color-lavender-100);
+    --accent-contrast:       var(--color-lavender-900);
+    --accent-contrast-hover: var(--color-lavender-950);
+    --accent-contrast-active: var(--color-lavender-950);
 
-  /* Focus ring */
-  --focus-ring-color:  var(--color-lavender-700);
-  --focus-ring-shadow: 0 0 0 4px rgb(102 86 157 / 0.18);
-  --focus-ring-on-accent-color: var(--color-lavender-950);
-  --focus-ring-on-accent-shadow: 0 0 0 4px rgb(37 31 58 / 0.18);
+    /* Focus ring */
+    --focus-ring-color:  var(--color-lavender-700);
+    --focus-ring-shadow: 0 0 0 4px rgb(102 86 157 / 0.18);
+    --focus-ring-on-accent-color: var(--color-lavender-950);
+    --focus-ring-on-accent-shadow: 0 0 0 4px rgb(37 31 58 / 0.18);
 
-  /* Status */
-  --status-success:    var(--color-success-500);
-  --status-success-fg: var(--color-success-700);
-  --status-success-bg: var(--color-success-50);
-  --status-success-border: var(--color-success-700);
-  --status-warning:    var(--color-warning-500);
-  --status-warning-fg: var(--color-warning-700);
-  --status-warning-bg: var(--color-warning-50);
-  --status-warning-border: var(--color-warning-700);
-  --status-danger:     var(--color-danger-500);
-  --status-danger-fg: var(--color-danger-700);
-  --status-danger-bg: var(--color-danger-50);
-  --status-danger-border: var(--color-danger-700);
-  --status-info:       var(--color-info-500);
-  --status-info-fg: var(--color-info-700);
-  --status-info-bg: var(--color-info-50);
-  --status-info-border: var(--color-info-700);
+    /* Status */
+    --status-success:    var(--color-success-500);
+    --status-success-fg: var(--color-success-700);
+    --status-success-bg: var(--color-success-50);
+    --status-success-border: var(--color-success-700);
+    --status-warning:    var(--color-warning-500);
+    --status-warning-fg: var(--color-warning-700);
+    --status-warning-bg: var(--color-warning-50);
+    --status-warning-border: var(--color-warning-700);
+    --status-danger:     var(--color-danger-500);
+    --status-danger-fg: var(--color-danger-700);
+    --status-danger-bg: var(--color-danger-50);
+    --status-danger-border: var(--color-danger-700);
+    --status-info:       var(--color-info-500);
+    --status-info-fg: var(--color-info-700);
+    --status-info-bg: var(--color-info-50);
+    --status-info-border: var(--color-info-700);
 
-  /* Scrollbar (opt-in) */
-  --scrollbar-thumb:       rgb(22 22 21 / 0.22);
-  --scrollbar-thumb-hover: rgb(22 22 21 / 0.36);
-  --scrollbar-track:       transparent;
+    /* Scrollbar (opt-in) */
+    --scrollbar-thumb:       rgb(22 22 21 / 0.22);
+    --scrollbar-thumb-hover: rgb(22 22 21 / 0.36);
+    --scrollbar-track:       transparent;
+
+    /* Scrim (modal / drawer backdrop, no backdrop-filter) */
+    --scrim:                 rgb(22 22 21 / 0.36);
+  }
 }
 ```
 
-### 3.3 Ink mode 映射（`.dark`，`packages/theme/src/semantic/dark.css`）
+### 3.3 Ink mode 映射（`@layer theme { .dark }`，`packages/theme/src/semantic/dark.css`）
 
 ```css
 @custom-variant dark (&:where(.dark, .dark *));
 
-.dark {
-  color-scheme: dark;
+@layer theme {
+  .dark {
+    color-scheme: dark;
 
-  --surface-canvas:    #131318;
-  --surface-panel:     #1a191f;
-  --surface-elevated:  #222127;
-  --surface-subtle:    #2b2a30;
-  --surface-muted:     #36363d;
+    --surface-canvas:    #131318;
+    --surface-panel:     #1a191f;
+    --surface-elevated:  #222127;
+    --surface-subtle:    #2b2a30;
+    --surface-muted:     #36363d;
 
-  --text-primary:      #e8e7ec;
-  --text-secondary:    #cacad0;
-  --text-muted:        #a4a3ac;
-  --text-inverse:      var(--color-neutral-950);
-  --text-accent:       var(--color-lavender-300);
+    --text-primary:      #e8e7ec;
+    --text-secondary:    #cacad0;
+    --text-muted:        #a4a3ac;
+    --text-inverse:      var(--color-neutral-950);
+    --text-accent:       var(--color-lavender-300);
+    --text-accent-hover: var(--color-lavender-200);
 
-  --border-subtle:     rgb(232 231 236 / 0.10);
-  --border-default:    rgb(232 231 236 / 0.22);
-  --border-strong:     #8a8790;  /* 控件边界：五种表面上 ≥3:1 */
+    --border-subtle:     rgb(232 231 236 / 0.1);
+    --border-default:    rgb(232 231 236 / 0.22);
+    --border-strong:     #8a8790;  /* 控件边界：五种表面上 ≥3:1 */
 
-  --accent-primary:        var(--color-lavender-700);
-  --accent-primary-hover:  #7262ad;
-  --accent-primary-active: #57498c;
-  --accent-soft:           #2c2644;  /* 不透明选中底：与 surface-muted 靠色相区分 */
-  --accent-contrast:       #ffffff;
-  --accent-contrast-hover: var(--accent-contrast);
-  --accent-contrast-active: var(--accent-contrast);
+    --accent-primary:        var(--color-lavender-700);
+    --accent-primary-hover:  #7262ad;
+    --accent-primary-active: #57498c;
+    --accent-soft:           #2c2644;  /* 不透明选中底：与 surface-muted 靠色相区分 */
+    --accent-contrast:       #ffffff;
+    --accent-contrast-hover: var(--accent-contrast);
+    --accent-contrast-active: var(--accent-contrast);
 
-  --focus-ring-color:  var(--color-lavender-300);
-  --focus-ring-shadow: 0 0 0 4px rgb(199 182 245 / 0.22), 0 0 0 1px rgb(232 231 236 / 0.18);
-  --focus-ring-on-accent-color: var(--accent-contrast);
-  --focus-ring-on-accent-shadow: 0 0 0 4px rgb(199 182 245 / 0.22);
+    --focus-ring-color:  var(--color-lavender-300);
+    --focus-ring-shadow: 0 0 0 4px rgb(199 182 245 / 0.22), 0 0 0 1px rgb(232 231 236 / 0.18);
+    --focus-ring-on-accent-color: var(--accent-contrast);
+    --focus-ring-on-accent-shadow: 0 0 0 4px rgb(199 182 245 / 0.22);
 
-  --status-success:    #84dfbd;
-  --status-success-fg: #84dfbd;
-  --status-success-bg: var(--color-success-950);
-  --status-success-border: var(--color-success-500);
-  --status-warning:    #ffdc7a;
-  --status-warning-fg: #ffdc7a;
-  --status-warning-bg: var(--color-warning-950);
-  --status-warning-border: var(--color-warning-500);
-  --status-danger:     #ff9ab6;
-  --status-danger-fg: #ff9ab6;
-  --status-danger-bg: var(--color-danger-950);
-  --status-danger-border: var(--color-danger-500);
-  --status-info:       #8dc5ff;
-  --status-info-fg: #8dc5ff;
-  --status-info-bg: var(--color-info-950);
-  --status-info-border: var(--color-info-500);
+    --status-success:    #84dfbd;
+    --status-success-fg: #84dfbd;
+    --status-success-bg: var(--color-success-950);
+    --status-success-border: var(--color-success-500);
+    --status-warning:    #ffdc7a;
+    --status-warning-fg: #ffdc7a;
+    --status-warning-bg: var(--color-warning-950);
+    --status-warning-border: var(--color-warning-500);
+    --status-danger:     #ff9ab6;
+    --status-danger-fg: #ff9ab6;
+    --status-danger-bg: var(--color-danger-950);
+    --status-danger-border: var(--color-danger-500);
+    --status-info:       #8dc5ff;
+    --status-info-fg: #8dc5ff;
+    --status-info-bg: var(--color-info-950);
+    --status-info-border: var(--color-info-500);
 
-  --scrollbar-thumb:       rgb(232 231 236 / 0.24);
-  --scrollbar-thumb-hover: rgb(232 231 236 / 0.38);
-  --scrollbar-track:       transparent;
+    --scrollbar-thumb:       rgb(232 231 236 / 0.24);
+    --scrollbar-thumb-hover: rgb(232 231 236 / 0.38);
+    --scrollbar-track:       transparent;
 
-  --shadow-card: var(--shadow-none);
-  --shadow-panel: var(--shadow-none);
+    --scrim:                 rgb(10 10 14 / 0.64);
+
+    --shadow-card: var(--shadow-none);
+    --shadow-panel: var(--shadow-none);
+
+    --color-syntax-keyword:  #d6c2ff;
+    --color-syntax-string:   #6ee2b8;
+    --color-syntax-function: #6eb5ff;
+    --color-syntax-number:   #ffc94a;
+    --color-syntax-comment:  #a4a3ac;
+    --color-syntax-operator: #d6d6dc;
+  }
 }
 ```
 
 ### 3.4 Ink mode 实施细则
 
-1. **选择子**：`@custom-variant dark (&:where(.dark, .dark *))` 配 `.dark` class 触发（与 Tailwind v4 / shadcn 主流一致）
+1. **选择子与层级**：`@custom-variant dark (&:where(.dark, .dark *))` 配 `.dark` class 触发（与 Tailwind v4 / shadcn 主流一致），语义变量位于 `@layer theme` 内；消费方在 `@layer base` 或未分层 CSS 中覆写 `:root` 时需成对提供 `.dark` 以保留 Ink 模式
 2. **不简单反相**：dark surface 用低彩度紫黑（`#131318` 系列）而非纯黑；text 用与底同色相的冷白 `#e8e7ec`，亮度略低于纯白，避免冷暖对冲造成的荧光感
-3. **主操作填充收敛**：Paper 用浅填充 `lavender-300` + 深紫字，Ink 用实心 `lavender-700` + 白字，两种模式的按钮分量接近，且都不使用近黑文字（参考 §3.3 `--accent-primary` 映射）；链接等文字强调仍用 `--text-accent`（Ink 为 `lavender-300`）
+3. **主操作填充收敛**：Paper 用浅填充 `lavender-300` + 深紫字，Ink 用实心 `lavender-700` + 白字，两种模式的按钮分量接近，且都不使用近黑文字（参考 §3.3 `--accent-primary` 映射）；链接等文字强调仍用 `--text-accent`（Ink 为 `lavender-300`），悬停使用 `--text-accent-hover`（Paper `lavender-800`，Ink `lavender-200`）
 4. **focus ring 双层**：dark 下 outer ring 用更亮的 lavender + inner thin ring 用 text-primary alpha（参考 §3.3 `--focus-ring-shadow` 实测值）
 5. **status 使用成组角色**：foreground/background/border 组合均通过 contract contrast gate；状态文本不得只靠颜色表达
-6. **depth 收平**：Ink 将 `--shadow-card` / `--shadow-panel` 映射为 `--shadow-none`，保持 Paper/Ink anatomy 一致但降低暗色深度噪音
+6. **depth 收平与遮罩**：Ink 将 `--shadow-card` / `--shadow-panel` 映射为 `--shadow-none`，保持 Paper/Ink anatomy 一致但降低暗色深度噪音；`--scrim` 提供纯半透明模态/抽屉遮罩（禁用 `backdrop-filter`），不与 `--opacity-overlay` 挂钩，Ink 下对话框仍保留 `--border-default` 维持边界可读
 
-> [FUTURE]：UX baseline 曾提议 `--text-tertiary` / `--text-disabled` / `--text-link` / `--bg-accent-soft` / `--bg-accent` / `--bg-accent-strong` / `--text-on-accent` / `--text-link-hover` 等 token，V0 不 ship。consumer 当前用 V0 提供的 `--text-muted` / `--accent-primary` / `--accent-soft` 等组合。
+> [FUTURE]：UX baseline 曾提议 `--text-tertiary` / `--text-disabled` / `--text-link` / `--bg-accent-soft` / `--bg-accent` / `--bg-accent-strong` / `--text-on-accent` 等 token，V0 不 ship。consumer 当前用 V0 提供的 `--text-muted` / `--text-accent` / `--text-accent-hover` / `--accent-primary` / `--accent-soft` 等组合。
 
 ### 3.5 Reading semantic layer（V0.1 `packages/theme/src/semantic/reading.css`）
 
-V0.1 新增 long-form reading 语义层，供 miru 文档阅读、ayingott.me blog 正文和 docs 长文复用。该层纯 additive，不改旧 token。
+V0.1 新增 long-form reading 语义层，供 miru 文档阅读、ayingott.me blog 正文和 docs 长文复用。该层纯 additive，在 `@layer theme { :root }` 内继承 Paper/Ink 语义变量，不再单独声明 `.dark` 覆写块。
 
 ```css
-:root {
-  --reading-font-body: var(--font-reading);
-  --reading-font-heading: var(--font-reading);
-  --reading-font-mono: var(--font-mono);
-  --reading-measure: 65ch;
-  --reading-font-size: var(--text-lg);
-  --reading-line-height: var(--leading-reading);
-  --reading-letter-spacing: var(--tracking-normal);
-  --reading-paragraph-gap: 1.2em;
-  --reading-fg: var(--text-primary);
-  --reading-bg: var(--surface-canvas);
-  --reading-fg-muted: var(--text-secondary);
-  --reading-link: var(--text-accent);
-  --reading-link-hover: var(--color-lavender-800);
-  --reading-accent: var(--accent-primary);
-  --reading-code-fg: var(--text-primary);
-  --reading-code-bg: var(--surface-subtle);
-  --reading-code-font-size: 0.9375em;
-  --reading-rule: var(--border-subtle);
-  --reading-focus: var(--focus-ring-color);
-  --reading-focus-shadow: var(--focus-ring-shadow);
-  --reading-scale-h1: var(--text-3xl);
-  --reading-scale-h2: var(--text-2xl);
-  --reading-scale-h3: var(--text-xl);
-  --reading-scale-h4: var(--text-lg);
-}
-
-.dark {
-  --reading-link-hover: var(--color-lavender-200);
+@layer theme {
+  :root {
+    --reading-font-body: var(--font-reading);
+    --reading-font-heading: var(--font-reading);
+    --reading-font-mono: var(--font-mono);
+    --reading-measure: 65ch;
+    --reading-font-size: var(--text-lg);
+    --reading-line-height: var(--leading-reading);
+    --reading-letter-spacing: var(--tracking-normal);
+    --reading-paragraph-gap: 1.2em;
+    --reading-fg: var(--text-primary);
+    --reading-bg: var(--surface-canvas);
+    --reading-fg-muted: var(--text-secondary);
+    --reading-link: var(--text-accent);
+    --reading-link-hover: var(--text-accent-hover);
+    --reading-accent: var(--accent-primary);
+    --reading-code-fg: var(--text-primary);
+    --reading-code-bg: var(--surface-subtle);
+    --reading-code-font-size: 0.9375em;
+    --reading-rule: var(--border-subtle);
+    --reading-focus: var(--focus-ring-color);
+    --reading-focus-shadow: var(--focus-ring-shadow);
+    --reading-scale-h1: var(--text-3xl);
+    --reading-scale-h2: var(--text-2xl);
+    --reading-scale-h3: var(--text-xl);
+    --reading-scale-h4: var(--text-lg);
+  }
 }
 ```
 
@@ -555,8 +571,10 @@ V0 在 `@layer base` 提供：
 - `html / body { background: var(--surface-canvas); color: var(--text-primary); font-family: var(--font-sans); }`
 - 字体渲染优化（`text-rendering: optimizeLegibility` + `-webkit-font-smoothing` 等）
 - `::selection { background: var(--accent-soft); color: var(--text-primary) }`
-- `a { color: var(--text-accent); ... }`
+- `a { color: var(--text-accent); ... }`（不声明全局 `a:hover`，悬停色由消费方按需引用 `--text-accent-hover`）
 - 全局 `:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }` 兜底
+- `@media (forced-colors: active)` 兜底：`::selection` 切至 `HighlightText` / `Highlight`，`a` 切至 `LinkText`，`:focus-visible` 切至 `outline-color: Highlight; box-shadow: none;`
+- `@media (prefers-contrast: more)` 兜底：`a` 下划线加粗至 `0.12em`，`:focus-visible` 描边加粗至 `3px` 并移除 `box-shadow`
 
 consumer 不 import `@ayingott/theme` 主入口时不会拿到这些 base 样式；想用 base 必须 `@import "@ayingott/theme"`（`./index.css` 默认入口）。
 
@@ -863,17 +881,18 @@ Consumer-side recipe（**必需**，组件级降级：移除位移与缩放，�
 每次发版必须验证以下 token 视觉**无回归**：
 
 ```yaml
-# Critical surface
---surface-canvas, --surface-panel, --surface-elevated, --surface-subtle
+# Critical surface & scrim
+--surface-canvas, --surface-panel, --surface-elevated, --surface-subtle, --scrim
 
 # Critical text
---text-primary, --text-secondary, --text-muted, --text-accent
+--text-primary, --text-secondary, --text-muted, --text-accent, --text-accent-hover
 
 # Critical accent
 --color-lavender-300, --color-lavender-700, --accent-primary, --accent-soft
 
-# Critical interactive & motion
+# Critical interactive, scrollbar & motion
 --shadow-md, focus-ring outline + box-shadow, touch-target output
+--scrollbar-thumb, --scrollbar-thumb-hover, --scrollbar-track, scrollbar-thin, scrollbar-none
 --duration-relaxed, --motion-duration-feedback/exit/surface/enter/layout
 --transition-interactive, --transition-surface, --transition-motion, --animate-pop-in
 
@@ -916,16 +935,15 @@ pnpm add @ayingott/theme
 
 ## §11 · 与 ayingott.me design-v0.1.md 的关系
 
-- **本文 (`design-system-v1.0-spec.md`)**：design system V0 契约文档（V0 main 实施的 source of truth）
+- **本文 (`docs/spec/design-system-v1.0.md`)**：design system V0 契约文档（与 `packages/theme/src/**/*.css` 1:1 对齐）
 - **`projects/ayingott-me/ux-design-v0.1.md`**：ayingott.me 站点级 UX spec（IA / 5 页 wireframe / Claude Design prompt 包 / PDF 脱敏 checklist）
 - 关系：站点级 v0.1 引用本文 V0 token + 视觉应用规则；不重复定义
 
 ---
 
-## §12 · 状态 + Reviewers
+## §12 · 状态
 
-- v1.0 spec PR #2 进二轮 review（基于 V0 main `26971e4` source of truth 重写）
-- reviewers：@lo-user @Product @TechLead @QA
+- 活文档契约：随 `packages/theme/src/**/*.css` 与 `docs/spec/paper-ink-theme-contract.json` 同步维护，由 `pnpm check` 校验。
 
 ---
 
@@ -934,16 +952,16 @@ pnpm add @ayingott/theme
 | RFC v0.3 锁定 | V0 实施 | 本文 v1.0 spec 对应 |
 |---|---|---|
 | Theme-only V0 | `packages/theme/` 唯一包 | §0 + §A |
-| Tailwind v4 CSS-first `@theme static` | foundation/layers 全部用 `@theme static` | §1 + §2 都标 V0 token |
+| Tailwind v4 CSS-first `@theme static` | 静态物理 token 用 `@theme static`；运行时/模式重映射变量（`shadow-*` 角色、`layout`、`touch-target`、`--motion-duration-*` 与 `semantic/*`）位于 `@layer theme` | §1 + §2 + §3 |
 | 独立仓 `LoTwT/design-system` | repo 已 bootstrap | §10.1 npm package 消费 |
-| Semantic vars CSS-only | semantic/light.css + dark.css 用 `:root` / `.dark` | §3 全部 |
+| Semantic vars CSS-only | `semantic/light.css` + `dark.css` + `reading.css` 在 `@layer theme` 内声明 `:root` / `.dark` | §3 全部 |
 | Public exports minimal | `.` / `./index.css` / `./fonts.css` / `./fonts/*` (4 项)| §10.1 + §7.1 |
 | Surface 命名 | V0 用 `--color-surface-0` ~ `-5` (numbered) | §1.1 |
-| Semantic vars 命名 | V0 用 `--text-muted` / `--text-accent` / `--accent-primary` 等 | §3.2 + §3.3 |
+| Semantic vars 命名 | V0 用 `--text-muted` / `--text-accent` / `--text-accent-hover` / `--scrim` / `--accent-primary` 等 | §3.2 + §3.3 |
 | Font: Bricolage Grotesque + Space Mono + Literata + LXGW WenKai | fonts/ 8 个 woff2，文楷 400 / 500 | §7 |
 | `THIRD_PARTY_NOTICES.md` 包内 | `packages/theme/THIRD_PARTY_NOTICES.md` | §7.1 |
 | 框架无关 (DS-D-04) | 仅 CSS variables，无 framework 绑定 | §10 |
-| `focus-ring` / `focus-ring-inset` / `focus-ring-on-accent` / `touch-target` / `touch-target-inline` / runtime `shadow-*` | utilities/ + foundation/shadow.css 实现 | §4.1 + §4.2 |
+| `focus-ring` / `focus-ring-inset` / `focus-ring-on-accent` / `touch-target` / `touch-target-inline` / `scrollbar-thin` / `scrollbar-none` / runtime `shadow-*` | utilities/ + foundation/shadow.css 实现 | §4.1 + §4.2 + §4.3 |
 
 ---
 
@@ -954,7 +972,7 @@ pnpm add @ayingott/theme
 ### A.1 Color
 - 7 hue palettes（V0 ship 5：mint/sky/amber/rose/ink；未 ship purple/teal/orange/slate）
 - 14 syntax highlight tokens（V0 ship 6；未 ship boolean / class-name / tag / attr-* / punct / bg / line-num 等）
-- `--text-tertiary` / `--text-disabled` / `--text-link` / `--text-link-hover` / `--text-on-accent`（V0 用 `--text-muted` / `--text-accent` 等代替）
+- `--text-tertiary` / `--text-disabled` / `--text-link` / `--text-on-accent`（V0 用 `--text-muted` / `--text-accent` / `--text-accent-hover` 等代替）
 - `--bg-accent-soft` / `--bg-accent` / `--bg-accent-strong`（V0 用 `--accent-primary` / `--accent-soft` 等代替）
 
 ### A.2 Typography

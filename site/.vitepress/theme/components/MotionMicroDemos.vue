@@ -471,7 +471,7 @@ const recipes = {
 }
 @media (hover: hover) {
   .tactile-link:hover {
-    color: var(--reading-link-hover);
+    color: var(--text-accent-hover);
     border-bottom-color: currentColor;
   }
 }
@@ -1446,7 +1446,7 @@ onBeforeUnmount(() => {
 
 @media (hover: hover) {
   .mmd-link:hover {
-    color: var(--reading-link-hover);
+    color: var(--text-accent-hover);
   }
 
   .mmd-link:hover::after {
@@ -1933,17 +1933,12 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   padding: var(--spacing-4);
-  background: rgb(22 22 21 / 0.36);
+  background: var(--scrim);
   opacity: 0;
   pointer-events: none;
   transition-property: opacity;
   transition-duration: calc(var(--duration-normal) * var(--mp-scale, 1));
   transition-timing-function: var(--ease-in-soft);
-}
-
-.dark .mmd-modal-backdrop,
-.dark .mmd-drawer-backdrop {
-  background: rgb(10 10 14 / 0.64);
 }
 
 .mmd-modal-backdrop[data-open="true"] {
@@ -2006,7 +2001,7 @@ onBeforeUnmount(() => {
   z-index: var(--z-modal);
   display: flex;
   justify-content: flex-end;
-  background: rgb(22 22 21 / 0.36);
+  background: var(--scrim);
   opacity: 0;
   pointer-events: none;
   transition-property: opacity;

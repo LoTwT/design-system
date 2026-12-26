@@ -94,7 +94,7 @@ npm 发布成功后，`github-release` 用 `softprops/action-gh-release` 创建 
 `registry-smoke` 新建临时 package，安装 `@ayingott/theme@X.Y.Z` 以及 `validate` job 输出的当前 workspace 版本 `tailwindcss` 与 `@tailwindcss/cli`，然后编译一个依次 import `tailwindcss`、`@ayingott/theme/fonts.css`、`@ayingott/theme` 的 CSS 文件。
 
 - 用有上限的重试等待 npm registry 传播（次数与间隔见 workflow）。每次先用 `npm view` 确认版本可见，再做一次全新安装，以便单独发现 tarball 或依赖的传播延迟。
-- 检查编译结果包含语义变量、阅读 token（`--reading-link`、`--reading-measure`）、Tailwind token utility（含 `font-reading`）、`@font-face`、`fonts.css` 引用的每个字体文件，以及 focus-ring 与 touch-target utility。
+- 检查编译结果包含语义变量（含 `--surface-canvas`、`--text-accent-hover`、`--scrim`、`--scrollbar-thumb`）、阅读 token（`--reading-link`、`--reading-measure`）、Tailwind token utility（含 `font-reading`）、`@font-face`、`fonts.css` 引用的每个字体文件，以及 `focus-ring`、`touch-target` 与 `scrollbar-thin` utility。
 
 ## 发布控制与已接受的风险
 
