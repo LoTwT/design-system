@@ -194,6 +194,46 @@ let popoverTimer: ReturnType<typeof setTimeout> | undefined
 
 const modalOpen = ref(false)
 const drawerOpen = ref(false)
+const modalTriggerEl = ref<HTMLButtonElement | null>(null)
+const drawerTriggerEl = ref<HTMLButtonElement | null>(null)
+const modalDialogEl = ref<HTMLElement | null>(null)
+const drawerPanelEl = ref<HTMLElement | null>(null)
+
+function getFocusable(container: HTMLElement | null): HTMLElement[] {
+  if (!container)
+    return []
+  return [...container.querySelectorAll<HTMLElement>(
+    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  )]
+}
+
+async function openModal() {
+  modalOpen.value = true
+  await nextTick()
+  getFocusable(modalDialogEl.value)[0]?.focus()
+}
+
+async function closeModal() {
+  if (!modalOpen.value)
+    return
+  modalOpen.value = false
+  await nextTick()
+  modalTriggerEl.value?.focus()
+}
+
+async function openDrawer() {
+  drawerOpen.value = true
+  await nextTick()
+  getFocusable(drawerPanelEl.value)[0]?.focus()
+}
+
+async function closeDrawer() {
+  if (!drawerOpen.value)
+    return
+  drawerOpen.value = false
+  await nextTick()
+  drawerTriggerEl.value?.focus()
+}
 
 function openPopover() {
   cancelTimer(popoverTimer)
@@ -244,14 +284,35 @@ function handleDocumentClick(event: MouseEvent) {
 }
 
 function handleDocumentKeydown(event: KeyboardEvent) {
-  if (event.key !== "Escape")
+  if (event.key === "Escape") {
+    if (popoverState.value !== "closed")
+      closePopover()
+    if (modalOpen.value)
+      closeModal()
+    if (drawerOpen.value)
+      closeDrawer()
     return
-  if (popoverState.value !== "closed")
-    closePopover()
-  if (modalOpen.value)
-    modalOpen.value = false
-  if (drawerOpen.value)
-    drawerOpen.value = false
+  }
+
+  if (event.key === "Tab" && (modalOpen.value || drawerOpen.value)) {
+    const container = modalOpen.value ? modalDialogEl.value : drawerPanelEl.value
+    const focusable = getFocusable(container)
+    if (!container || focusable.length === 0)
+      return
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    const active = document.activeElement
+    if (event.shiftKey) {
+      if (active === first || !container.contains(active)) {
+        event.preventDefault()
+        last.focus()
+      }
+    }
+    else if (active === last || !container.contains(active)) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
 }
 
 const popoverStateLabel = computed(() => {
@@ -559,16 +620,26 @@ const recipes = {
     opacity var(--motion-duration-surface) var(--ease-out-soft),
     transform var(--motion-duration-enter) var(--ease-emphasized);
 }
+.modal-dialog[data-state="closing"] {
+  transition-duration: var(--duration-normal);
+  transition-timing-function: var(--ease-in-soft);
+}
 .side-drawer {
   z-index: var(--z-modal);
   transition: transform var(--motion-duration-layout) var(--ease-emphasized);
+}
+.side-drawer[data-state="closing"] {
+  transition-duration: var(--duration-normal);
+  transition-timing-function: var(--ease-in-soft);
 }
 @media (prefers-reduced-motion: reduce) {
   .popover-panel,
   .popover-panel[data-state="open"],
   .popover-panel[data-state="closing"],
   .modal-dialog,
-  .side-drawer {
+  .modal-dialog[data-state="closing"],
+  .side-drawer,
+  .side-drawer[data-state="closing"] {
     transform: none;
     transition: opacity var(--duration-fast) var(--ease-standard);
   }
@@ -935,19 +1006,21 @@ onBeforeUnmount(() => {
           </div>
 
           <button
+            ref="modalTriggerEl"
             type="button"
             class="mmd-btn"
             data-modal-open
-            @click="modalOpen = true"
+            @click="openModal"
           >
             Modal · 340ms
           </button>
 
           <button
+            ref="drawerTriggerEl"
             type="button"
             class="mmd-btn"
             data-drawer-open
-            @click="drawerOpen = true"
+            @click="openDrawer"
           >
             Drawer · 420ms
           </button>
@@ -1053,10 +1126,12 @@ onBeforeUnmount(() => {
         :style="scaleStyle"
         :data-open="modalOpen ? 'true' : 'false'"
         :aria-hidden="!modalOpen"
+        :inert="!modalOpen"
         data-modal-backdrop
-        @click.self="modalOpen = false"
+        @click.self="closeModal"
       >
         <div
+          ref="modalDialogEl"
           class="mmd-modal"
           role="dialog"
           aria-modal="true"
@@ -1068,10 +1143,10 @@ onBeforeUnmount(() => {
             Enters via <code>--motion-duration-enter</code> (<code>340ms</code>) and <code>--ease-emphasized</code>; closes in <code>180ms</code> (<code>--duration-normal</code>) with pure translucent scrim and zero blur.
           </p>
           <div class="mmd-modal-actions">
-            <button type="button" class="mmd-btn mmd-btn--ghost" data-modal-close @click="modalOpen = false">
+            <button type="button" class="mmd-btn mmd-btn--ghost" data-modal-close @click="closeModal">
               Close
             </button>
-            <button type="button" class="mmd-btn mmd-btn--primary" @click="modalOpen = false">
+            <button type="button" class="mmd-btn mmd-btn--primary" @click="closeModal">
               Confirm
             </button>
           </div>
@@ -1083,10 +1158,12 @@ onBeforeUnmount(() => {
         :style="scaleStyle"
         :data-open="drawerOpen ? 'true' : 'false'"
         :aria-hidden="!drawerOpen"
+        :inert="!drawerOpen"
         data-drawer-backdrop
-        @click.self="drawerOpen = false"
+        @click.self="closeDrawer"
       >
         <div
+          ref="drawerPanelEl"
           class="mmd-drawer"
           role="dialog"
           aria-modal="true"
@@ -1098,7 +1175,7 @@ onBeforeUnmount(() => {
               <span class="mmd-tag" translate="no">layout · 420ms</span>
               <h3 id="mmd-drawer-title" class="mmd-title mmd-drawer-title">Side drawer</h3>
             </div>
-            <button type="button" class="mmd-btn mmd-btn--compact" data-drawer-close @click="drawerOpen = false">
+            <button type="button" class="mmd-btn mmd-btn--compact" data-drawer-close @click="closeDrawer">
               Close
             </button>
           </div>

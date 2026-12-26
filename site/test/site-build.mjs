@@ -611,16 +611,63 @@ async function verifyBrowserBehavior() {
         `Accordion panel must open at 420ms (--motion-duration-layout); received ${JSON.stringify(accordionState)}`,
       )
 
-      // Modal (340ms) and Side Drawer (420ms)
+      // Modal (340ms) and Side Drawer (420ms): closed inert, focus moves inside on open, traps Tab, restores to trigger on Escape
+      const closedOverlaysInert = await page.evaluate(() => ({
+        modal: document.querySelector("[data-modal-backdrop]")?.hasAttribute("inert"),
+        drawer: document.querySelector("[data-drawer-backdrop]")?.hasAttribute("inert"),
+      }))
+      expect(
+        closedOverlaysInert.modal === true && closedOverlaysInert.drawer === true,
+        `Closed modal and drawer backdrops must be inert; received ${JSON.stringify(closedOverlaysInert)}`,
+      )
+
       await page.locator("[data-modal-open]").click()
       await page.waitForFunction(() => document.querySelector("[data-modal-backdrop]")?.getAttribute("data-open") === "true")
-      await page.locator("[data-modal-close]").click()
+      const modalOpenFocus = await page.evaluate(() => ({
+        backdropInert: document.querySelector("[data-modal-backdrop]")?.hasAttribute("inert"),
+        focusInside: Boolean(document.querySelector("[data-modal-dialog]")?.contains(document.activeElement)),
+      }))
+      expect(
+        modalOpenFocus.backdropInert === false && modalOpenFocus.focusInside === true,
+        `Opening modal must clear inert and move focus inside dialog; received ${JSON.stringify(modalOpenFocus)}`,
+      )
+      await page.keyboard.press("Tab")
+      await page.keyboard.press("Tab")
+      const modalFocusTrapped = await page.evaluate(() =>
+        Boolean(document.querySelector("[data-modal-dialog]")?.contains(document.activeElement)),
+      )
+      expect(modalFocusTrapped, "Tab navigation must remain trapped inside open modal dialog")
+      await page.keyboard.press("Escape")
       await page.waitForFunction(() => document.querySelector("[data-modal-backdrop]")?.getAttribute("data-open") === "false")
+      const modalClosedFocus = await page.evaluate(() => ({
+        backdropInert: document.querySelector("[data-modal-backdrop]")?.hasAttribute("inert"),
+        restoredToTrigger: document.activeElement === document.querySelector("[data-modal-open]"),
+      }))
+      expect(
+        modalClosedFocus.backdropInert === true && modalClosedFocus.restoredToTrigger === true,
+        `Escape closing modal must restore inert and focus back to trigger; received ${JSON.stringify(modalClosedFocus)}`,
+      )
 
       await page.locator("[data-drawer-open]").click()
       await page.waitForFunction(() => document.querySelector("[data-drawer-backdrop]")?.getAttribute("data-open") === "true")
-      await page.locator("[data-drawer-close]").click()
+      const drawerOpenFocus = await page.evaluate(() => ({
+        backdropInert: document.querySelector("[data-drawer-backdrop]")?.hasAttribute("inert"),
+        focusInside: Boolean(document.querySelector("[data-drawer-panel]")?.contains(document.activeElement)),
+      }))
+      expect(
+        drawerOpenFocus.backdropInert === false && drawerOpenFocus.focusInside === true,
+        `Opening drawer must clear inert and move focus inside drawer; received ${JSON.stringify(drawerOpenFocus)}`,
+      )
+      await page.keyboard.press("Escape")
       await page.waitForFunction(() => document.querySelector("[data-drawer-backdrop]")?.getAttribute("data-open") === "false")
+      const drawerClosedFocus = await page.evaluate(() => ({
+        backdropInert: document.querySelector("[data-drawer-backdrop]")?.hasAttribute("inert"),
+        restoredToTrigger: document.activeElement === document.querySelector("[data-drawer-open]"),
+      }))
+      expect(
+        drawerClosedFocus.backdropInert === true && drawerClosedFocus.restoredToTrigger === true,
+        `Escape closing drawer must restore inert and focus back to trigger; received ${JSON.stringify(drawerClosedFocus)}`,
+      )
 
       // Toast notifications stay capped at max 3 items + 7-item stagger cap
       await page.locator("[data-toast-stack]").click()
@@ -665,17 +712,19 @@ async function verifyBrowserBehavior() {
       await page.locator('[data-motion-tab="patterns"]').click()
       await page.waitForFunction(() => !document.querySelector('[data-motion-tabpanel="patterns"]')?.hasAttribute("hidden"))
 
-      // Regression: all 3 Hover Intent popups must have opacity === "0" when closed
+      // Regression: all 3 Hover Intent popups must have opacity === "0" when closed, and HoverCard must be inert
       const closedHoverOpacities = await page.evaluate(() => ({
         label: getComputedStyle(document.querySelector("[data-hover-label-popup]")).opacity,
         card: getComputedStyle(document.querySelector("[data-hover-card-popup]")).opacity,
+        cardInert: document.querySelector("[data-hover-card-popup]")?.hasAttribute("inert"),
         preview: getComputedStyle(document.querySelector("[data-hover-preview-popup]")).opacity,
       }))
       expect(
         closedHoverOpacities.label === "0"
         && closedHoverOpacities.card === "0"
+        && closedHoverOpacities.cardInert === true
         && closedHoverOpacities.preview === "0",
-        `Closed Hover Intent popups must have opacity 0; received ${JSON.stringify(closedHoverOpacities)}`,
+        `Closed Hover Intent popups must have opacity 0 and HoverCard must be inert; received ${JSON.stringify(closedHoverOpacities)}`,
       )
 
       // 6 component motion patterns: independent Top Progress Bar & Flat Skeleton zones, Hover Label click & Card copy, Form invalid nudge, List zero-gap add/remove, View Switch, Drag & Drop FLIP, Ink border & Demo reorder

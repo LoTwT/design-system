@@ -767,7 +767,7 @@ const recipes = {
   color: var(--text-inverse);
   opacity: 0;
   pointer-events: none;
-  transform: translateY(3px);
+  transform: translateY(2px);
   transition:
     opacity var(--motion-duration-feedback) var(--ease-in-soft),
     transform var(--motion-duration-feedback) var(--ease-out-soft);
@@ -1217,6 +1217,7 @@ onBeforeUnmount(() => {
               class="mpd-hover-card"
               :data-state="hoverCardOpen ? 'open' : 'closed'"
               :aria-hidden="!hoverCardOpen"
+              :inert="!hoverCardOpen"
               data-hover-card-popup
             >
               <strong class="mpd-hover-card-title">@ayingott/theme</strong>
@@ -2001,7 +2002,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transform: translate3d(var(--tip-x, 0px), 3px, 0);
+  transform: translate3d(var(--tip-x, 0px), 2px, 0);
   transition-property: opacity, transform;
   transition-duration: calc(var(--motion-duration-feedback) * var(--mp-scale, 1));
   transition-timing-function: var(--ease-in-soft), var(--ease-out-soft);
