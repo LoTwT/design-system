@@ -42,7 +42,7 @@ export async function verifyUtilityComposition(context) {
     const input = join(temporary, "input.css")
     const output = join(temporary, "output.css")
     const focuses = ["focus-ring", "focus-ring-inset", "focus-ring-on-accent", "md:focus-ring", "applied-focus"]
-    const roleUtilities = ["shadow-card", "shadow-panel", "shadow-focus", "bg-black/disabled"]
+    const roleUtilities = ["shadow-card", "shadow-panel", "shadow-focus", "bg-black/disabled", "[--surface-canvas:rgb(1,2,3)]"]
     writeFileSync(input, `@import "${join(packageDir, "node_modules/tailwindcss/index.css")}" source(none);
 @import "${join(packageDir, "src/index.css")}";
 @source inline("${[...focuses, ...roleUtilities].join(" ")}");
@@ -70,6 +70,26 @@ export async function verifyUtilityComposition(context) {
         assert.equal(actual.focus, actual.focusRole)
         assert.equal(actual.disabled, "oklab(0 0 0 / 0.45)")
       })
+      await check(`${mode} same-element dark arbitrary variable utility`, async () => {
+        const actual = await page.locator("main").evaluate((element) => {
+          element.innerHTML = `<div class="dark [--surface-canvas:rgb(1,2,3)]" style="background-color: var(--surface-canvas)"></div>`
+          return getComputedStyle(element.firstElementChild).backgroundColor
+        })
+        assert.equal(actual, "rgb(1, 2, 3)")
+      })
+      if (dark) {
+        await check("Ink (Dark) --color-syntax-keyword resolves to #d6c2ff", async () => {
+          const actual = await page.locator("main").evaluate((element) => {
+            element.innerHTML = `<code style="color: var(--color-syntax-keyword)">const</code>`
+            return {
+              token: getComputedStyle(document.documentElement).getPropertyValue("--color-syntax-keyword").trim().toLowerCase(),
+              color: getComputedStyle(element.firstElementChild).color,
+            }
+          })
+          assert.equal(actual.token, "#d6c2ff")
+          assert.equal(actual.color, "rgb(214, 194, 255)")
+        })
+      }
       for (const utility of focuses) {
         await page.locator("main").evaluate((element, utility) => {
           element.innerHTML = `<button class="${utility}">Focus</button>`
@@ -97,9 +117,42 @@ export async function verifyUtilityComposition(context) {
         })
       }
     }
+    const overrideInput = join(temporary, "override-input.css")
+    const overrideOutput = join(temporary, "override-output.css")
+    writeFileSync(overrideInput, `@import "${join(packageDir, "node_modules/tailwindcss/index.css")}" source(none);
+@import "${join(packageDir, "src/index.css")}";
+
+@layer base {
+  :root {
+    --surface-canvas: rgb(12, 34, 56);
+  }
+}
+
+:root {
+  --accent-primary: rgb(65, 43, 21);
+}
+`)
+    execFileSync("pnpm", ["exec", "tailwindcss", "-i", overrideInput, "-o", overrideOutput], { cwd: packageDir, stdio: "pipe" })
+    const overrideCss = readFileSync(overrideOutput, "utf8")
+    await page.emulateMedia({ contrast: "no-preference", reducedMotion: "no-preference", forcedColors: "none" })
+    await page.setContent(`<style>${overrideCss}</style><body><main><div style="background-color: var(--surface-canvas); color: var(--accent-primary)"></div></main></body>`)
+    await page.evaluate(() => {
+      document.documentElement.className = ""
+    })
+    await check("consumer @layer base and unlayered :root overrides beat @layer theme", async () => {
+      const actual = await page.locator("main > div").evaluate((element) => {
+        const style = getComputedStyle(element)
+        return {
+          surfaceCanvas: style.backgroundColor,
+          accentPrimary: style.color,
+        }
+      })
+      assert.equal(actual.surfaceCanvas, "rgb(12, 34, 56)")
+      assert.equal(actual.accentPrimary, "rgb(65, 43, 21)")
+    })
     if (failures.length)
       throw new AggregateError(failures, `${failures.length} utility composition checks failed`)
-    console.log("package utility browser contract passed: Paper & Ink modes, contrast preferences, focus variants and @apply")
+    console.log("package utility browser contract passed: Paper & Ink modes, @layer theme overrides, contrast preferences, focus variants and @apply")
   }
   finally {
     await page.close()

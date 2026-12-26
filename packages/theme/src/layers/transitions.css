@@ -1,10 +1,12 @@
-/* Keep semantic motion duration roles as :root runtime variables so :root overrides cascade without Tailwind inlining. */
-:root {
-  --motion-duration-feedback: var(--duration-fast);
-  --motion-duration-exit: var(--duration-fast);
-  --motion-duration-surface: var(--duration-slow);
-  --motion-duration-enter: var(--duration-relaxed);
-  --motion-duration-layout: var(--duration-slower);
+/* Keep semantic motion duration roles as :root runtime variables in @layer theme so :root overrides cascade without Tailwind inlining. */
+@layer theme {
+  :root {
+    --motion-duration-feedback: var(--duration-fast);
+    --motion-duration-exit: var(--duration-fast);
+    --motion-duration-surface: var(--duration-slow);
+    --motion-duration-enter: var(--duration-relaxed);
+    --motion-duration-layout: var(--duration-slower);
+  }
 }
 
 @theme static {

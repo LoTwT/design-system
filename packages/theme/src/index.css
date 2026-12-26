@@ -1,4 +1,6 @@
-@import "./foundation/colors.css";
+@layer theme, base, components, utilities;
+
+@import "./foundation/colors.css" layer(theme);
 @import "./foundation/typography.css";
 @import "./foundation/spacing.css";
 @import "./foundation/sizing.css";

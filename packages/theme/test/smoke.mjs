@@ -171,15 +171,116 @@ for (const [utility, fallbacks] of [
   }
 }
 
+const themeOnlyAst = postcss.parse(themeOnlyCss, { from: themeOnlyOutput })
+
+function enclosingLayerPath(node) {
+  const layers = []
+  let cursor = node.parent
+  while (cursor && cursor.type !== "root") {
+    if (cursor.type === "atrule" && cursor.name === "layer" && cursor.params.trim())
+      layers.unshift(cursor.params.trim())
+    cursor = cursor.parent
+  }
+  return layers.join(".")
+}
+
+function resolveLayerOrder(ast) {
+  const order = []
+  const seen = new Set()
+  const record = (name) => {
+    if (name && !seen.has(name)) {
+      seen.add(name)
+      order.push(name)
+    }
+  }
+  ast.walkAtRules("layer", (atRule) => {
+    if (atRule.parent?.type !== "root")
+      return
+    if (!atRule.nodes) {
+      for (const name of atRule.params.split(",").map(part => part.trim()).filter(Boolean))
+        record(name)
+    }
+    else {
+      record(atRule.params.trim())
+    }
+  })
+  return order
+}
+
+function assertCompiledThemeLayering(ast, label) {
+  let hasThemeRoot = false
+  let hasThemeDark = false
+  let hasBaseLayer = false
+  ast.walkAtRules("layer", (atRule) => {
+    if (atRule.parent?.type === "root" && atRule.nodes && atRule.params.trim() === "base")
+      hasBaseLayer = true
+  })
+  ast.walkRules((rule) => {
+    const selectors = rule.selectors.map(selector => selector.trim())
+    const targetsThemeRootOrDark = selectors.some(selector => selector === ":root" || selector === ":host" || selector === ".dark")
+    if (!targetsThemeRootOrDark)
+      return
+    const hasCustomProp = rule.nodes?.some(node => node.type === "decl" && node.prop.startsWith("--"))
+    const layer = enclosingLayerPath(rule)
+    if (hasCustomProp && layer !== "theme")
+      throw new Error(`${label}: custom-property rule ${rule.selector} leaked outside @layer theme (found layer=${layer || "<unlayered>"})`)
+    if (layer === "")
+      throw new Error(`${label}: unlayered ${rule.selector} rule is not allowed`)
+    if (layer === "theme") {
+      if (selectors.includes(":root"))
+        hasThemeRoot = true
+      if (selectors.includes(".dark"))
+        hasThemeDark = true
+    }
+  })
+  if (!hasThemeRoot || !hasThemeDark)
+    throw new Error(`${label}: @layer theme must contain both :root and .dark rules (root=${hasThemeRoot}, dark=${hasThemeDark})`)
+  if (hasBaseLayer) {
+    const order = resolveLayerOrder(ast)
+    const themeIndex = order.indexOf("theme")
+    const baseIndex = order.indexOf("base")
+    if (themeIndex === -1 || baseIndex === -1 || themeIndex >= baseIndex)
+      throw new Error(`${label}: @layer theme must precede @layer base; resolved order=${JSON.stringify(order)}`)
+  }
+}
+
+assertCompiledThemeLayering(compiled, "smoke.css")
+assertCompiledThemeLayering(themeOnlyAst, "smoke.theme-only.output.css")
+
+const syntaxKeywordDecls = []
+themeOnlyAst.walkDecls("--color-syntax-keyword", (decl) => {
+  const rule = decl.parent
+  const layer = enclosingLayerPath(rule)
+  syntaxKeywordDecls.push({
+    layer,
+    selectors: rule.selectors.map(selector => selector.trim()),
+    value: decl.value.trim().toLowerCase(),
+  })
+})
+if (syntaxKeywordDecls.length < 2 || syntaxKeywordDecls.some(entry => entry.layer !== "theme"))
+  throw new Error(`theme-only --color-syntax-keyword declarations must all reside in @layer theme; received ${JSON.stringify(syntaxKeywordDecls)}`)
+const lastSyntaxRootIndex = syntaxKeywordDecls.findLastIndex(entry => entry.selectors.includes(":root"))
+const darkSyntaxIndex = syntaxKeywordDecls.findLastIndex(entry => entry.selectors.includes(".dark"))
+if (
+  lastSyntaxRootIndex === -1
+  || darkSyntaxIndex === -1
+  || darkSyntaxIndex <= lastSyntaxRootIndex
+  || syntaxKeywordDecls[darkSyntaxIndex].value !== "#d6c2ff"
+) {
+  throw new Error(`theme-only .dark --color-syntax-keyword must follow :root/:host inside @layer theme with #d6c2ff; received ${JSON.stringify(syntaxKeywordDecls)}`)
+}
+
 const motionEnterDecls = []
-postcss.parse(themeOnlyCss, { from: themeOnlyOutput }).walkRules(":root", rule => {
+themeOnlyAst.walkRules(":root", rule => {
+  if (enclosingLayerPath(rule) !== "theme")
+    return
   for (const node of rule.nodes) {
     if (node.type === "decl" && node.prop === "--motion-duration-enter")
       motionEnterDecls.push(node.value.trim())
   }
 })
 if (motionEnterDecls.length !== 1 || motionEnterDecls[0] !== "var(--duration-relaxed)")
-  throw new Error(`Compiled :root must preserve --motion-duration-enter: var(--duration-relaxed); received ${JSON.stringify(motionEnterDecls)}`)
+  throw new Error(`Compiled @layer theme :root must preserve --motion-duration-enter: var(--duration-relaxed); received ${JSON.stringify(motionEnterDecls)}`)
 
 const parseCss = (file) => {
   const fullPath = join(packageDir, file)
@@ -188,13 +289,45 @@ const parseCss = (file) => {
 
 function topLevelScope(decl) {
   const parent = decl.parent
-  if (!parent || parent.parent?.type !== "root")
+  if (!parent)
     return null
-  if (parent.type === "atrule" && parent.name === "theme")
+  if (parent.type === "atrule" && parent.name === "theme" && parent.parent?.type === "root")
     return `@theme ${parent.params.trim()}`.trim()
-  if (parent.type === "rule")
-    return parent.selector.trim()
+  if (
+    parent.type === "rule"
+    && parent.parent?.type === "atrule"
+    && parent.parent.name === "layer"
+    && parent.parent.params.trim() === "theme"
+    && parent.parent.parent?.type === "root"
+  ) {
+    return `@layer theme ${parent.selector.trim()}`
+  }
   return null
+}
+
+{
+  const scopeSample = postcss.parse(`
+    @theme static { --a: 1; }
+    @layer theme {
+      :root { --b: 2; }
+      .dark { --c: 3; }
+    }
+    :root { --d: 4; }
+    .dark { --e: 5; }
+    @layer base { :root { --f: 6; } }
+  `)
+  const scopes = {}
+  scopeSample.walkDecls(decl => {
+    scopes[decl.prop] = topLevelScope(decl)
+  })
+  assert.deepEqual(scopes, {
+    "--a": "@theme static",
+    "--b": "@layer theme :root",
+    "--c": "@layer theme .dark",
+    "--d": null,
+    "--e": null,
+    "--f": null,
+  })
 }
 
 function isDarkScoped(decl) {
@@ -289,7 +422,7 @@ const readCssVars = (file) => {
   return vars
 }
 
-const readCssVarMap = (file, scopes = ["@theme static", ":root"]) => {
+const readCssVarMap = (file, scopes = ["@theme static", "@layer theme :root"]) => {
   const allowed = new Set(scopes)
   const vars = {}
   parseCss(file).walkDecls(decl => {
@@ -320,6 +453,7 @@ const staticScanFiles = [
 
 const paperDeclared = new Set()
 const darkDeclared = []
+const unknownVarScopes = []
 const allDeclared = new Set()
 const varReferences = []
 
@@ -329,10 +463,12 @@ for (const file of staticScanFiles) {
       const name = decl.prop.slice(2)
       allDeclared.add(name)
       const scope = topLevelScope(decl)
-      if (scope === "@theme static" || scope === ":root")
+      if (scope === "@theme static" || scope === "@layer theme :root")
         paperDeclared.add(name)
-      else if (scope === ".dark")
+      else if (scope === "@layer theme .dark")
         darkDeclared.push({ file, name })
+      else
+        unknownVarScopes.push({ file, prop: decl.prop, parent: decl.parent?.selector ?? decl.parent?.name ?? "<unknown>" })
     }
     for (const ref of extractVarRefs(decl.value)) {
       varReferences.push({ file, prop: decl.prop, ref, dark: isDarkScoped(decl) })
@@ -468,15 +604,15 @@ const foundationMaps = [
 ]
 const lightMaps = [
   ...foundationMaps,
-  readCssVarMap("src/semantic/light.css", [":root"]),
-  readCssVarMap("src/semantic/reading.css", [":root"]),
+  readCssVarMap("src/semantic/light.css", ["@layer theme :root"]),
+  readCssVarMap("src/semantic/reading.css", ["@layer theme :root"]),
 ]
 const darkMaps = [
   ...foundationMaps,
-  readCssVarMap("src/semantic/light.css", [":root"]),
-  readCssVarMap("src/semantic/reading.css", [":root"]),
-  readCssVarMap("src/semantic/dark.css", [".dark"]),
-  readCssVarMap("src/semantic/reading.css", [".dark"]),
+  readCssVarMap("src/semantic/light.css", ["@layer theme :root"]),
+  readCssVarMap("src/semantic/reading.css", ["@layer theme :root"]),
+  readCssVarMap("src/semantic/dark.css", ["@layer theme .dark"]),
+  readCssVarMap("src/semantic/reading.css", ["@layer theme .dark"]),
 ]
 const lightReadingLinkHover = resolveVar("reading-link-hover", lightMaps)
 const darkReadingLinkHover = resolveVar("reading-link-hover", darkMaps)
@@ -502,6 +638,7 @@ const contrastFailures = contrastChecks
 if (
   missing.length
   || missingTokenVars.length
+  || unknownVarScopes.length
   || danglingVarRefs.length
   || missingPaperBaselineRefs.length
   || darkOnlyKeys.length
@@ -515,6 +652,9 @@ if (
   }
   for (const token of missingTokenVars) {
     console.error(`Missing token CSS variable: --${token}`)
+  }
+  for (const { file, prop, parent } of unknownVarScopes) {
+    console.error(`CSS variable declared outside @theme static or @layer theme (:root / .dark) in ${file}: ${prop} (in ${parent})`)
   }
   for (const { file, prop, ref } of danglingVarRefs) {
     console.error(`Dangling CSS variable reference in ${file} (${prop}): --${ref}`)

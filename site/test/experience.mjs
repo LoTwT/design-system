@@ -125,7 +125,12 @@ function expectFailure(label, callback, expectedMessage) {
 
 function verifyTouchTargetMinimum(source, file) {
   const css = postcss.parse(source, { from: file })
-  const roots = css.nodes.filter(node => node.type === "rule" && sameSet(selectorSet(node), new Set([":root"])))
+  const unlayeredRoots = css.nodes.filter(node => node.type === "rule" && sameSet(selectorSet(node), new Set([":root"])))
+  expect(unlayeredRoots.length === 0, `Expected :root in ${file} to be wrapped in @layer theme, not unlayered`)
+  const themeLayers = css.nodes.filter(node => node.type === "atrule" && node.name === "layer" && node.params.trim() === "theme")
+  const roots = themeLayers.flatMap(layer =>
+    (layer.nodes ?? []).filter(node => node.type === "rule" && sameSet(selectorSet(node), new Set([":root"]))),
+  )
   const minimums = roots.flatMap((rule) => {
     const declaration = readDeclarations(rule).get("--touch-target-min")
     return declaration === undefined ? [] : [declaration]
@@ -301,13 +306,18 @@ const cssFile = "site/.vitepress/theme/style.css"
 const css = postcss.parse(readSource(cssFile), { from: cssFile })
 
 expectFailure(
+  "unlayered touch target minimum",
+  () => verifyTouchTargetMinimum(":root { --touch-target-min: 2.75rem; }", "<unlayered-touch-target-fixture>"),
+  "to be wrapped in @layer theme, not unlayered",
+)
+expectFailure(
   "missing touch target minimum",
-  () => verifyTouchTargetMinimum(":root {}", "<missing-touch-target-fixture>"),
+  () => verifyTouchTargetMinimum("@layer theme { :root {} }", "<missing-touch-target-fixture>"),
   "Expected exactly one CSS declaration --touch-target-min",
 )
 expectFailure(
   "under-44 touch target minimum",
-  () => verifyTouchTargetMinimum(":root { --touch-target-min: 2rem; }", "<under-44-touch-target-fixture>"),
+  () => verifyTouchTargetMinimum("@layer theme { :root { --touch-target-min: 2rem; } }", "<under-44-touch-target-fixture>"),
   "Expected --touch-target-min: 2.75rem",
 )
 

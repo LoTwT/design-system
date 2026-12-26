@@ -1,49 +1,51 @@
-:root {
-  color-scheme: light;
+@layer theme {
+  :root {
+    color-scheme: light;
 
-  --surface-canvas: var(--color-surface-0);
-  --surface-panel: var(--color-surface-1);
-  --surface-elevated: var(--color-surface-2);
-  --surface-subtle: var(--color-surface-3);
-  --surface-muted: var(--color-surface-4);
+    --surface-canvas: var(--color-surface-0);
+    --surface-panel: var(--color-surface-1);
+    --surface-elevated: var(--color-surface-2);
+    --surface-subtle: var(--color-surface-3);
+    --surface-muted: var(--color-surface-4);
 
-  --text-primary: var(--color-neutral-950);
-  --text-secondary: var(--color-neutral-700);
-  --text-muted: #646361;
-  --text-inverse: var(--color-surface-2);
-  --text-accent: var(--color-lavender-700);
+    --text-primary: var(--color-neutral-950);
+    --text-secondary: var(--color-neutral-700);
+    --text-muted: #646361;
+    --text-inverse: var(--color-surface-2);
+    --text-accent: var(--color-lavender-700);
 
-  --border-subtle: rgb(22 22 21 / 0.1);
-  --border-default: rgb(22 22 21 / 0.16);
-  --border-strong: #7a7874;
+    --border-subtle: rgb(22 22 21 / 0.1);
+    --border-default: rgb(22 22 21 / 0.16);
+    --border-strong: #7a7874;
 
-  --accent-primary: var(--color-lavender-300);
-  --accent-primary-hover: var(--color-lavender-400);
-  --accent-primary-active: var(--color-lavender-500);
-  --accent-soft: var(--color-lavender-100);
-  --accent-contrast: var(--color-lavender-900);
-  --accent-contrast-hover: var(--color-lavender-950);
-  --accent-contrast-active: var(--color-lavender-950);
+    --accent-primary: var(--color-lavender-300);
+    --accent-primary-hover: var(--color-lavender-400);
+    --accent-primary-active: var(--color-lavender-500);
+    --accent-soft: var(--color-lavender-100);
+    --accent-contrast: var(--color-lavender-900);
+    --accent-contrast-hover: var(--color-lavender-950);
+    --accent-contrast-active: var(--color-lavender-950);
 
-  --focus-ring-color: var(--color-lavender-700);
-  --focus-ring-shadow: 0 0 0 4px rgb(102 86 157 / 0.18);
-  --focus-ring-on-accent-color: var(--color-lavender-950);
-  --focus-ring-on-accent-shadow: 0 0 0 4px rgb(37 31 58 / 0.18);
+    --focus-ring-color: var(--color-lavender-700);
+    --focus-ring-shadow: 0 0 0 4px rgb(102 86 157 / 0.18);
+    --focus-ring-on-accent-color: var(--color-lavender-950);
+    --focus-ring-on-accent-shadow: 0 0 0 4px rgb(37 31 58 / 0.18);
 
-  --status-success: var(--color-success-500);
-  --status-success-fg: var(--color-success-700);
-  --status-success-bg: var(--color-success-50);
-  --status-success-border: var(--color-success-700);
-  --status-warning: var(--color-warning-500);
-  --status-warning-fg: var(--color-warning-700);
-  --status-warning-bg: var(--color-warning-50);
-  --status-warning-border: var(--color-warning-700);
-  --status-danger: var(--color-danger-500);
-  --status-danger-fg: var(--color-danger-700);
-  --status-danger-bg: var(--color-danger-50);
-  --status-danger-border: var(--color-danger-700);
-  --status-info: var(--color-info-500);
-  --status-info-fg: var(--color-info-700);
-  --status-info-bg: var(--color-info-50);
-  --status-info-border: var(--color-info-700);
+    --status-success: var(--color-success-500);
+    --status-success-fg: var(--color-success-700);
+    --status-success-bg: var(--color-success-50);
+    --status-success-border: var(--color-success-700);
+    --status-warning: var(--color-warning-500);
+    --status-warning-fg: var(--color-warning-700);
+    --status-warning-bg: var(--color-warning-50);
+    --status-warning-border: var(--color-warning-700);
+    --status-danger: var(--color-danger-500);
+    --status-danger-fg: var(--color-danger-700);
+    --status-danger-bg: var(--color-danger-50);
+    --status-danger-border: var(--color-danger-700);
+    --status-info: var(--color-info-500);
+    --status-info-fg: var(--color-info-700);
+    --status-info-bg: var(--color-info-50);
+    --status-info-border: var(--color-info-700);
+  }
 }

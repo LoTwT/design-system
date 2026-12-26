@@ -189,7 +189,7 @@ try {
   @import "tailwindcss" source(none);
   @import "@ayingott/theme/fonts.css";
   @import "@ayingott/theme";
-  `, ["bg-lavender-500", "text-neutral-950", "font-display", "font-reading", "font-mono", "rounded-card", "shadow-card", "shadow-focus", "focus-ring", "focus-ring-on-accent", "touch-target"])
+  `, ["bg-lavender-500", "text-neutral-950", "font-display", "font-reading", "font-mono", "rounded-card", "shadow-card", "shadow-focus", "focus-ring", "focus-ring-on-accent", "touch-target", "[--surface-canvas:rgb(1,2,3)]"])
     const requiredOutput = [
       "--surface-canvas",
       "--reading-link",
@@ -222,6 +222,49 @@ try {
     }
     if (defaultCss.includes("@media (prefers-reduced-motion: reduce)"))
       throw new Error(`Tailwind ${tailwindVersion} default consumer compile unexpectedly contains: @media (prefers-reduced-motion: reduce)`)
+
+    const defaultAst = postcss.parse(defaultCss)
+    const enclosingLayerPath = (node) => {
+      const layers = []
+      let cursor = node.parent
+      while (cursor && cursor.type !== "root") {
+        if (cursor.type === "atrule" && cursor.name === "layer" && cursor.params.trim())
+          layers.unshift(cursor.params.trim())
+        cursor = cursor.parent
+      }
+      return layers.join(".")
+    }
+    let hasThemeRoot = false
+    let hasThemeDark = false
+    let hasArbitrarySurfaceUtility = false
+    defaultAst.walkRules((rule) => {
+      const layer = enclosingLayerPath(rule)
+      const selectors = rule.selectors.map(selector => selector.trim())
+      const hasCustomProp = rule.nodes?.some(node => node.type === "decl" && node.prop.startsWith("--"))
+      if (selectors.some(selector => selector === ":root" || selector === ":host" || selector === ".dark")) {
+        if ((hasCustomProp || selectors.includes(":root") || selectors.includes(".dark")) && layer !== "theme")
+          throw new Error(`Tailwind ${tailwindVersion}: rule ${rule.selector} leaked outside @layer theme (layer=${layer || "<unlayered>"})`)
+        if (layer === "")
+          throw new Error(`Tailwind ${tailwindVersion}: unlayered ${rule.selector} rule is not allowed`)
+        if (layer === "theme") {
+          if (selectors.includes(":root"))
+            hasThemeRoot = true
+          if (selectors.includes(".dark"))
+            hasThemeDark = true
+        }
+      }
+      if (
+        layer === "utilities"
+        && rule.selector.includes("--surface-canvas")
+        && rule.nodes?.some(node => node.type === "decl" && node.prop === "--surface-canvas" && node.value.replace(/\s+/g, "") === "rgb(1,2,3)")
+      ) {
+        hasArbitrarySurfaceUtility = true
+      }
+    })
+    if (!hasThemeRoot || !hasThemeDark)
+      throw new Error(`Tailwind ${tailwindVersion}: @layer theme must contain both :root and .dark rules (root=${hasThemeRoot}, dark=${hasThemeDark})`)
+    if (!hasArbitrarySurfaceUtility)
+      throw new Error(`Tailwind ${tailwindVersion}: expected [--surface-canvas:rgb(1,2,3)] utility rule in @layer utilities`)
 
     // Compile the actual documented recipe against the installed tarball.
     const spec = readFileSync(join(repoRoot, "docs/spec/design-system-v1.0.md"), "utf8")
