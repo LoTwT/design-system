@@ -1,3 +1,9 @@
+## 0.6.1 - 2026-12-26
+
+### Fixed
+
+- Rename WenKai opt-in CSS family to LXGW WenKai Opt-In (#74)
+
 ## 0.6.0 - 2026-12-26
 
 ### Added
