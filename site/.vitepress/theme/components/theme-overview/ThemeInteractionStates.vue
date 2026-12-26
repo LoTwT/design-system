@@ -4,7 +4,7 @@ import ThemeStatusRoles from "./ThemeStatusRoles.vue"
 </script>
 
 <template>
-  <section class="theme-section" data-index="§ 4.0" aria-labelledby="interaction-states">
+  <section class="theme-section" data-index="§ 3.0" aria-labelledby="interaction-states">
     <div class="theme-section__heading">
       <h2 id="interaction-states">Interaction states</h2>
     </div>
@@ -38,6 +38,20 @@ import ThemeStatusRoles from "./ThemeStatusRoles.vue"
         </div>
       </article>
     </div>
+
+    <section class="theme-field-states" aria-label="Field states">
+      <div class="theme-form-row">
+        <label class="theme-field">
+          <span>Input</span>
+          <input class="theme-input" type="text" value="Paper &amp; Ink">
+        </label>
+        <label class="theme-choice">
+          <input type="radio" name="theme-example" checked>
+          <span>Selected semantic mode</span>
+        </label>
+        <button class="theme-action theme-action--primary theme-focus-on-accent" type="button">Accent focus</button>
+      </div>
+    </section>
 
     <div class="theme-status-block">
       <h3>Status roles</h3>

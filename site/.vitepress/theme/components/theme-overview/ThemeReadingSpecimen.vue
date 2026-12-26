@@ -1,5 +1,5 @@
 <template>
-  <section class="theme-section" data-index="§ 3.0" aria-labelledby="reading-specimen">
+  <section class="theme-section" data-index="§ 2.0" aria-labelledby="reading-specimen">
     <div class="theme-section__heading">
       <h2 id="reading-specimen">Reading specimen</h2>
     </div>

@@ -55,19 +55,25 @@ const previewContracts = [
   ["packages/theme/src/foundation/colors.css", "color-syntax-", 6],
   ["packages/theme/src/semantic/light.css", "surface-", 5],
   ["packages/theme/src/semantic/light.css", "text-", 5],
+  ["packages/theme/src/semantic/light.css", "border-", 3],
   ["packages/theme/src/semantic/light.css", "accent-", 7],
+  ["packages/theme/src/semantic/light.css", "focus-ring-", 4],
   ["packages/theme/src/semantic/light.css", "status-", 16],
   ["packages/theme/src/semantic/dark.css", "surface-", 5],
   ["packages/theme/src/semantic/dark.css", "text-", 5],
+  ["packages/theme/src/semantic/dark.css", "border-", 3],
   ["packages/theme/src/semantic/dark.css", "accent-", 7],
+  ["packages/theme/src/semantic/dark.css", "focus-ring-", 4],
   ["packages/theme/src/foundation/spacing.css", "spacing-", 1],
   ["packages/theme/src/foundation/sizing.css", "size-", 1],
   ["packages/theme/src/foundation/radius.css", "radius-", 1],
   ["packages/theme/src/foundation/shadow.css", "shadow-", 1],
   ["packages/theme/src/foundation/border.css", "border-width-", 1],
   ["packages/theme/src/foundation/motion.css", "duration-", 6],
+  ["packages/theme/src/foundation/motion.css", "ease-", 4],
+  ["packages/theme/src/foundation/motion.css", "animate-", 2],
   ["packages/theme/src/layers/transitions.css", "motion-duration-", 5],
-  ["packages/theme/src/layers/transitions.css", "transition-", 1],
+  ["packages/theme/src/layers/transitions.css", "transition-", 3],
   ["packages/theme/src/foundation/typography.css", "text-", 1],
 ]
 
@@ -90,13 +96,12 @@ expectPageRegistration("site/tokens/colors.md", [
   'prefix="color-syntax-"',
 ])
 expectPageRegistration("site/tokens/semantic.md", [
-  'prefix="surface-" source="semantic-light"',
-  'prefix="text-" source="semantic-light"',
-  'prefix="accent-" source="semantic-light"',
-  'prefix="status-" source="semantic-light"',
-  'prefix="surface-" source="semantic-dark"',
-  'prefix="text-" source="semantic-dark"',
-  'prefix="accent-" source="semantic-dark"',
+  '<SemanticRoleGrid prefix="surface-"',
+  '<SemanticRoleGrid prefix="text-"',
+  '<SemanticRoleGrid prefix="border-"',
+  '<SemanticRoleGrid prefix="accent-"',
+  '<SemanticRoleGrid prefix="focus-ring-"',
+  '<SemanticRoleGrid prefix="status-"',
 ])
 expectPageRegistration("site/tokens/spacing.md", [
   'source="spacing" prefix="spacing-"',
@@ -106,10 +111,24 @@ expectPageRegistration("site/tokens/effects.md", [
   'source="radius" prefix="radius-"',
   'source="shadow" prefix="shadow-"',
   'source="border" prefix="border-width-"',
-  'source="motion" prefix="duration-"',
-  'source="transitions" prefix="motion-duration-"',
-  'source="transitions" prefix="transition-"',
 ])
-expectPageRegistration("site/tokens/typography.md", ["<TypeScale />"])
+expectPageRegistration("site/tokens/motion.md", [
+  '<MotionPlayground section="controls" />',
+  '<MotionPlayground section="durations" />',
+  '<MotionPlayground section="roles" />',
+  '<MotionPlayground section="curves" />',
+  '<MotionPlayground section="composites" />',
+])
+expectPageRegistration("site/.vitepress/theme/components/MotionPlayground.vue", [
+  'byPrefix(motionTokens.value, "duration-")',
+  'byPrefix(transitionTokens.value, "motion-duration-")',
+  'byPrefix(motionTokens.value, "ease-")',
+  'byPrefix(transitionTokens.value, "transition-")',
+  'byPrefix(motionTokens.value, "animate-")',
+])
+expectPageRegistration("site/tokens/typography.md", [
+  "<FontRoleSpecimen />",
+  "<TypeScale />",
+])
 
 console.log("site token preview contract passed")

@@ -175,22 +175,47 @@ function sha256(file) {
 const config = readConfig()
 
 const homepageSource = expectSourceIncludes("site/index.md", [
-  "text: Explore Paper & Ink",
-  "link: /guide/theme-overview",
-  "title: Paper & Ink semantics",
+  "layout: home",
+  "markdownStyles: false",
+  "footer: false",
+  "<HomeLanding />",
 ])
-expect(!homepageSource.includes("title: Runtime Semantics"), "Homepage must replace the Runtime Semantics card")
-expect((homepageSource.match(/^  - title:/gm) ?? []).length === 3, "Homepage must keep exactly three feature cards")
+expect(!homepageSource.includes("title: Runtime Semantics"), "Homepage must not include the removed Runtime Semantics card")
+expect(!homepageSource.includes("hero:"), "Homepage must mount HomeLanding instead of VitePress hero frontmatter")
+
+const homeLandingSource = expectSourceIncludes("site/.vitepress/theme/components/HomeLanding.vue", [
+  "Explore Paper &amp; Ink",
+  "/guide/theme-overview",
+  "Explore tokens",
+  "/tokens/semantic",
+  "Paper &amp; Ink semantics",
+  "Calm motion",
+  "/tokens/motion",
+  "Opt-in typography",
+  "/tokens/typography",
+  "@ayingott/theme — four public entries, zero runtime JS.",
+])
+const fontsImportIdx = homeLandingSource.indexOf('@ayingott/theme/fonts.css')
+const themeImportIdx = homeLandingSource.indexOf('@ayingott/theme";')
+expect(
+  fontsImportIdx !== -1 && themeImportIdx !== -1 && fontsImportIdx < themeImportIdx,
+  "Homepage app.css snippet must import @ayingott/theme/fonts.css before @ayingott/theme",
+)
 
 expectSourceIncludes("site/guide/getting-started.md", [
   '<html class="dark">',
   "[Theme overview](./theme-overview)",
+  "[Motion](../tokens/motion)",
   "var(--duration-fast)",
 ])
 expectSourceIncludes("site/tokens/effects.md", [
   "foundation structure roles that map to `--border-width-thin`",
   "var(--border-width-control) solid var(--border-default)",
+  "/tokens/motion",
+])
+expectSourceIncludes("site/tokens/motion.md", [
   "(`--transition-*`, `--animate-pop-in`)",
+  "/guide/getting-started#reduced-motion",
 ])
 expectSourceIncludes("site/tokens/semantic.md", [
   "Use `--text-muted` for active muted UI copy",
@@ -218,6 +243,28 @@ expect(stringValue(property(config, "title"), "title") === "Ayingott Design Syst
 
 const themeConfig = objectValue(property(config, "themeConfig"), "themeConfig")
 expect(optionalProperty(themeConfig, "logo") === undefined, "Nav title must stay text-only without themeConfig.logo")
+
+const navItems = arrayValue(property(themeConfig, "nav"), "nav").elements
+expect(navItems.length === 3, "Top nav must keep exactly 3 items to avoid 768px overflow")
+
+const sidebarGroups = arrayValue(property(themeConfig, "sidebar"), "sidebar").elements
+const tokensGroup = sidebarGroups
+  .map(node => objectValue(node, "sidebar group"))
+  .find(group => stringValue(property(group, "text"), "sidebar group text") === "Tokens")
+expect(tokensGroup !== undefined, "Sidebar must include Tokens group")
+const tokenSidebarLinks = arrayValue(property(tokensGroup, "items"), "Tokens items").elements.map((item) => {
+  const obj = objectValue(item, "Tokens sidebar item")
+  return {
+    text: stringValue(property(obj, "text"), "sidebar item text"),
+    link: stringValue(property(obj, "link"), "sidebar item link"),
+  }
+})
+const effectsIdx = tokenSidebarLinks.findIndex(item => item.link === "/tokens/effects")
+const motionIdx = tokenSidebarLinks.findIndex(item => item.link === "/tokens/motion")
+expect(
+  effectsIdx !== -1 && motionIdx === effectsIdx + 1 && tokenSidebarLinks[motionIdx].text === "Motion",
+  "Sidebar Tokens group must register Motion immediately after Effects without a badge",
+)
 
 const head = arrayValue(property(config, "head"), "head")
 const iconLinks = head.elements.flatMap((entry) => {
