@@ -34,7 +34,9 @@
 @utility scrollbar-none {
   scrollbar-width: none;
 
-  &::-webkit-scrollbar {
-    display: none;
+  @supports not (scrollbar-width: none) {
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 }

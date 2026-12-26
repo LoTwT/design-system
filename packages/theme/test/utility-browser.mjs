@@ -164,10 +164,19 @@ export async function verifyUtilityComposition(context) {
             }
           })
         }
-        await page.emulateMedia({ contrast: "no-preference", forcedColors: "active" })
+        await page.emulateMedia({ contrast: "more", reducedMotion: "no-preference", forcedColors: "active" })
         await check(`${mode} ${utility} forced colors`, async () => {
-          const actual = await page.locator("main").evaluate(element => getComputedStyle(element.firstElementChild).scrollbarColor)
-          assert.equal(actual, "auto")
+          const actual = await page.locator("main").evaluate((element) => {
+            const [target, normalRef] = element.children
+            target.style.forcedColorAdjust = "none"
+            normalRef.style.forcedColorAdjust = "none"
+            return {
+              color: getComputedStyle(target).scrollbarColor,
+              normalColor: getComputedStyle(normalRef).scrollbarColor,
+            }
+          })
+          assert.notEqual(actual.normalColor, "auto")
+          assert.equal(actual.color, "auto")
         })
       }
     }

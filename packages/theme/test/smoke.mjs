@@ -196,7 +196,7 @@ for (const fragment of [
 const scrollbarNoneText = compiledRulesText(".scrollbar-none")
 for (const fragment of [
   "scrollbar-width: none;",
-  "&::-webkit-scrollbar { display: none; }",
+  "@supports not (scrollbar-width: none) { &::-webkit-scrollbar { display: none; } }",
 ]) {
   if (!scrollbarNoneText.includes(fragment))
     throw new Error(`Compiled .scrollbar-none must keep: ${fragment}`)
