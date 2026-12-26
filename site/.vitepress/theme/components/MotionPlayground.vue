@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import motionCss from "../../../../packages/theme/src/foundation/motion.css?raw"
 import transitionsCss from "../../../../packages/theme/src/layers/transitions.css?raw"
 import {
+  type MotionTabId,
   type PlaybackScale,
+  activeMotionTab,
   formatScaledDuration,
   playbackScale,
   reducedMotionActive,
+  setActiveMotionTab,
   setPlaybackScale,
+  subscribeMotionTabHash,
   subscribeReducedMotion,
 } from "./motion-playback"
 import { byPrefix, parseTokens } from "./token-utils"
@@ -157,6 +161,44 @@ const debugScales: Array<{ value: PlaybackScale, label: string }> = [
   { value: 4, label: "4×" },
 ]
 
+const motionTabs: Array<{ id: MotionTabId, label: string }> = [
+  { id: "tokens", label: "Tokens & Curves" },
+  { id: "micro", label: "Micro & Overlays" },
+  { id: "patterns", label: "Component Patterns" },
+]
+
+const tabListEl = ref<HTMLElement | null>(null)
+const tabThumbX = ref(0)
+const tabThumbW = ref(0)
+const tabThumbReady = ref(false)
+let tabResizeObserver: ResizeObserver | undefined
+let unsubscribeTabHash: (() => void) | undefined
+
+function syncTabThumb() {
+  const container = tabListEl.value
+  if (!container)
+    return
+  const activeBtn = container.querySelector<HTMLElement>(`[data-motion-tab="${activeMotionTab.value}"]`)
+  if (!activeBtn)
+    return
+  tabThumbX.value = activeBtn.offsetLeft
+  tabThumbW.value = activeBtn.offsetWidth
+}
+
+function selectMotionTab(tab: MotionTabId) {
+  setActiveMotionTab(tab)
+  nextTick(syncTabThumb)
+}
+
+watch(activeMotionTab, () => {
+  nextTick(syncTabThumb)
+})
+
+const tabThumbStyle = computed(() => ({
+  "--thumb-x": `${tabThumbX.value}px`,
+  "--thumb-w": `${tabThumbW.value}px`,
+}))
+
 const durationPhases = ref<Record<string, PulsePhase>>({})
 const rolePhases = ref<Record<string, PulsePhase>>({})
 const curveRacedMap = ref<Record<string, boolean>>({})
@@ -296,10 +338,25 @@ const raceButtonLabel = computed(() =>
 
 onMounted(() => {
   unsubscribeReducedMotion = subscribeReducedMotion()
+  if (props.section === "controls") {
+    unsubscribeTabHash = subscribeMotionTabHash()
+    nextTick(() => {
+      syncTabThumb()
+      requestAnimationFrame(() => {
+        tabThumbReady.value = true
+      })
+    })
+    if (typeof ResizeObserver !== "undefined" && tabListEl.value) {
+      tabResizeObserver = new ResizeObserver(() => syncTabThumb())
+      tabResizeObserver.observe(tabListEl.value)
+    }
+  }
 })
 
 onBeforeUnmount(() => {
   unsubscribeReducedMotion?.()
+  unsubscribeTabHash?.()
+  tabResizeObserver?.disconnect()
   for (const timer of timers.values())
     clearTimeout(timer)
   timers.clear()
@@ -310,12 +367,44 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mp-root" :style="scaleStyle" :data-motion-section="section">
-    <!-- Compact single-row sticky playback speed bar (<= 48px at 1280px) -->
-    <section v-if="section === 'controls'" class="mp-controls-wrap" aria-label="Motion preview speed controls">
+  <div
+    class="mp-root"
+    :class="{ 'mp-root--controls': section === 'controls' }"
+    :style="scaleStyle"
+    :data-motion-section="section"
+  >
+    <!-- Unified single-row sticky bar (<= 48px at 1280px): 3-Tab slider + speed capsule -->
+    <section v-if="section === 'controls'" class="mp-controls-wrap" aria-label="Motion navigation and playback speed">
       <div class="mp-controls-bar" data-motion-controls>
-        <div class="mp-speed-inline" role="group" aria-label="Reference playback speed">
-          <span class="mp-speed-caption">Speed</span>
+        <div
+          ref="tabListEl"
+          class="pi-tabs"
+          role="tablist"
+          aria-label="Motion showcase sections"
+        >
+          <span
+            class="pi-tabs-thumb"
+            :class="{ 'is-ready': tabThumbReady }"
+            :style="tabThumbStyle"
+            aria-hidden="true"
+          />
+          <button
+            v-for="tab in motionTabs"
+            :id="`motion-tab-${tab.id}`"
+            :key="tab.id"
+            type="button"
+            role="tab"
+            class="pi-tab"
+            :aria-selected="activeMotionTab === tab.id"
+            :aria-controls="`motion-tabpanel-${tab.id}`"
+            :data-motion-tab="tab.id"
+            @click="selectMotionTab(tab.id)"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
+
+        <div class="mp-speed-capsule" role="group" aria-label="Playback speed">
           <button
             v-for="option in referenceScales"
             :key="option.value"
@@ -329,12 +418,7 @@ onBeforeUnmount(() => {
           >
             {{ option.label }}
           </button>
-        </div>
-
-        <span class="mp-speed-divider" aria-hidden="true" />
-
-        <div class="mp-speed-inline" role="group" aria-label="Debug slow-motion playback speed">
-          <span class="mp-debug-tag">Debug</span>
+          <span class="mp-speed-divider" aria-hidden="true" />
           <button
             v-for="option in debugScales"
             :key="option.value"
@@ -349,15 +433,6 @@ onBeforeUnmount(() => {
             {{ option.label }}
           </button>
         </div>
-
-        <span
-          v-if="!reducedMotionActive && playbackScale !== 1"
-          class="mp-scale-readout"
-          data-scale-summary
-          translate="no"
-        >
-          {{ formatScaledDuration(340, playbackScale) }}
-        </span>
       </div>
 
       <p v-if="reducedMotionActive" class="mp-controls__notice" role="status" data-reduced-motion-notice>
@@ -591,6 +666,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .mp-root {
   --mp-scale: 1;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .mp-root code {
@@ -609,6 +686,18 @@ onBeforeUnmount(() => {
   color: inherit;
 }
 
+.mp-root--controls {
+  margin-block: var(--spacing-3) var(--spacing-5);
+}
+
+@media (min-width: 960px) {
+  .mp-root--controls {
+    position: sticky;
+    top: calc(var(--vp-nav-height, 64px) + 0.5rem);
+    z-index: 20;
+  }
+}
+
 .mp-section {
   display: grid;
   gap: var(--spacing-3);
@@ -616,19 +705,20 @@ onBeforeUnmount(() => {
 }
 
 .mp-controls-wrap {
-  position: sticky;
-  top: calc(var(--vp-nav-height, 64px) + 0.5rem);
-  z-index: 10;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-2);
-  margin-block: var(--spacing-4) var(--spacing-6);
+  min-width: 0;
 }
 
 .mp-controls-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--spacing-2);
+  min-width: 0;
+  max-width: 100%;
   padding: 0 var(--spacing-2);
   border: var(--border-width-surface) solid var(--border-default);
   border-radius: var(--radius-card);
@@ -636,37 +726,83 @@ onBeforeUnmount(() => {
   box-shadow: var(--shadow-card);
 }
 
-.mp-speed-inline {
+.pi-tabs {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1);
+  gap: 0;
+  min-width: 0;
+  max-width: 100%;
 }
 
-.mp-speed-caption {
-  padding-inline: var(--spacing-1);
-  font-family: var(--font-mono);
+.pi-tabs-thumb {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: calc(100% - 8px);
+  width: var(--thumb-w, 0px);
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  border: var(--border-width-surface) solid var(--border-default);
+  box-shadow: var(--shadow-card);
+  transform: translateX(var(--thumb-x, 0px));
+  pointer-events: none;
+  transition-duration: 0s;
+}
+
+.pi-tabs-thumb.is-ready {
+  transition-property: transform, width;
+  transition-duration: calc(var(--motion-duration-surface) * var(--mp-scale, 1));
+  transition-timing-function: var(--ease-out-soft);
+}
+
+.pi-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  padding-inline: var(--spacing-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
-  color: var(--text-muted);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition-property: color;
+  transition-duration: calc(var(--motion-duration-feedback) * var(--mp-scale, 1));
+  transition-timing-function: var(--ease-standard);
+}
+
+.pi-tab[aria-selected="true"] {
+  color: var(--text-primary);
+}
+
+@media (hover: hover) {
+  .pi-tab:hover {
+    color: var(--text-primary);
+  }
+}
+
+.mp-speed-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
 }
 
 .mp-speed-divider {
   width: 1px;
-  height: 1.25rem;
+  height: 1.125rem;
+  margin-inline: 2px;
   background: var(--border-default);
-}
-
-.mp-debug-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.125rem var(--spacing-2);
-  border-radius: var(--radius-sm);
-  border: var(--border-width-surface) dashed var(--text-accent);
-  background: var(--accent-soft);
-  color: var(--text-accent);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
 }
 
 .mp-speed-btn {
@@ -675,7 +811,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   min-width: var(--touch-target-min);
   min-height: var(--touch-target-min);
-  padding-inline: var(--spacing-3);
+  padding-inline: var(--spacing-2);
   border: var(--border-width-control) solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -714,14 +850,22 @@ onBeforeUnmount(() => {
   cursor: not-allowed;
 }
 
-.mp-scale-readout {
-  margin-inline-start: auto;
-  padding-inline: var(--spacing-2);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-accent);
+@media (max-width: 767px) {
+  .mp-controls-bar {
+    flex-wrap: wrap;
+    padding: var(--spacing-1) var(--spacing-2);
+  }
+
+  .pi-tabs {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .mp-speed-capsule {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
 }
 
 .mp-controls__notice {
@@ -800,6 +944,7 @@ onBeforeUnmount(() => {
   color: var(--accent-contrast-active);
 }
 
+.pi-tab:focus-visible,
 .mp-speed-btn:focus-visible,
 .mp-action-btn:focus-visible,
 .mp-dur-card:focus-visible,
@@ -1186,6 +1331,9 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pi-tabs-thumb,
+  .pi-tabs-thumb.is-ready,
+  .pi-tab,
   .mp-speed-btn,
   .mp-action-btn,
   .mp-dur-card,

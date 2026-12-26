@@ -64,7 +64,7 @@ function stepProgress() {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Hover Intent Tiers (Label / Card / Preview)
+// 2. Hover Intent Tiers (Label / Card / Preview — true floating overlays)
 // ---------------------------------------------------------------------------
 const labelTools = [
   { id: "bold", short: "B", label: "Bold · ⌘B" },
@@ -72,47 +72,86 @@ const labelTools = [
   { id: "code", short: "</>", label: "Inline code · ⌘E" },
 ] as const
 
+const labelToolbarEl = ref<HTMLElement | null>(null)
+const labelBubbleEl = ref<HTMLElement | null>(null)
 const activeLabelId = ref<string | null>(null)
+const lastLabelText = ref("Bold · ⌘B")
+const labelBubbleX = ref(0)
+const labelBubbleSnap = ref(false)
 const labelWarm = ref(false)
 const labelPointerSuppressed = ref(false)
-const labelStatus = ref("Idle · 500ms cold open")
+const labelStatus = ref("Cold · 500ms delay")
 let labelOpenTimer: ReturnType<typeof setTimeout> | undefined
 let labelWarmTimer: ReturnType<typeof setTimeout> | undefined
+
+function positionLabelBubble(id: string, snapFirst: boolean) {
+  const tool = labelTools.find(t => t.id === id)
+  if (tool)
+    lastLabelText.value = tool.label
+  const toolbar = labelToolbarEl.value
+  const bubble = labelBubbleEl.value
+  const btn = toolbar?.querySelector<HTMLElement>(`[data-label-tool="${id}"]`)
+  if (!toolbar || !btn)
+    return
+  nextTick(() => {
+    const bubbleWidth = bubble?.offsetWidth ?? 96
+    const rawX = Math.round(btn.offsetLeft + btn.offsetWidth / 2 - bubbleWidth / 2)
+    const maxX = Math.max(0, toolbar.clientWidth - bubbleWidth)
+    const clampedX = Math.max(0, Math.min(maxX, rawX))
+    if (snapFirst && !reducedMotionActive.value) {
+      labelBubbleSnap.value = true
+      labelBubbleX.value = clampedX
+      nextFrame(() => {
+        labelBubbleSnap.value = false
+        activeLabelId.value = id
+      })
+    }
+    else {
+      labelBubbleX.value = clampedX
+      activeLabelId.value = id
+    }
+  })
+}
 
 function onLabelEnter(id: string) {
   labelPointerSuppressed.value = false
   cancelTimer(labelOpenTimer)
   cancelTimer(labelWarmTimer)
-  if (labelWarm.value || reducedMotionActive.value) {
-    activeLabelId.value = id
+  const alreadyOpen = activeLabelId.value !== null
+  if (alreadyOpen || labelWarm.value || reducedMotionActive.value) {
+    positionLabelBubble(id, !alreadyOpen)
     labelWarm.value = true
-    labelStatus.value = reducedMotionActive.value ? "Reduced motion · 0ms" : "Warm group · 0ms instant switch"
+    labelStatus.value = reducedMotionActive.value
+      ? "Reduced motion · 0ms"
+      : alreadyOpen
+        ? "Warm glide · 0ms switch"
+        : "Warm window · 0ms"
     return
   }
   const delay = Math.round(500 * playbackScale.value)
   labelStatus.value = `Waiting ${formatScaledDuration(500, effectiveScale.value)}…`
   labelOpenTimer = schedule(delay, () => {
-    activeLabelId.value = id
+    positionLabelBubble(id, true)
     labelWarm.value = true
-    labelStatus.value = "Open · warm window active (400ms)"
+    labelStatus.value = "Open · 400ms warm window"
   })
 }
 
-function onLabelLeave() {
+function onLabelToolbarLeave() {
   labelPointerSuppressed.value = false
   cancelTimer(labelOpenTimer)
   activeLabelId.value = null
   if (labelWarm.value) {
     const warmMs = Math.round(400 * playbackScale.value)
-    labelStatus.value = `Warm window (${formatScaledDuration(400, effectiveScale.value)})`
+    labelStatus.value = `Warm (${formatScaledDuration(400, effectiveScale.value)})`
     cancelTimer(labelWarmTimer)
     labelWarmTimer = schedule(warmMs, () => {
       labelWarm.value = false
-      labelStatus.value = "Idle · 500ms cold open"
+      labelStatus.value = "Cold · 500ms delay"
     })
   }
   else {
-    labelStatus.value = "Idle · 500ms cold open"
+    labelStatus.value = "Cold · 500ms delay"
   }
 }
 
@@ -123,28 +162,30 @@ function onLabelFocus(id: string, event: FocusEvent) {
   if (el && !el.matches(":focus-visible"))
     return
   cancelTimer(labelOpenTimer)
-  activeLabelId.value = id
-  labelStatus.value = "Keyboard focus · 0ms immediate"
+  positionLabelBubble(id, true)
+  labelStatus.value = "Keyboard focus · 0ms"
 }
 
 function onLabelBlur() {
   labelPointerSuppressed.value = false
   cancelTimer(labelOpenTimer)
   activeLabelId.value = null
-  labelStatus.value = "Idle · 500ms cold open"
+  labelStatus.value = "Cold · 500ms delay"
 }
 
 function onLabelPress() {
   labelPointerSuppressed.value = true
   cancelTimer(labelOpenTimer)
   activeLabelId.value = null
-  labelStatus.value = "Pressed · hidden until pointer leaves"
+  labelStatus.value = "Pressed · hidden until leave"
 }
 
-// Card tier (700ms open, 300ms close buffer + invisible bridge)
+// Card tier (700ms open, 300ms close grace + 8px invisible ::before bridge + Copy package button)
 const hoverCardOpen = ref(false)
+const hoverCardCopied = ref(false)
 let cardOpenTimer: ReturnType<typeof setTimeout> | undefined
 let cardCloseTimer: ReturnType<typeof setTimeout> | undefined
+let cardCopyTimer: ReturnType<typeof setTimeout> | undefined
 
 function onCardEnter() {
   cancelTimer(cardCloseTimer)
@@ -178,7 +219,22 @@ function closeHoverCard() {
   hoverCardOpen.value = false
 }
 
-// Preview tier (900ms open, 400ms close buffer)
+async function copyHoverCardPackage() {
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText)
+      await navigator.clipboard.writeText("@ayingott/theme")
+  }
+  catch {
+    // Non-blocking fallback when clipboard permission is unavailable
+  }
+  hoverCardCopied.value = true
+  cancelTimer(cardCopyTimer)
+  cardCopyTimer = schedule(1300, () => {
+    hoverCardCopied.value = false
+  })
+}
+
+// Preview tier (900ms open, 400ms close grace, true floating overlay)
 const previewRows = [
   {
     id: "motion-spec",
@@ -195,6 +251,7 @@ const previewRows = [
 ] as const
 
 const activePreviewId = ref<string | null>(null)
+const lastPreviewId = ref<string>("motion-spec")
 let previewOpenTimer: ReturnType<typeof setTimeout> | undefined
 let previewCloseTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -203,11 +260,12 @@ function onPreviewEnter(id: string) {
   cancelTimer(previewOpenTimer)
   const delay = reducedMotionActive.value ? 0 : Math.round(900 * playbackScale.value)
   previewOpenTimer = schedule(delay, () => {
+    lastPreviewId.value = id
     activePreviewId.value = id
   })
 }
 
-function onPreviewLeave() {
+function onPreviewContainerLeave() {
   cancelTimer(previewOpenTimer)
   cancelTimer(previewCloseTimer)
   const delay = reducedMotionActive.value ? 0 : Math.round(400 * playbackScale.value)
@@ -216,10 +274,20 @@ function onPreviewLeave() {
   })
 }
 
+function onPreviewCardEnter() {
+  cancelTimer(previewCloseTimer)
+}
+
 function togglePreviewRow(id: string) {
   cancelTimer(previewOpenTimer)
   cancelTimer(previewCloseTimer)
-  activePreviewId.value = activePreviewId.value === id ? null : id
+  if (activePreviewId.value === id) {
+    activePreviewId.value = null
+  }
+  else {
+    lastPreviewId.value = id
+    activePreviewId.value = id
+  }
 }
 
 function onHoverTiersKeydown(event: KeyboardEvent) {
@@ -232,8 +300,8 @@ function onHoverTiersKeydown(event: KeyboardEvent) {
   }
 }
 
-const activePreviewItem = computed(() =>
-  previewRows.find(row => row.id === activePreviewId.value) ?? null,
+const displayedPreviewItem = computed(() =>
+  previewRows.find(row => row.id === (activePreviewId.value ?? lastPreviewId.value)) ?? previewRows[0],
 )
 
 // ---------------------------------------------------------------------------
@@ -247,7 +315,6 @@ let nudgeTimer: ReturnType<typeof setTimeout> | undefined
 const isFieldValid = computed(() => /^[a-z0-9-]+$/.test(fieldValue.value.trim()) && fieldValue.value.trim().length >= 3)
 
 function onFieldInput() {
-  // Never trigger nudge on input; clear error once value becomes valid.
   if (fieldError.value && isFieldValid.value)
     fieldError.value = false
 }
@@ -255,17 +322,15 @@ function onFieldInput() {
 function triggerValidateSmooth() {
   cancelTimer(nudgeTimer)
   fieldNudging.value = false
-  if (isFieldValid.value) {
+  if (isFieldValid.value)
     fieldValue.value = "Invalid Slug!"
-  }
   fieldError.value = true
 }
 
 function triggerSubmitInvalidNudge() {
   cancelTimer(nudgeTimer)
-  if (isFieldValid.value) {
+  if (isFieldValid.value)
     fieldValue.value = "Invalid Slug!"
-  }
   fieldError.value = true
   fieldNudging.value = false
   nextFrame(() => {
@@ -287,7 +352,7 @@ function resetFormDemo() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. List Insert / Remove (<= 520ms)
+// 4. List Insert / Remove (<= 520ms, zero end-frame gap jump)
 // ---------------------------------------------------------------------------
 interface ListItem {
   id: number
@@ -346,7 +411,6 @@ function removeListItem(id: number) {
   listItems.value = listItems.value.map(item =>
     item.id === id ? { ...item, state: "leaving" } : item,
   )
-  // 120ms fade-out + 260ms height collapse = 380ms <= 520ms
   const totalMs = Math.round(380 * playbackScale.value)
   schedule(totalMs, () => {
     listItems.value = listItems.value.filter(item => item.id !== id)
@@ -358,7 +422,7 @@ function resetListItems() {
 }
 
 // ---------------------------------------------------------------------------
-// 5. View Switch (260ms · 6px rise; 120ms opacity-only exit)
+// 5. View Switch (Left vertical nav + fixed stacked viewport, 260ms · 6px)
 // ---------------------------------------------------------------------------
 type ViewTabId = "overview" | "tokens" | "specs"
 
@@ -373,22 +437,22 @@ const viewTabs: Array<{
     id: "overview",
     label: "Overview",
     heading: "Explicit 260ms surface pace",
-    body: "View transitions explicitly bind opacity and transform to --motion-duration-surface (260ms) rather than reusing --transition-motion (340ms), keeping tab switching responsive.",
-    metric: "Enter 260ms · 6px rise",
+    body: "View transitions bind opacity and transform to --motion-duration-surface (260ms) instead of --transition-motion (340ms), keeping tab navigation crisp.",
+    metric: "260ms · 6px",
   },
   {
     id: "tokens",
     label: "Tokens",
     heading: "Asymmetric opacity-only exit",
     body: "The outgoing pane fades purely on opacity in --motion-duration-exit (120ms) with zero translation so cross-fading text stays grounded.",
-    metric: "Exit 120ms · 0px shift",
+    metric: "120ms · 0px",
   },
   {
     id: "specs",
     label: "Specs",
     heading: "Stable container height",
-    body: "Both panes share a fixed grid cell so switching tabs never causes the surrounding document column or scrollbar to jump.",
-    metric: "Reduced motion · 0px",
+    body: "Both panes share a fixed grid cell so switching views never shifts surrounding content or scrollbars.",
+    metric: "Reduced · 0px",
   },
 ]
 
@@ -435,7 +499,7 @@ function viewPaneState(id: ViewTabId): "entering" | "active" | "leaving" | "hidd
 }
 
 // ---------------------------------------------------------------------------
-// 6. Drag & Drop Reorder (1:1 pointer track + interruptible sibling shift + keyboard buttons)
+// 6. Drag & Drop Reorder (1:1 pointer track + keyboard FLIP + Demo reorder)
 // ---------------------------------------------------------------------------
 interface SortableItem {
   id: string
@@ -457,9 +521,10 @@ const dragOffsetY = ref(0)
 const dragStride = ref(64)
 const dragStartClientY = ref(0)
 const dragPointerId = ref<number | null>(null)
-const dragStatus = ref("Drag a row or use Move up / Move down buttons")
+const dndDemoRunning = ref(false)
+const dndDemoLifted = ref(false)
+const dragStatus = ref("Drag a row, use ↑ / ↓, or run Demo reorder")
 
-// CSS-only FLIP state for keyboard moves & drop settle (never sets inline el.style.transition)
 const flipShifts = ref<Record<string, number>>({})
 const flipSnapping = ref(false)
 
@@ -481,7 +546,8 @@ function measureRowStride(): number {
 }
 
 function startPointerDrag(index: number, event: PointerEvent) {
-  // Ignore clicks originating from the keyboard up/down action buttons
+  if (dndDemoRunning.value)
+    return
   if ((event.target as HTMLElement | null)?.closest("button"))
     return
   if (event.button !== 0 && event.pointerType === "mouse")
@@ -550,6 +616,8 @@ async function finishPointerDrag(event: PointerEvent) {
 }
 
 async function moveDndItem(index: number, delta: -1 | 1) {
+  if (dndDemoRunning.value)
+    return
   const nextIndex = index + delta
   if (nextIndex < 0 || nextIndex >= dndItems.value.length)
     return
@@ -580,6 +648,53 @@ async function moveDndItem(index: number, delta: -1 | 1) {
   }
 }
 
+function runDndDemo() {
+  if (dndDemoRunning.value || dragIndex.value !== null || dndItems.value.length < 3)
+    return
+  const moved = dndItems.value[0]
+  if (reducedMotionActive.value) {
+    const next = [...dndItems.value]
+    const [first] = next.splice(0, 1)
+    next.splice(2, 0, first)
+    dndItems.value = next
+    dragStatus.value = `Demo moved "${moved.label}" to position 3`
+    return
+  }
+
+  const stride = measureRowStride()
+  dragStride.value = stride
+  dndDemoRunning.value = true
+  dndDemoLifted.value = true
+  dragIndex.value = 0
+  targetIndex.value = 0
+  dragOffsetY.value = -3
+  dragStatus.value = `Demo: lifting "${moved.label}"…`
+
+  const s = effectiveScale.value
+  schedule(Math.round(220 * s), () => {
+    targetIndex.value = 1
+    dragOffsetY.value = stride
+  })
+  schedule(Math.round(500 * s), () => {
+    targetIndex.value = 2
+    dragOffsetY.value = stride * 2
+  })
+  schedule(Math.round(800 * s), () => {
+    dndDemoLifted.value = false
+  })
+  schedule(Math.round(1060 * s), () => {
+    const next = [...dndItems.value]
+    const [first] = next.splice(0, 1)
+    next.splice(2, 0, first)
+    dndItems.value = next
+    dragIndex.value = null
+    targetIndex.value = null
+    dragOffsetY.value = 0
+    dndDemoRunning.value = false
+    dragStatus.value = `Demo settled "${moved.label}" at position 3`
+  })
+}
+
 function itemShiftY(index: number, id: string): number {
   if (dragIndex.value !== null && targetIndex.value !== null) {
     if (index === dragIndex.value)
@@ -606,6 +721,9 @@ const recipes = {
   border-radius: var(--radius-sm);
   animation: skeleton-breathe 1.6s var(--ease-standard) infinite;
 }
+.loaded-content {
+  animation: ayingott-fade-in var(--motion-duration-enter) var(--ease-out-soft) both;
+}
 .top-progress {
   height: 2px;
   overflow: hidden;
@@ -627,7 +745,7 @@ const recipes = {
   animation: progress-indeterminate 1.6s var(--ease-standard) infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; }
+  .skeleton, .loaded-content { animation: none; }
   .top-progress-bar { transition-duration: var(--duration-instant); }
   .top-progress-bar[data-state="indeterminate"] {
     animation: none;
@@ -635,54 +753,47 @@ const recipes = {
   }
 }`,
   hoverIntent: `.hover-label {
+  position: absolute;
   z-index: var(--z-tooltip);
+  background: var(--text-primary);
+  color: var(--text-inverse);
   opacity: 0;
-  transform: translateY(2px);
+  pointer-events: none;
+  transform: translateY(3px);
   transition:
     opacity var(--motion-duration-feedback) var(--ease-in-soft),
-    transform var(--motion-duration-feedback) var(--ease-in-soft);
+    transform var(--motion-duration-feedback) var(--ease-out-soft);
 }
 .hover-label[data-state="open"] {
   opacity: 1;
   transform: translateY(0);
-  transition:
-    opacity var(--motion-duration-feedback) var(--ease-out-soft),
-    transform var(--motion-duration-feedback) var(--ease-out-soft);
 }
 .hover-card {
+  position: absolute;
   z-index: var(--z-popover);
   opacity: 0;
-  transform: translateY(4px);
+  pointer-events: none;
+  transform: translateY(-4px);
   transition:
     opacity var(--motion-duration-exit) var(--ease-in-soft),
     transform var(--motion-duration-exit) var(--ease-in-soft);
 }
+.hover-card::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: -10px; height: 10px;
+}
 .hover-card[data-state="open"] {
   opacity: 1;
+  pointer-events: auto;
   transform: translateY(0);
   transition:
     opacity var(--motion-duration-surface) var(--ease-out-soft),
     transform var(--motion-duration-surface) var(--ease-out-soft);
 }
-.hover-preview {
-  z-index: var(--z-popover);
-  opacity: 0;
-  transform: translateY(6px);
-  transition:
-    opacity var(--duration-normal) var(--ease-in-soft),
-    transform var(--duration-normal) var(--ease-in-soft);
-}
-.hover-preview[data-state="open"] {
-  opacity: 1;
-  transform: translateY(0);
-  transition:
-    opacity var(--motion-duration-surface) var(--ease-standard),
-    transform var(--motion-duration-enter) var(--ease-out-soft);
-}
 @media (prefers-reduced-motion: reduce) {
   .hover-label, .hover-label[data-state="open"],
-  .hover-card, .hover-card[data-state="open"],
-  .hover-preview, .hover-preview[data-state="open"] {
+  .hover-card, .hover-card[data-state="open"] {
     transform: none;
     transition: opacity var(--duration-fast) var(--ease-standard);
   }
@@ -705,12 +816,18 @@ const recipes = {
 .field-error-inner {
   overflow: hidden;
   opacity: 0;
+  transform: translateY(-3px);
   color: var(--status-danger-fg);
-  transition: opacity var(--motion-duration-exit) var(--ease-in-soft);
+  transition:
+    opacity var(--motion-duration-exit) var(--ease-in-soft),
+    transform var(--motion-duration-exit) var(--ease-in-soft);
 }
 .field-error-region[data-open="true"] .field-error-inner {
   opacity: 1;
-  transition: opacity var(--motion-duration-surface) var(--ease-standard);
+  transform: translateY(0);
+  transition:
+    opacity var(--motion-duration-surface) var(--ease-out-soft),
+    transform var(--motion-duration-surface) var(--ease-out-soft);
 }
 @keyframes field-nudge {
   0%, 100% { transform: translateX(0); }
@@ -726,16 +843,22 @@ const recipes = {
   .field-error-inner,
   .field-error-region[data-open="true"] .field-error-inner {
     transition-duration: var(--duration-instant);
+    transform: none;
   }
   .field-input[data-submit-error="true"] { animation: none; }
 }`,
-  listCrud: `.list-row {
+  listCrud: `.list-stack {
+  display: grid;
+  gap: 0;
+}
+.list-row {
   display: grid;
   grid-template-rows: 1fr;
   transition: grid-template-rows var(--motion-duration-surface) var(--ease-out-soft);
 }
 .list-row-content {
   overflow: hidden;
+  padding-bottom: var(--spacing-2);
   opacity: 1;
   transform: translateY(0);
   transition:
@@ -808,7 +931,6 @@ const recipes = {
 .sortable-item[data-dragging="true"] {
   z-index: var(--z-popover);
   box-shadow: var(--shadow-lg);
-  /* Zero transform transition while dragging for 1:1 pointer tracking */
   transition:
     box-shadow var(--motion-duration-feedback) var(--ease-standard),
     border-color var(--motion-duration-feedback) var(--ease-standard);
@@ -826,11 +948,19 @@ const recipes = {
   background-color: var(--accent-soft);
   border: var(--border-width-control) var(--border-style-dashed) var(--border-strong);
   border-radius: var(--radius-card);
+  opacity: 0;
+  transition:
+    transform var(--motion-duration-surface) var(--ease-out-soft),
+    opacity var(--motion-duration-feedback) var(--ease-standard);
+}
+.sortable-drop-slot[data-visible="true"] {
+  opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
   .sortable-item,
   .sortable-item[data-dragging="true"],
-  .sortable-item-body {
+  .sortable-item-body,
+  .sortable-drop-slot {
     transition-duration: var(--duration-instant);
   }
   .sortable-item[data-dragging="true"] .sortable-item-body {
@@ -864,10 +994,10 @@ onBeforeUnmount(() => {
         <div class="min-w-0">
           <h3 class="mpd-title">1. Loading &amp; skeleton</h3>
           <p class="mpd-desc">
-            Pure-color surface breathing between <code>--surface-subtle</code> and <code>--surface-muted</code> (<code>1.6s</code> loop, zero gradient shimmer) plus a top <code>2px</code> solid <code>--text-accent</code> progress line.
+            Pure-color breathing (<code>1.6s</code>, zero gradient shimmer), top <code>2px</code> solid <code>--text-accent</code> line, and <code>340ms</code> fade takeover when content arrives.
           </p>
         </div>
-        <span class="mpd-tag" translate="no">1.6s loop (exempt)</span>
+        <span class="mpd-tag" translate="no">1.6s / 340ms</span>
       </div>
 
       <div class="mpd-toolbar">
@@ -911,7 +1041,7 @@ onBeforeUnmount(() => {
           data-progress-step
           @click="stepProgress"
         >
-          Advance ({{ Math.round(determinateProgress * 100) }}%)
+          +25% ({{ Math.round(determinateProgress * 100) }}%)
         </button>
       </div>
 
@@ -948,7 +1078,7 @@ onBeforeUnmount(() => {
           <div v-else class="mpd-loaded-body" data-skeleton-active="false" aria-live="polite">
             <strong class="mpd-loaded-title">Paper &amp; Ink release summary</strong>
             <p class="mpd-loaded-copy">
-              Content settled cleanly without gradient shimmer. Under <code>prefers-reduced-motion: reduce</code>, skeleton breathing stops and the indeterminate line renders as a static <code>100%</code> <code>--text-accent</code> strip.
+              Settled via <code>340ms</code> <code>--ease-out-soft</code> fade takeover with zero gradient shimmer. Under reduced motion, breathing stops and the indeterminate line holds a static <code>100%</code> bar.
             </p>
           </div>
         </div>
@@ -957,26 +1087,46 @@ onBeforeUnmount(() => {
       <MotionRecipeDisclosure id="pattern-loading" :recipe="recipes.loading" />
     </article>
 
-    <!-- 2. Hover Intent Tiers -->
-    <article class="mpd-card" data-pattern-demo="hover-intent" @keydown="onHoverTiersKeydown">
+    <!-- 2. Hover Intent Tiers (true floating popups — opacity: 0 when closed) -->
+    <article class="mpd-card mpd-card--hover" data-pattern-demo="hover-intent" @keydown="onHoverTiersKeydown">
       <div class="mpd-head">
         <div class="min-w-0">
           <h3 class="mpd-title">2. Hover intent tiers</h3>
           <p class="mpd-desc">
-            Three delay tiers scale with content weight. Intent timers and safe corridors are managed by the consumer or headless library; CSS tokens own the entry and exit transitions.
+            True floating popups (<code>opacity: 0</code> when closed): inverted Label glides in-place across <code>400ms</code> warm groups; HoverCard bridges an <code>8px</code> gap; Preview waits <code>900ms</code>.
           </p>
         </div>
         <span class="mpd-tag" translate="no">500 / 700 / 900ms</span>
       </div>
 
       <div class="mpd-stage mpd-hover-grid">
-        <!-- Tier 1: Label -->
+        <!-- Tier 1: Label (inverted bubble gliding above active button) -->
         <div class="mpd-tier" data-hover-tier="label">
           <div class="mpd-tier-head">
-            <strong class="mpd-tier-name">Label</strong>
+            <strong class="mpd-tier-name">Label (500ms · 400ms warm)</strong>
             <span class="mpd-tier-meta" translate="no">{{ labelStatus }}</span>
           </div>
-          <div class="mpd-label-toolbar" role="toolbar" aria-label="Label hover intent toolbar">
+
+          <div
+            ref="labelToolbarEl"
+            class="mpd-label-toolbar"
+            role="toolbar"
+            aria-label="Label hover intent toolbar"
+            @pointerleave="onLabelToolbarLeave"
+          >
+            <span
+              ref="labelBubbleEl"
+              id="hover-tier-tooltip"
+              role="tooltip"
+              class="mpd-hover-label"
+              :class="{ 'is-snap': labelBubbleSnap }"
+              :data-state="activeLabelId ? 'open' : 'closed'"
+              :style="{ '--tip-x': `${labelBubbleX}px` }"
+              data-hover-label-popup
+            >
+              {{ lastLabelText }}
+            </span>
+
             <button
               v-for="tool in labelTools"
               :key="tool.id"
@@ -985,7 +1135,6 @@ onBeforeUnmount(() => {
               :aria-describedby="activeLabelId === tool.id ? 'hover-tier-tooltip' : undefined"
               :data-label-tool="tool.id"
               @pointerenter="onLabelEnter(tool.id)"
-              @pointerleave="onLabelLeave"
               @focus="onLabelFocus(tool.id, $event)"
               @blur="onLabelBlur"
               @pointerdown="onLabelPress"
@@ -993,25 +1142,15 @@ onBeforeUnmount(() => {
               {{ tool.short }}
             </button>
           </div>
-          <div class="mpd-tooltip-slot">
-            <div
-              id="hover-tier-tooltip"
-              role="tooltip"
-              class="mpd-hover-label"
-              :data-state="activeLabelId ? 'open' : 'closed'"
-              data-hover-label-popup
-            >
-              {{ labelTools.find(t => t.id === activeLabelId)?.label ?? "Hover 500ms or Tab to focus" }}
-            </div>
-          </div>
         </div>
 
-        <!-- Tier 2: Card -->
+        <!-- Tier 2: HoverCard (700ms / 300ms grace / 8px ::before bridge + Copy package) -->
         <div class="mpd-tier" data-hover-tier="card">
           <div class="mpd-tier-head">
-            <strong class="mpd-tier-name">Card</strong>
-            <span class="mpd-tier-meta" translate="no">700ms open · 300ms bridge</span>
+            <strong class="mpd-tier-name">Card (700ms · 300ms bridge)</strong>
+            <span class="mpd-tier-meta" translate="no">click or dwell</span>
           </div>
+
           <div
             class="mpd-card-anchor"
             @pointerenter="onCardEnter"
@@ -1028,8 +1167,6 @@ onBeforeUnmount(() => {
               @ayingott/theme
             </button>
 
-            <div class="mpd-card-bridge" aria-hidden="true" />
-
             <div
               id="hover-tier-card"
               class="mpd-hover-card"
@@ -1037,57 +1174,74 @@ onBeforeUnmount(() => {
               :aria-hidden="!hoverCardOpen"
               data-hover-card-popup
             >
-              <strong class="mpd-hover-card-title">Paper &amp; Ink theme package</strong>
+              <strong class="mpd-hover-card-title">@ayingott/theme</strong>
               <p class="mpd-hover-card-copy">
-                Zero-JS Tailwind CSS v4 tokens. Press Escape or click trigger to close.
+                Zero-JS Tailwind v4 tokens. Cross the <code>8px</code> bridge to copy without dropping focus.
               </p>
+              <button
+                type="button"
+                class="mpd-btn mpd-btn--compact mpd-hc-copy-btn"
+                :data-copied="hoverCardCopied ? 'true' : 'false'"
+                data-hover-card-copy
+                @click="copyHoverCardPackage"
+              >
+                {{ hoverCardCopied ? "✓ Copied" : "Copy package" }}
+              </button>
             </div>
           </div>
         </div>
 
-        <!-- Tier 3: Preview -->
-        <div class="mpd-tier" data-hover-tier="preview">
+        <!-- Tier 3: Preview (900ms dwell, floating overlay) -->
+        <div
+          class="mpd-tier mpd-tier--preview"
+          data-hover-tier="preview"
+          @pointerleave="onPreviewContainerLeave"
+        >
           <div class="mpd-tier-head">
-            <strong class="mpd-tier-name">Preview</strong>
-            <span class="mpd-tier-meta" translate="no">900ms dwell · pass-through safe</span>
+            <strong class="mpd-tier-name">Preview (900ms dwell)</strong>
+            <span class="mpd-tier-meta" translate="no">pass-through safe</span>
           </div>
-          <div class="mpd-preview-list" @pointerleave="onPreviewLeave">
-            <button
-              v-for="row in previewRows"
-              :key="row.id"
-              type="button"
-              class="mpd-preview-row"
-              :class="{ 'is-active': activePreviewId === row.id }"
-              :aria-expanded="activePreviewId === row.id"
-              :data-hover-preview-row="row.id"
-              @pointerenter="onPreviewEnter(row.id)"
-              @click="togglePreviewRow(row.id)"
+
+          <div class="mpd-preview-anchor">
+            <div class="mpd-preview-list">
+              <button
+                v-for="row in previewRows"
+                :key="row.id"
+                type="button"
+                class="mpd-preview-row"
+                :class="{ 'is-active': activePreviewId === row.id }"
+                :aria-expanded="activePreviewId === row.id"
+                :data-hover-preview-row="row.id"
+                @pointerenter="onPreviewEnter(row.id)"
+                @click="togglePreviewRow(row.id)"
+              >
+                <span class="mpd-preview-row-title" translate="no">{{ row.title }}</span>
+                <span class="mpd-preview-row-meta" translate="no">{{ row.meta }}</span>
+              </button>
+            </div>
+
+            <div
+              class="mpd-hover-preview"
+              :data-state="activePreviewId ? 'open' : 'closed'"
+              :aria-hidden="!activePreviewId"
+              data-hover-preview-popup
+              @pointerenter="onPreviewCardEnter"
             >
-              <span class="mpd-preview-row-title" translate="no">{{ row.title }}</span>
-              <span class="mpd-preview-row-meta" translate="no">{{ row.meta }}</span>
-            </button>
-          </div>
-          <div
-            class="mpd-hover-preview"
-            :data-state="activePreviewItem ? 'open' : 'closed'"
-            :aria-hidden="!activePreviewItem"
-            data-hover-preview-popup
-          >
-            <strong class="mpd-hover-card-title" translate="no">{{ activePreviewItem?.title ?? "Preview pane" }}</strong>
-            <p class="mpd-hover-card-copy">
-              {{ activePreviewItem?.summary ?? "Dwell 900ms (or click a row) to open the 340ms preview card." }}
-            </p>
+              <strong class="mpd-hover-card-title" translate="no">{{ displayedPreviewItem.title }}</strong>
+              <p class="mpd-hover-card-copy">{{ displayedPreviewItem.summary }}</p>
+            </div>
           </div>
         </div>
 
+        <!-- Compact 3-row headless mapping micro-list -->
         <div class="mpd-mapping">
           <p class="mpd-mapping-note">
-            <strong>Headless library mapping</strong> (timers owned by consumer/library, CSS handles entry/exit):
+            <strong>Timers owned by consumer / headless library</strong>; CSS owns entry &amp; exit:
           </p>
           <ul class="mpd-mapping-list">
-            <li><strong>Label</strong>: Radix / Reka UI <code>TooltipProvider</code> (<code>delayDuration: 500</code>, <code>skipDelayDuration: 400</code>) · Floating UI <code>useDelayGroup</code></li>
-            <li><strong>Card</strong>: Radix / Reka UI <code>HoverCard</code> (<code>openDelay: 700</code>, <code>closeDelay: 300</code>) · Floating UI <code>safePolygon()</code></li>
-            <li><strong>Preview</strong>: Radix / Reka UI <code>HoverCard</code> (<code>openDelay: 900</code>, <code>closeDelay: 400</code>) · Floating UI <code>safePolygon()</code></li>
+            <li><strong>Label</strong>: Radix/Reka <code>TooltipProvider</code> <code>500 / 400ms</code> · Floating UI <code>useDelayGroup</code></li>
+            <li><strong>Card</strong>: Radix/Reka <code>HoverCard</code> <code>700 / 300ms</code> · Floating UI <code>safePolygon()</code></li>
+            <li><strong>Preview</strong>: Radix/Reka <code>HoverCard</code> <code>900 / 400ms</code> · Floating UI <code>safePolygon()</code></li>
           </ul>
         </div>
       </div>
@@ -1101,10 +1255,10 @@ onBeforeUnmount(() => {
         <div class="min-w-0">
           <h3 class="mpd-title">3. Form validation</h3>
           <p class="mpd-desc">
-            Default mode expands inline errors smoothly via <code>grid-template-rows</code> (<code>340ms</code>). Optional submit-only <code>±3px</code> horizontal nudge is transform-only, never fires on input/blur, and is disabled under reduced motion.
+            Default expands inline error via <code>grid-template-rows</code> (<code>340ms</code> + <code>-3px → 0</code> settle). Optional submit-only <code>±3px</code> horizontal nudge is disabled in reduced motion.
           </p>
         </div>
-        <span class="mpd-tag" translate="no">340ms / ±3px opt-in</span>
+        <span class="mpd-tag" translate="no">340ms / ±3px</span>
       </div>
 
       <div class="mpd-stage mpd-form-stage">
@@ -1137,28 +1291,13 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="mpd-toolbar">
-          <button
-            type="button"
-            class="mpd-btn mpd-btn--primary"
-            data-form-validate
-            @click="triggerValidateSmooth"
-          >
-            Validate (smooth expand)
+          <button type="button" class="mpd-btn mpd-btn--primary" data-form-validate @click="triggerValidateSmooth">
+            Validate (expand)
           </button>
-          <button
-            type="button"
-            class="mpd-btn"
-            data-form-submit-invalid
-            @click="triggerSubmitInvalidNudge"
-          >
-            Submit invalid (±3px nudge)
+          <button type="button" class="mpd-btn" data-form-submit-invalid @click="triggerSubmitInvalidNudge">
+            Submit invalid (±3px)
           </button>
-          <button
-            type="button"
-            class="mpd-btn"
-            data-form-reset
-            @click="resetFormDemo"
-          >
+          <button type="button" class="mpd-btn" data-form-reset @click="resetFormDemo">
             Reset
           </button>
         </div>
@@ -1167,13 +1306,13 @@ onBeforeUnmount(() => {
       <MotionRecipeDisclosure id="pattern-form-validation" :recipe="recipes.formValidation" />
     </article>
 
-    <!-- 4. List Insert / Remove -->
+    <!-- 4. List Insert / Remove (zero 8px jump via inner padding-bottom) -->
     <article class="mpd-card" data-pattern-demo="list-crud">
       <div class="mpd-head">
         <div class="min-w-0">
           <h3 class="mpd-title">4. List insert / remove</h3>
           <p class="mpd-desc">
-            Insert overlaps <code>260ms</code> height expand with delayed fade (<code>120 + 260 = 380ms ≤ 520ms</code>). Remove fades content in <code>120ms</code> then collapses height in <code>260ms</code> (<code>380ms</code>).
+            Insert overlaps <code>260ms</code> expand + delayed fade (<code>380ms ≤ 520ms</code>); remove fades in <code>120ms</code> then collapses inner spacing with row height so DOM unmount never jumps.
           </p>
         </div>
         <span class="mpd-tag" translate="no">380ms ≤ 520ms</span>
@@ -1224,26 +1363,26 @@ onBeforeUnmount(() => {
       <MotionRecipeDisclosure id="pattern-list-crud" :recipe="recipes.listCrud" />
     </article>
 
-    <!-- 5. View Switch -->
+    <!-- 5. View Switch (left compact vertical nav + fixed stacked right viewport) -->
     <article class="mpd-card" data-pattern-demo="view-switch">
       <div class="mpd-head">
         <div class="min-w-0">
           <h3 class="mpd-title">5. View / content switch</h3>
           <p class="mpd-desc">
-            Incoming view explicitly uses <code>260ms</code> (<code>--motion-duration-surface</code>) with a <code>6px</code> rise (never <code>--transition-motion</code>); outgoing view fades opacity-only in <code>120ms</code> with stable container height.
+            Left vertical view switcher paired with a fixed-height viewport: incoming pane uses <code>260ms</code> + <code>6px</code> rise (not <code>--transition-motion</code>); outgoing fades opacity-only in <code>120ms</code>.
           </p>
         </div>
-        <span class="mpd-tag" translate="no">260ms · 6px rise</span>
+        <span class="mpd-tag" translate="no">260ms · 6px</span>
       </div>
 
-      <div class="mpd-stage mpd-view-stage">
-        <div class="mpd-tablist" role="tablist" aria-label="View switch demo tabs">
+      <div class="mpd-stage mpd-view-shell">
+        <nav class="mpd-view-nav" role="tablist" aria-orientation="vertical" aria-label="View switch demo tabs">
           <button
             v-for="tab in viewTabs"
             :key="tab.id"
             type="button"
             role="tab"
-            class="mpd-tab"
+            class="mpd-view-nav-btn"
             :class="{ 'is-active': activeViewId === tab.id }"
             :aria-selected="activeViewId === tab.id"
             :aria-controls="`view-pane-${tab.id}`"
@@ -1252,7 +1391,7 @@ onBeforeUnmount(() => {
           >
             {{ tab.label }}
           </button>
-        </div>
+        </nav>
 
         <div class="mpd-view-viewport">
           <section
@@ -1277,16 +1416,24 @@ onBeforeUnmount(() => {
       <MotionRecipeDisclosure id="pattern-view-switch" :recipe="recipes.viewSwitch" />
     </article>
 
-    <!-- 6. Drag & Drop Reorder -->
+    <!-- 6. Drag & Drop Reorder (1:1 pointer + keyboard ↑/↓ FLIP + Demo reorder) -->
     <article class="mpd-card" data-pattern-demo="drag-drop">
       <div class="mpd-head">
         <div class="min-w-0">
           <h3 class="mpd-title">6. Drag &amp; drop reorder</h3>
           <p class="mpd-desc">
-            Dragged row disables <code>transform</code> transition for <code>1:1</code> pointer tracking while siblings yield with interruptible <code>260ms</code> transitions (no keyframes). Keyboard buttons mirror the same reorder.
+            Dragged row tracks <code>1:1</code> while siblings yield via interruptible <code>260ms</code> transitions (no keyframes). Try pointer drag, <code>↑ / ↓</code> keys, or one-click auto demo.
           </p>
         </div>
-        <span class="mpd-tag" translate="no">1:1 track · 260ms shift</span>
+        <button
+          type="button"
+          class="mpd-btn mpd-btn--compact"
+          :disabled="dndDemoRunning"
+          data-dnd-demo
+          @click="runDndDemo"
+        >
+          {{ dndDemoRunning ? "Running…" : "Demo reorder" }}
+        </button>
       </div>
 
       <div class="mpd-stage mpd-dnd-stage">
@@ -1296,10 +1443,14 @@ onBeforeUnmount(() => {
 
         <div ref="dndListEl" class="mpd-dnd-list" data-dnd-list>
           <div
-            v-if="dragIndex !== null && targetIndex !== null"
             class="mpd-dnd-slot"
-            :style="{ '--dnd-slot-y': `${targetIndex * dragStride}px`, '--dnd-slot-h': `${Math.max(48, dragStride - 8)}px` }"
+            :data-visible="dragIndex !== null && targetIndex !== null ? 'true' : 'false'"
+            :style="{
+              '--dnd-slot-y': `${(targetIndex ?? 0) * dragStride}px`,
+              '--dnd-slot-h': `${Math.max(48, dragStride - 8)}px`,
+            }"
             aria-hidden="true"
+            data-dnd-slot
           />
 
           <div
@@ -1307,7 +1458,8 @@ onBeforeUnmount(() => {
             :key="item.id"
             class="mpd-dnd-item"
             :data-dnd-item="item.id"
-            :data-dragging="dragIndex === index ? 'true' : 'false'"
+            :data-dragging="(dragIndex === index && (!dndDemoRunning || dndDemoLifted)) ? 'true' : 'false'"
+            :data-demo-glide="dndDemoRunning && dragIndex === index ? 'true' : 'false'"
             :data-flip-snap="flipSnapping ? 'true' : 'false'"
             :style="{ '--dnd-y': `${itemShiftY(index, item.id)}px` }"
             @pointerdown="startPointerDrag(index, $event)"
@@ -1325,7 +1477,7 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="mpd-btn mpd-btn--icon"
-                  :disabled="index === 0"
+                  :disabled="index === 0 || dndDemoRunning"
                   :aria-label="`Move ${item.label} up`"
                   :data-dnd-up="item.id"
                   @click="moveDndItem(index, -1)"
@@ -1335,7 +1487,7 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="mpd-btn mpd-btn--icon"
-                  :disabled="index === dndItems.length - 1"
+                  :disabled="index === dndItems.length - 1 || dndDemoRunning"
                   :aria-label="`Move ${item.label} down`"
                   :data-dnd-down="item.id"
                   @click="moveDndItem(index, 1)"
@@ -1357,9 +1509,16 @@ onBeforeUnmount(() => {
 .mpd-root {
   --mp-scale: 1;
   display: grid;
+  grid-template-columns: 1fr;
   gap: var(--spacing-4);
   margin-block: var(--spacing-4) var(--spacing-6);
   min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .mpd-root {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .mpd-root code {
@@ -1379,7 +1538,9 @@ onBeforeUnmount(() => {
 }
 
 .mpd-card {
-  display: grid;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   gap: var(--spacing-3);
   min-width: 0;
   padding: var(--spacing-4);
@@ -1387,6 +1548,10 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-card);
   background: var(--surface-elevated);
   box-shadow: var(--shadow-card);
+}
+
+.mpd-card--hover:has([data-state="open"]) {
+  z-index: 30;
 }
 
 .mpd-head {
@@ -1434,7 +1599,7 @@ onBeforeUnmount(() => {
 
 .mpd-stage {
   min-width: 0;
-  padding: var(--spacing-4);
+  padding: var(--spacing-3);
   border: var(--border-width-surface) solid var(--border-subtle);
   border-radius: var(--radius-control);
   background: var(--surface-canvas);
@@ -1501,7 +1666,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--spacing-1);
-  padding: var(--spacing-1);
+  padding: 2px;
   border: var(--border-width-surface) solid var(--border-default);
   border-radius: var(--radius-control);
   background: var(--surface-canvas);
@@ -1513,7 +1678,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   min-width: var(--touch-target-min);
   min-height: var(--touch-target-min);
-  padding-inline: var(--spacing-3);
+  padding-inline: var(--spacing-2-5);
   border: var(--border-width-control) solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -1540,7 +1705,7 @@ onBeforeUnmount(() => {
 .mpd-seg-btn:focus-visible,
 .mpd-preview-row:focus-visible,
 .mpd-input:focus-visible,
-.mpd-tab:focus-visible {
+.mpd-view-nav-btn:focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
   box-shadow: var(--focus-ring-shadow);
@@ -1606,12 +1771,28 @@ onBeforeUnmount(() => {
   }
 }
 
+@keyframes mpd-loaded-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .mpd-skeleton-body,
 .mpd-loaded-body {
   display: grid;
   gap: var(--spacing-3);
   padding: var(--spacing-4);
   min-height: 7.5rem;
+}
+
+.mpd-loaded-body {
+  animation-name: mpd-loaded-fade;
+  animation-duration: calc(var(--motion-duration-enter) * var(--mp-scale, 1));
+  animation-timing-function: var(--ease-out-soft);
+  animation-fill-mode: both;
 }
 
 .mpd-skeleton-row {
@@ -1676,14 +1857,15 @@ onBeforeUnmount(() => {
 }
 
 /* ---------------------------------------------------------------------------
-   2. Hover Intent Tiers
+   2. Hover Intent Tiers (true floating overlays: opacity 0 when closed)
    --------------------------------------------------------------------------- */
 .mpd-hover-grid {
   display: grid;
-  gap: var(--spacing-3);
+  gap: var(--spacing-2);
 }
 
 .mpd-tier {
+  position: relative;
   display: grid;
   gap: var(--spacing-2);
   min-width: 0;
@@ -1698,7 +1880,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-2);
+  gap: var(--spacing-1);
 }
 
 .mpd-tier-name {
@@ -1715,68 +1897,84 @@ onBeforeUnmount(() => {
 }
 
 .mpd-label-toolbar {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--spacing-2);
-}
-
-.mpd-tooltip-slot {
-  min-height: 2rem;
-  display: flex;
-  align-items: center;
+  gap: var(--spacing-1);
+  padding: var(--spacing-1);
+  border: var(--border-width-surface) solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--surface-canvas);
+  justify-self: start;
 }
 
 .mpd-hover-label {
-  display: inline-flex;
-  align-items: center;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: var(--z-tooltip);
   padding: var(--spacing-1) var(--spacing-2-5);
-  border: var(--border-width-surface) solid var(--border-default);
   border-radius: var(--radius-sm);
-  background: var(--surface-panel);
-  color: var(--text-primary);
-  font-family: var(--font-mono);
+  background: var(--text-primary);
+  color: var(--text-inverse);
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
-  opacity: 0.4;
-  transform: translateY(2px);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(var(--tip-x, 0px), 3px, 0);
   transition-property: opacity, transform;
   transition-duration: calc(var(--motion-duration-feedback) * var(--mp-scale, 1));
-  transition-timing-function: var(--ease-in-soft);
+  transition-timing-function: var(--ease-in-soft), var(--ease-out-soft);
+}
+
+.mpd-hover-label.is-snap {
+  transition-duration: 0s !important;
 }
 
 .mpd-hover-label[data-state="open"] {
   opacity: 1;
-  transform: translateY(0);
-  border-color: var(--text-accent);
-  background: var(--accent-soft);
-  color: var(--text-accent);
-  transition-timing-function: var(--ease-out-soft);
+  transform: translate3d(var(--tip-x, 0px), 0, 0);
+  transition-timing-function: var(--ease-out-soft), var(--ease-out-soft);
 }
 
 .mpd-card-anchor {
-  display: grid;
-  justify-items: start;
-}
-
-.mpd-card-bridge {
-  width: 100%;
-  height: var(--spacing-2);
+  position: relative;
+  display: inline-block;
+  justify-self: start;
 }
 
 .mpd-hover-card {
-  width: 100%;
-  max-width: 22rem;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: var(--z-popover);
+  width: min(16.5rem, calc(100vw - 6rem));
+  display: grid;
+  gap: var(--spacing-2);
   padding: var(--spacing-3);
   border: var(--border-width-surface) solid var(--border-default);
   border-radius: var(--radius-card);
-  background: var(--surface-panel);
+  background: var(--surface-elevated);
   box-shadow: var(--shadow-panel);
-  opacity: 0.35;
-  transform: translateY(4px);
+  opacity: 0;
+  transform: translateY(-4px);
   pointer-events: none;
   transition-property: opacity, transform;
   transition-duration: calc(var(--motion-duration-exit) * var(--mp-scale, 1));
   transition-timing-function: var(--ease-in-soft);
+}
+
+/* Invisible 8px hover bridge covering the gap between trigger and card */
+.mpd-hover-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -10px;
+  height: 10px;
 }
 
 .mpd-hover-card[data-state="open"] {
@@ -1787,9 +1985,18 @@ onBeforeUnmount(() => {
   transition-timing-function: var(--ease-out-soft);
 }
 
+.mpd-hc-copy-btn {
+  justify-self: start;
+}
+
+.mpd-hc-copy-btn[data-copied="true"] {
+  border-color: var(--status-success-border);
+  background: var(--status-success-bg);
+  color: var(--status-success-fg);
+}
+
 .mpd-hover-card-title {
   display: block;
-  margin-bottom: var(--spacing-1);
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
   color: var(--text-primary);
@@ -1802,9 +2009,13 @@ onBeforeUnmount(() => {
   color: var(--text-secondary);
 }
 
+.mpd-preview-anchor {
+  position: relative;
+}
+
 .mpd-preview-list {
   display: grid;
-  gap: var(--spacing-2);
+  gap: var(--spacing-1-5);
 }
 
 .mpd-preview-row {
@@ -1855,21 +2066,39 @@ onBeforeUnmount(() => {
 }
 
 .mpd-hover-preview {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: var(--z-popover);
+  display: grid;
+  gap: var(--spacing-1);
   padding: var(--spacing-3);
   border: var(--border-width-surface) solid var(--border-default);
   border-radius: var(--radius-card);
-  background: var(--surface-panel);
+  background: var(--surface-elevated);
   box-shadow: var(--shadow-panel);
-  opacity: 0.35;
+  opacity: 0;
   transform: translateY(6px);
+  pointer-events: none;
   transition-property: opacity, transform;
   transition-duration: calc(var(--duration-normal) * var(--mp-scale, 1));
   transition-timing-function: var(--ease-in-soft);
 }
 
+.mpd-hover-preview::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -10px;
+  height: 10px;
+}
+
 .mpd-hover-preview[data-state="open"] {
   opacity: 1;
   transform: translateY(0);
+  pointer-events: auto;
   transition-duration:
     calc(var(--motion-duration-surface) * var(--mp-scale, 1)),
     calc(var(--motion-duration-enter) * var(--mp-scale, 1));
@@ -1878,8 +2107,8 @@ onBeforeUnmount(() => {
 
 .mpd-mapping {
   display: grid;
-  gap: var(--spacing-2);
-  padding: var(--spacing-3);
+  gap: var(--spacing-1);
+  padding: var(--spacing-2) var(--spacing-3);
   border: var(--border-width-surface) dashed var(--border-default);
   border-radius: var(--radius-control);
   background: var(--surface-panel);
@@ -1985,15 +2214,17 @@ onBeforeUnmount(() => {
 .mpd-error-inner {
   overflow: hidden;
   opacity: 0;
-  transition-property: opacity;
+  transform: translateY(-3px);
+  transition-property: opacity, transform;
   transition-duration: calc(var(--motion-duration-exit) * var(--mp-scale, 1));
   transition-timing-function: var(--ease-in-soft);
 }
 
 .mpd-error-region[data-open="true"] .mpd-error-inner {
   opacity: 1;
+  transform: translateY(0);
   transition-duration: calc(var(--motion-duration-surface) * var(--mp-scale, 1));
-  transition-timing-function: var(--ease-standard);
+  transition-timing-function: var(--ease-out-soft);
 }
 
 .mpd-error-copy {
@@ -2005,7 +2236,7 @@ onBeforeUnmount(() => {
 }
 
 /* ---------------------------------------------------------------------------
-   4. List Insert / Remove
+   4. List Insert / Remove (gap: 0, inner padding-bottom collapses cleanly)
    --------------------------------------------------------------------------- */
 .mpd-list-stage {
   display: grid;
@@ -2014,7 +2245,7 @@ onBeforeUnmount(() => {
 
 .mpd-list {
   display: grid;
-  gap: var(--spacing-2);
+  gap: 0;
 }
 
 .mpd-empty {
@@ -2037,12 +2268,17 @@ onBeforeUnmount(() => {
 
 .mpd-list-row-content {
   overflow: hidden;
+  padding-bottom: var(--spacing-2);
   opacity: 1;
   transform: translateY(0);
   transition-property: opacity, transform;
   transition-duration: calc(var(--motion-duration-surface) * var(--mp-scale, 1));
   transition-timing-function: var(--ease-standard), var(--ease-out-soft);
   transition-delay: calc(var(--duration-fast) * var(--mp-scale, 1));
+}
+
+.mpd-list-row:last-child .mpd-list-row-content {
+  padding-bottom: 0;
 }
 
 .mpd-list-row[data-state="entering"] {
@@ -2087,7 +2323,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--spacing-1-5);
 }
 
 .mpd-list-title {
@@ -2098,7 +2334,7 @@ onBeforeUnmount(() => {
 }
 
 .mpd-list-badge {
-  padding: 0 var(--spacing-2);
+  padding: 0 var(--spacing-1-5);
   border-radius: var(--radius-sm);
   background: var(--surface-subtle);
   color: var(--text-muted);
@@ -2108,28 +2344,30 @@ onBeforeUnmount(() => {
 }
 
 /* ---------------------------------------------------------------------------
-   5. View Switch
+   5. View Switch (Left vertical nav + fixed stacked right viewport)
    --------------------------------------------------------------------------- */
-.mpd-view-stage {
+.mpd-view-shell {
   display: grid;
+  grid-template-columns: 6.75rem minmax(0, 1fr);
   gap: var(--spacing-3);
+  align-items: start;
 }
 
-.mpd-tablist {
-  display: inline-flex;
-  flex-wrap: wrap;
+@media (max-width: 479px) {
+  .mpd-view-shell {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mpd-view-nav {
+  display: flex;
+  flex-direction: column;
   gap: var(--spacing-1);
-  padding: var(--spacing-1);
-  border: var(--border-width-surface) solid var(--border-default);
-  border-radius: var(--radius-control);
-  background: var(--surface-panel);
-  justify-self: start;
 }
 
-.mpd-tab {
+.mpd-view-nav-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   min-width: var(--touch-target-min);
   min-height: var(--touch-target-min);
   padding-inline: var(--spacing-3);
@@ -2140,7 +2378,8 @@ onBeforeUnmount(() => {
   font-family: var(--font-sans);
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
   cursor: pointer;
   touch-action: manipulation;
   transition-property: color, background-color, border-color;
@@ -2148,16 +2387,24 @@ onBeforeUnmount(() => {
   transition-timing-function: var(--ease-standard);
 }
 
-.mpd-tab.is-active {
-  background: var(--surface-elevated);
-  border-color: var(--border-default);
-  color: var(--text-primary);
-  box-shadow: var(--shadow-card);
+@media (hover: hover) {
+  .mpd-view-nav-btn:hover {
+    background: var(--surface-subtle);
+    color: var(--text-primary);
+  }
+}
+
+.mpd-view-nav-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--border-subtle);
+  color: var(--text-accent);
+  font-weight: var(--font-weight-semibold);
 }
 
 .mpd-view-viewport {
   display: grid;
-  min-height: 7.5rem;
+  min-height: 9rem;
+  min-width: 0;
 }
 
 .mpd-view-pane {
@@ -2165,7 +2412,7 @@ onBeforeUnmount(() => {
   display: grid;
   align-content: start;
   gap: var(--spacing-2);
-  padding: var(--spacing-3) var(--spacing-4);
+  padding: var(--spacing-3);
   border: var(--border-width-surface) solid var(--border-default);
   border-radius: var(--radius-card);
   background: var(--surface-elevated);
@@ -2204,7 +2451,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-2);
+  gap: var(--spacing-1);
 }
 
 .mpd-view-pane-title {
@@ -2221,11 +2468,11 @@ onBeforeUnmount(() => {
 }
 
 /* ---------------------------------------------------------------------------
-   6. Drag & Drop Reorder
+   6. Drag & Drop Reorder (1:1 pointer + keyboard FLIP + Demo reorder)
    --------------------------------------------------------------------------- */
 .mpd-dnd-stage {
   display: grid;
-  gap: var(--spacing-3);
+  gap: var(--spacing-2);
 }
 
 .mpd-dnd-status {
@@ -2252,10 +2499,17 @@ onBeforeUnmount(() => {
   background: var(--accent-soft);
   border: var(--border-width-control) var(--border-style-dashed) var(--border-strong);
   border-radius: var(--radius-card);
+  opacity: 0;
   pointer-events: none;
-  transition-property: transform;
-  transition-duration: calc(var(--motion-duration-surface) * var(--mp-scale, 1));
-  transition-timing-function: var(--ease-out-soft);
+  transition-property: transform, opacity;
+  transition-duration:
+    calc(var(--motion-duration-surface) * var(--mp-scale, 1)),
+    calc(var(--motion-duration-feedback) * var(--mp-scale, 1));
+  transition-timing-function: var(--ease-out-soft), var(--ease-standard);
+}
+
+.mpd-dnd-slot[data-visible="true"] {
+  opacity: 1;
 }
 
 .mpd-dnd-item {
@@ -2288,6 +2542,16 @@ onBeforeUnmount(() => {
   transition-property: box-shadow, border-color;
   transition-duration: calc(var(--motion-duration-feedback) * var(--mp-scale, 1));
   transition-timing-function: var(--ease-standard);
+}
+
+/* Auto-demo glides smoothly at 260ms while keeping pointer drags strictly 1:1 */
+.mpd-dnd-item[data-demo-glide="true"] {
+  transition-property: transform, box-shadow, border-color;
+  transition-duration:
+    calc(var(--motion-duration-surface) * var(--mp-scale, 1)),
+    calc(var(--motion-duration-feedback) * var(--mp-scale, 1)),
+    calc(var(--motion-duration-feedback) * var(--mp-scale, 1));
+  transition-timing-function: var(--ease-out-soft), var(--ease-standard), var(--ease-standard);
 }
 
 .dark .mpd-dnd-item[data-dragging="true"] {
@@ -2324,7 +2588,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--spacing-1) var(--spacing-2);
-  flex: 1 1 8rem;
+  flex: 1 1 6rem;
 }
 
 .mpd-dnd-label {
@@ -2369,19 +2633,21 @@ onBeforeUnmount(() => {
   .mpd-list-row[data-state="leaving"],
   .mpd-list-row-content,
   .mpd-list-row[data-state="leaving"] .mpd-list-row-content,
-  .mpd-tab,
+  .mpd-view-nav-btn,
   .mpd-view-pane,
   .mpd-view-pane[data-state="active"],
   .mpd-view-pane[data-state="leaving"],
   .mpd-dnd-slot,
   .mpd-dnd-item,
   .mpd-dnd-item[data-dragging="true"],
+  .mpd-dnd-item[data-demo-glide="true"],
   .mpd-dnd-body {
     transition-duration: 0s !important;
     transition-delay: 0s !important;
   }
 
   .mpd-skeleton,
+  .mpd-loaded-body,
   .mpd-progress-bar[data-state="indeterminate"],
   .mpd-input[data-submit-error="true"] {
     animation: none !important;
@@ -2398,6 +2664,8 @@ onBeforeUnmount(() => {
   .mpd-hover-card[data-state="open"],
   .mpd-hover-preview,
   .mpd-hover-preview[data-state="open"],
+  .mpd-error-inner,
+  .mpd-error-region[data-open="true"] .mpd-error-inner,
   .mpd-list-row-content,
   .mpd-list-row[data-state="entering"] .mpd-list-row-content,
   .mpd-list-row[data-state="leaving"] .mpd-list-row-content,

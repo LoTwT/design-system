@@ -458,6 +458,7 @@ async function verifyBrowserBehavior() {
       expect(allEqualSeconds(computedMotion.popIn, 0.34), `--animate-pop-in must compute to 0.34s; received ${computedMotion.popIn}`)
 
       const motionCounts = await page.evaluate(() => ({
+        tabs: [...document.querySelectorAll("[data-motion-tab]")].map(el => el.getAttribute("data-motion-tab")),
         scales: [...document.querySelectorAll("[data-scale]")].map(el => el.getAttribute("data-scale")),
         controlsHeight: document.querySelector("[data-motion-controls]")?.getBoundingClientRect().height ?? 0,
         contentWidth: document.querySelector(".VPDoc .content-container")?.clientWidth ?? 0,
@@ -467,6 +468,10 @@ async function verifyBrowserBehavior() {
         composites: document.querySelectorAll("[data-composite-token]").length,
         animations: document.querySelectorAll("[data-animate-token]").length,
       }))
+      expect(
+        JSON.stringify(motionCounts.tabs) === JSON.stringify(["tokens", "micro", "patterns"]),
+        `Motion page must expose 3 section tabs (tokens/micro/patterns); received ${JSON.stringify(motionCounts.tabs)}`,
+      )
       expect(
         JSON.stringify(motionCounts.scales) === JSON.stringify(["1", "0.75", "2", "4"]),
         `Motion page must expose 1x/0.75x/2x/4x speed buttons; received ${JSON.stringify(motionCounts.scales)}`,
@@ -517,6 +522,10 @@ async function verifyBrowserBehavior() {
       expect(Math.abs(Number.parseFloat(animDurations4x.fadeIn) - 0.72) < 0.01, `4x animate-fade-in must compute to 0.72s; received ${animDurations4x.fadeIn}`)
       expect(Math.abs(Number.parseFloat(animDurations4x.popIn) - 1.36) < 0.01, `4x animate-pop-in must compute to 1.36s; received ${animDurations4x.popIn}`)
 
+      // Switch to Tab 2: Micro & Overlays
+      await page.locator('[data-motion-tab="micro"]').click()
+      await page.waitForFunction(() => !document.querySelector('[data-motion-tabpanel="micro"]')?.hasAttribute("hidden"))
+
       // Inspect Popover asymmetric [data-state="closing"] transition at 4x (480ms window) before resetting to 1x.
       await page.locator("[data-popover-toggle]").click()
       await page.waitForFunction(() => document.querySelector("[data-popover-panel]")?.getAttribute("data-state") === "open")
@@ -535,6 +544,19 @@ async function verifyBrowserBehavior() {
       // Reset playback scale to 1x before testing remaining micro & component pattern interactions.
       await page.locator('[data-scale="1"]').click()
 
+      // Tactile async button, sliding segmented tabs, switch + SVG checkmark
+      await page.locator("[data-tactile-secondary]").click()
+      await page.waitForFunction(() => document.querySelector("[data-tactile-secondary]")?.getAttribute("data-state") === "saved")
+
+      await page.locator('[data-micro-tab="curves"]').click()
+      const microTabSelected = await page.locator('[data-micro-tab="curves"]').getAttribute("aria-selected")
+      expect(microTabSelected === "true", `Sliding segmented tab must select curves; received ${microTabSelected}`)
+
+      await page.locator("[data-tactile-checkbox]").click()
+      const checkPressed = await page.locator("[data-tactile-checkbox]").getAttribute("aria-pressed")
+      expect(checkPressed === "false", `SVG checkmark button must toggle aria-pressed; received ${checkPressed}`)
+      await page.locator("[data-tactile-checkbox]").click()
+
       await page.locator('[data-accordion-trigger="grid-rows"]').click()
       const accordionState = await page.locator('[data-accordion-panel="grid-rows"]').evaluate(el => ({
         open: el.getAttribute("data-open"),
@@ -545,7 +567,18 @@ async function verifyBrowserBehavior() {
         `Accordion panel must open at 420ms (--motion-duration-layout); received ${JSON.stringify(accordionState)}`,
       )
 
-      // Toast notifications stay capped at max 3 items
+      // Modal (340ms) and Side Drawer (420ms)
+      await page.locator("[data-modal-open]").click()
+      await page.waitForFunction(() => document.querySelector("[data-modal-backdrop]")?.getAttribute("data-open") === "true")
+      await page.locator("[data-modal-close]").click()
+      await page.waitForFunction(() => document.querySelector("[data-modal-backdrop]")?.getAttribute("data-open") === "false")
+
+      await page.locator("[data-drawer-open]").click()
+      await page.waitForFunction(() => document.querySelector("[data-drawer-backdrop]")?.getAttribute("data-open") === "true")
+      await page.locator("[data-drawer-close]").click()
+      await page.waitForFunction(() => document.querySelector("[data-drawer-backdrop]")?.getAttribute("data-open") === "false")
+
+      // Toast notifications stay capped at max 3 items + 7-item stagger cap
       await page.locator("[data-toast-stack]").click()
       await page.waitForFunction(() => document.querySelectorAll("[data-toast-item]").length === 3)
       await page.locator("[data-toast-trigger]").click()
@@ -557,19 +590,57 @@ async function verifyBrowserBehavior() {
       }
       await page.waitForFunction(() => document.querySelectorAll("[data-toast-item]").length === 0)
 
+      const staggerItemCount = await page.locator("[data-stagger-item]").count()
+      expect(staggerItemCount === 7, `Stagger cap demo must render 7 rows; received ${staggerItemCount}`)
+      await page.locator("[data-stagger-enter]").click()
+
       // Expand & copy at least one CSS recipe
       await page.locator('[data-recipe-toggle="micro-tactile"]').click()
       const recipeExpanded = await page.locator('[data-recipe-toggle="micro-tactile"]').getAttribute("aria-expanded")
       expect(recipeExpanded === "true", `CSS recipe disclosure must expand; received ${recipeExpanded}`)
       await page.locator('[data-recipe-copy="micro-tactile"]').click()
 
-      // 6 component motion patterns: Skeleton toggle, Hover Label click & Card, Form invalid nudge, List add/remove, View Switch, Drag & Drop FLIP & Ink border
+      // Check touch targets (>= 44x44) and inline code inside Tab 2 (Micro & Overlays)
+      const microChecks = await page.evaluate(() => {
+        const controls = [...document.querySelectorAll("[data-motion-micro-demos] button, [data-motion-micro-demos] a")]
+        const undersizedTargets = controls
+          .filter((el) => {
+            const rect = el.getBoundingClientRect()
+            return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44)
+          })
+          .map(el => `${el.tagName}:${el.className}:${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`)
+        const codes = [...document.querySelectorAll("[data-motion-micro-demos] code")]
+        const undersizedCode = codes.filter(el => Number.parseFloat(getComputedStyle(el).fontSize) < 12).map(el => el.textContent?.trim())
+        const transitioningCode = codes.filter(el => getComputedStyle(el).transitionDuration.split(",").some(d => Number.parseFloat(d) !== 0)).map(el => el.textContent?.trim())
+        return { undersizedTargets, undersizedCode, transitioningCode, codeCount: codes.length }
+      })
+      expect(microChecks.undersizedTargets.length === 0, `Micro demo controls must be >= 44x44; undersized: ${microChecks.undersizedTargets.join(", ")}`)
+      expect(microChecks.codeCount > 0 && microChecks.undersizedCode.length === 0 && microChecks.transitioningCode.length === 0, `Micro inline code must be >= 12px with 0s transition; received ${JSON.stringify(microChecks)}`)
+
+      // Switch to Tab 3: Component Patterns
+      await page.locator('[data-motion-tab="patterns"]').click()
+      await page.waitForFunction(() => !document.querySelector('[data-motion-tabpanel="patterns"]')?.hasAttribute("hidden"))
+
+      // Regression: all 3 Hover Intent popups must have opacity === "0" when closed
+      const closedHoverOpacities = await page.evaluate(() => ({
+        label: getComputedStyle(document.querySelector("[data-hover-label-popup]")).opacity,
+        card: getComputedStyle(document.querySelector("[data-hover-card-popup]")).opacity,
+        preview: getComputedStyle(document.querySelector("[data-hover-preview-popup]")).opacity,
+      }))
+      expect(
+        closedHoverOpacities.label === "0"
+        && closedHoverOpacities.card === "0"
+        && closedHoverOpacities.preview === "0",
+        `Closed Hover Intent popups must have opacity 0; received ${JSON.stringify(closedHoverOpacities)}`,
+      )
+
+      // 6 component motion patterns: Skeleton toggle, Hover Label click & Card copy, Form invalid nudge, List zero-gap add/remove, View Switch, Drag & Drop FLIP, Ink border & Demo reorder
       await page.locator("[data-skeleton-toggle]").click()
       await page.waitForFunction(() => document.querySelector('[data-skeleton-active="false"]') !== null)
       await page.locator("[data-skeleton-toggle]").click()
       await page.waitForFunction(() => document.querySelector('[data-skeleton-active="true"]') !== null)
 
-      // Mouse click on Label toolbar button must keep tooltip hidden (focus does not reopen on pointer press)
+      // Mouse click on Label toolbar button must keep tooltip hidden
       await page.locator('[data-label-tool="bold"]').click()
       const labelAfterMouseClick = await page.locator("[data-hover-label-popup]").getAttribute("data-state")
       expect(
@@ -580,6 +651,8 @@ async function verifyBrowserBehavior() {
       await page.locator("[data-hover-card-trigger]").click()
       const hoverCardState = await page.locator("[data-hover-card-popup]").getAttribute("data-state")
       expect(hoverCardState === "open", `Hover card trigger click must open card; received ${hoverCardState}`)
+      await page.locator("[data-hover-card-copy]").click()
+      await page.waitForFunction(() => document.querySelector("[data-hover-card-copy]")?.getAttribute("data-copied") === "true")
       await page.keyboard.press("Escape")
       const hoverCardClosed = await page.locator("[data-hover-card-popup]").getAttribute("data-state")
       expect(hoverCardClosed === "closed", `Escape must close hover card; received ${hoverCardClosed}`)
@@ -604,6 +677,8 @@ async function verifyBrowserBehavior() {
         `Invalid form submit must show inline error and trigger 260ms nudge animation; received ${JSON.stringify(formInvalidState)}`,
       )
 
+      const listGap = await page.locator("[data-list-container]").evaluate(el => getComputedStyle(el).rowGap)
+      expect(listGap === "0px" || listGap === "normal", `List container must use 0px gap so inner padding collapses cleanly; received ${listGap}`)
       const listCountBefore = await page.locator("[data-list-item]").count()
       await page.locator("[data-list-add]").click()
       await page.waitForFunction(expected => document.querySelectorAll("[data-list-item]").length === expected, listCountBefore + 1)
@@ -638,7 +713,6 @@ async function verifyBrowserBehavior() {
       try {
         await page.mouse.move(dragBox.x + 24, dragBox.y + dragBox.height / 2 + 20)
         await page.waitForFunction(() => document.querySelector('[data-dnd-item][data-dragging="true"]') !== null)
-        // Wait for the 120ms border-color transition to settle to --border-strong.
         await page.waitForFunction(() => {
           const dragging = document.querySelector('[data-dnd-item][data-dragging="true"]')
           if (!dragging)
@@ -674,46 +748,52 @@ async function verifyBrowserBehavior() {
         })
       }
 
-      // Check inline code font-size (>= 12px) and zero residual .vp-doc transition
-      const inlineCodeCheck = await page.evaluate(() => {
-        const codes = [...document.querySelectorAll("[data-motion-section] code, [data-motion-micro-demos] code, [data-motion-pattern-demos] code")]
-        const undersized = []
-        const transitioning = []
-        for (const el of codes) {
-          const style = getComputedStyle(el)
-          const size = Number.parseFloat(style.fontSize)
-          if (size < 12)
-            undersized.push(`${el.textContent?.trim()}:${style.fontSize}`)
-          if (style.transitionDuration.split(",").some(d => Number.parseFloat(d) !== 0))
-            transitioning.push(`${el.textContent?.trim()}:${style.transitionDuration}`)
-        }
-        return { count: codes.length, undersized, transitioning }
-      })
-      expect(
-        inlineCodeCheck.count > 0 && inlineCodeCheck.undersized.length === 0 && inlineCodeCheck.transitioning.length === 0,
-        `Motion inline code must stay >= 12px with zero transition; received ${JSON.stringify(inlineCodeCheck)}`,
+      // Demo reorder button automatically reorders the first item to index 2
+      const firstIdBeforeDemo = await page.locator("[data-dnd-item]").first().getAttribute("data-dnd-item")
+      await page.locator("[data-dnd-demo]").click()
+      await page.waitForFunction(
+        expectedId => document.querySelectorAll("[data-dnd-item]")[2]?.getAttribute("data-dnd-item") === expectedId,
+        firstIdBeforeDemo,
       )
 
-      // Check touch targets (>= 44x44) inside the new micro & pattern demos
-      const undersizedMotionTargets = await page.evaluate(() => {
-        const controls = [...document.querySelectorAll("[data-motion-micro-demos] button, [data-motion-micro-demos] a, [data-motion-pattern-demos] button, [data-motion-pattern-demos] input")]
-        return controls
+      // Check touch targets (>= 44x44) and inline code inside Tab 3 (Component Patterns)
+      const patternChecks = await page.evaluate(() => {
+        const controls = [...document.querySelectorAll("[data-motion-pattern-demos] button, [data-motion-pattern-demos] input")]
+        const undersizedTargets = controls
           .filter((el) => {
             const rect = el.getBoundingClientRect()
             return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44)
           })
           .map(el => `${el.tagName}:${el.className}:${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`)
+        const codes = [...document.querySelectorAll("[data-motion-pattern-demos] code")]
+        const undersizedCode = codes.filter(el => Number.parseFloat(getComputedStyle(el).fontSize) < 12).map(el => el.textContent?.trim())
+        const transitioningCode = codes.filter(el => getComputedStyle(el).transitionDuration.split(",").some(d => Number.parseFloat(d) !== 0)).map(el => el.textContent?.trim())
+        return { undersizedTargets, undersizedCode, transitioningCode, codeCount: codes.length }
       })
-      expect(
-        undersizedMotionTargets.length === 0,
-        `Motion interactive controls must be >= 44x44; undersized: ${undersizedMotionTargets.join(", ")}`,
-      )
+      expect(patternChecks.undersizedTargets.length === 0, `Pattern demo controls must be >= 44x44; undersized: ${patternChecks.undersizedTargets.join(", ")}`)
+      expect(patternChecks.codeCount > 0 && patternChecks.undersizedCode.length === 0 && patternChecks.transitioningCode.length === 0, `Pattern inline code must be >= 12px with 0s transition; received ${JSON.stringify(patternChecks)}`)
 
-      for (const width of [1280, 320]) {
-        await page.setViewportSize({ height: 844, width })
-        const motionLayout = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }))
-        expect(motionLayout.scroll <= motionLayout.client, `Motion page must not overflow at ${width}px; received ${motionLayout.scroll}px in ${motionLayout.client}px`)
+      // Hash / TOC linkage automatically switches active tab
+      await page.evaluate(() => {
+        window.location.hash = "#micro-interactions-overlays"
+      })
+      await page.waitForFunction(() => document.querySelector('[data-motion-tab="micro"]')?.getAttribute("aria-selected") === "true")
+      await page.evaluate(() => {
+        window.location.hash = "#component-motion-patterns"
+      })
+      await page.waitForFunction(() => document.querySelector('[data-motion-tab="patterns"]')?.getAttribute("aria-selected") === "true")
+
+      // Verify all 3 tabs have zero horizontal overflow at 1280px and 320px
+      for (const tab of ["tokens", "micro", "patterns"]) {
+        await page.locator(`[data-motion-tab="${tab}"]`).click()
+        await page.waitForFunction(target => !document.querySelector(`[data-motion-tabpanel="${target}"]`)?.hasAttribute("hidden"), tab)
+        for (const width of [1280, 320]) {
+          await page.setViewportSize({ height: 844, width })
+          const motionLayout = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }))
+          expect(motionLayout.scroll <= motionLayout.client, `Motion page tab "${tab}" must not overflow at ${width}px; received ${motionLayout.scroll}px in ${motionLayout.client}px`)
+        }
       }
+      await page.locator('[data-motion-tab="tokens"]').click()
       expect(motionErrors.length === 0, `Motion page interactions produced errors: ${motionErrors.join("; ")}`)
     }
     finally {
@@ -729,6 +809,8 @@ async function verifyBrowserBehavior() {
     expect(scaleButtonsDisabled, "Speed scale buttons must be disabled under prefers-reduced-motion: reduce")
     expect(await page.locator("[data-reduced-motion-notice]").isVisible(), "Reduced motion notice must render under prefers-reduced-motion: reduce")
 
+    // Tab 1 (Tokens & Curves) under reduced motion
+    await page.locator('[data-motion-tab="tokens"]').click()
     await page.locator("[data-play-durations]").click()
     await page.locator("[data-play-roles]").click()
     await page.locator("[data-race-curves]").click()
@@ -758,11 +840,53 @@ async function verifyBrowserBehavior() {
       `All active animation specimens must compute to 0s under reduced motion; received ${JSON.stringify(reducedMotionDurations.animations)}`,
     )
 
-    // Verify new micro & pattern demos obey prefers-reduced-motion: reduce across active states
+    // Tab 2 (Micro & Overlays) under reduced motion
+    await page.locator('[data-motion-tab="micro"]').click()
+    await page.waitForFunction(() => !document.querySelector('[data-motion-tabpanel="micro"]')?.hasAttribute("hidden"))
     await page.locator("[data-popover-toggle]").click()
     await page.waitForFunction(() => document.querySelector("[data-popover-panel]")?.getAttribute("data-state") === "open")
     await page.locator("[data-toast-trigger]").click()
     await page.waitForFunction(() => document.querySelectorAll("[data-toast-item]").length >= 1)
+    await page.locator("[data-stagger-enter]").click()
+    await page.locator("[data-modal-open]").click()
+    await page.waitForFunction(() => document.querySelector("[data-modal-backdrop]")?.getAttribute("data-open") === "true")
+    const reducedMicro = await page.evaluate(() => {
+      const transitionSelectors = [
+        "[data-motion-micro-demos] .mmd-elev-card",
+        "[data-motion-micro-demos] .mmd-acc-panel",
+        "[data-popover-panel]",
+        "[data-toast-item]",
+        "[data-modal-backdrop]",
+        "[data-modal-dialog]",
+        "[data-drawer-panel]",
+      ]
+      const transitions = transitionSelectors.flatMap(sel =>
+        [...document.querySelectorAll(sel)].map(el => ({ sel, dur: getComputedStyle(el).transitionDuration })),
+      )
+      const transforms = ["[data-popover-panel]", "[data-toast-item]", "[data-modal-dialog]", "[data-drawer-panel]"].flatMap(sel =>
+        [...document.querySelectorAll(sel)].map(el => ({ sel, transform: getComputedStyle(el).transform })),
+      )
+      const staggerAnims = [...document.querySelectorAll("[data-stagger-item]")].map(el => getComputedStyle(el).animationName)
+      return { transitions, transforms, staggerAnims }
+    })
+    await page.locator("[data-modal-close]").click()
+    expect(
+      reducedMicro.transitions.length > 0 && reducedMicro.transitions.every(entry => isZero(entry.dur)),
+      `Active micro/overlay transitions must compute to 0s under reduced motion; received ${JSON.stringify(reducedMicro.transitions)}`,
+    )
+    expect(
+      reducedMicro.transforms.length > 0
+      && reducedMicro.transforms.every(entry => entry.transform === "none" || entry.transform === "matrix(1, 0, 0, 1, 0, 0)"),
+      `Active micro/overlay elements must have zero displacement/scale under reduced motion; received ${JSON.stringify(reducedMicro.transforms)}`,
+    )
+    expect(
+      reducedMicro.staggerAnims.every(name => name === "none"),
+      `Stagger items must disable keyframe animation under reduced motion; received ${JSON.stringify(reducedMicro.staggerAnims)}`,
+    )
+
+    // Tab 3 (Component Patterns) under reduced motion
+    await page.locator('[data-motion-tab="patterns"]').click()
+    await page.waitForFunction(() => !document.querySelector('[data-motion-tabpanel="patterns"]')?.hasAttribute("hidden"))
     await page.locator("[data-hover-card-trigger]").click()
     await page.locator('[data-hover-preview-row="motion-spec"]').click()
     await page.locator("[data-form-submit-invalid]").click()
@@ -797,10 +921,6 @@ async function verifyBrowserBehavior() {
       await page.waitForFunction(() => document.querySelector('[data-dnd-item][data-dragging="true"]') !== null)
       reducedNewDemos = await page.evaluate(() => {
         const selectors = [
-          "[data-motion-micro-demos] .mmd-elev-card",
-          "[data-motion-micro-demos] .mmd-acc-panel",
-          "[data-popover-panel]",
-          "[data-toast-item]",
           "[data-hover-card-popup]",
           "[data-hover-preview-popup]",
           "[data-motion-pattern-demos] .mpd-error-region",
@@ -814,8 +934,6 @@ async function verifyBrowserBehavior() {
           [...document.querySelectorAll(sel)].map(el => ({ sel, dur: getComputedStyle(el).transitionDuration })),
         )
         const noDisplacementSelectors = [
-          "[data-popover-panel]",
-          "[data-toast-item]",
           "[data-hover-card-popup]",
           "[data-hover-preview-popup]",
           "[data-list-item] .mpd-list-row-content",
@@ -842,12 +960,12 @@ async function verifyBrowserBehavior() {
 
     expect(
       reducedNewDemos.transitions.length > 0 && reducedNewDemos.transitions.every(entry => isZero(entry.dur)),
-      `All active micro/pattern transitions must compute to 0s under reduced motion; received ${JSON.stringify(reducedNewDemos.transitions)}`,
+      `All active pattern transitions must compute to 0s under reduced motion; received ${JSON.stringify(reducedNewDemos.transitions)}`,
     )
     expect(
       reducedNewDemos.transforms.length > 0
       && reducedNewDemos.transforms.every(entry => entry.transform === "none" || entry.transform === "matrix(1, 0, 0, 1, 0, 0)"),
-      `Active reduced-motion demos must have zero displacement/scale; received ${JSON.stringify(reducedNewDemos.transforms)}`,
+      `Active reduced-motion pattern demos must have zero displacement/scale; received ${JSON.stringify(reducedNewDemos.transforms)}`,
     )
     expect(
       reducedNewDemos.skeletonAnim === "none",

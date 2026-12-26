@@ -122,8 +122,9 @@ onBeforeUnmount(() => {
   display: grid;
   gap: 0;
   min-width: 0;
+  margin-top: auto;
   border-top: var(--border-width-surface) solid var(--border-subtle);
-  padding-top: var(--spacing-3);
+  padding-top: var(--spacing-2);
 }
 
 .mrd-bar {
@@ -131,7 +132,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-2);
+  gap: var(--spacing-1);
 }
 
 .mrd-btn {
