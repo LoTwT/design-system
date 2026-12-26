@@ -75,7 +75,10 @@
       "status-info": "var(--color-info-500)",
       "status-info-fg": "var(--color-info-700)",
       "status-info-bg": "var(--color-info-50)",
-      "status-info-border": "var(--color-info-700)"
+      "status-info-border": "var(--color-info-700)",
+      "scrollbar-thumb": "rgb(22 22 21 / 0.22)",
+      "scrollbar-thumb-hover": "rgb(22 22 21 / 0.36)",
+      "scrollbar-track": "transparent"
     },
     "ink": {
       "surface-canvas": "#131318",
@@ -118,6 +121,9 @@
       "status-info-fg": "#8dc5ff",
       "status-info-bg": "var(--color-info-950)",
       "status-info-border": "var(--color-info-500)",
+      "scrollbar-thumb": "rgb(232 231 236 / 0.24)",
+      "scrollbar-thumb-hover": "rgb(232 231 236 / 0.38)",
+      "scrollbar-track": "transparent",
       "shadow-card": "var(--shadow-none)",
       "shadow-panel": "var(--shadow-none)",
       "color-syntax-keyword": "#d6c2ff",

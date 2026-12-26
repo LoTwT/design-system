@@ -21,7 +21,7 @@
 - Foundation tokens through Tailwind CSS v4 `@theme static`.
 - Runtime semantic variables through `:root` (Paper) and `.dark` (Ink), including the V0.1 long-form `--reading-*` layer.
 - Base styles.
-- Focus and touch target utilities.
+- Focus, touch target, and opt-in scrollbar utilities.
 - Optional self-hosted font assets for Bricolage Grotesque, Space Mono, Literata, and original LXGW WenKai (`400` / `500` for Chinese text).
 
 The semantic roles and the `--border-width-surface` / `--border-width-control` structure roles are consumer-facing.

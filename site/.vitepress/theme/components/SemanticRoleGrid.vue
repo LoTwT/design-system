@@ -5,7 +5,7 @@ import lightCss from "../../../../packages/theme/src/semantic/light.css?raw"
 import { byPrefix, parseTokens } from "./token-utils"
 
 const props = defineProps<{
-  prefix: "surface-" | "text-" | "border-" | "accent-" | "focus-ring-" | "status-"
+  prefix: "surface-" | "text-" | "border-" | "accent-" | "focus-ring-" | "status-" | "scrollbar-"
   layout?: "surface" | "table" | "focus" | "status"
 }>()
 
@@ -34,6 +34,9 @@ const roleDescriptions: Record<string, string> = {
   "focus-ring-shadow": "Outer halo on neutral surfaces",
   "focus-ring-on-accent-color": "Outline color on primary accent controls",
   "focus-ring-on-accent-shadow": "Outer halo on primary accent controls",
+  "scrollbar-thumb": "Thumb color for opt-in scrollbar-thin",
+  "scrollbar-thumb-hover": "Hover thumb color for legacy WebKit fallback",
+  "scrollbar-track": "Track background (transparent by default)",
 }
 
 const statusFamilies = [
@@ -91,6 +94,9 @@ function formatComputedColor(raw: string): string {
       ? Number.parseFloat(rawAlpha) / 100
       : Number.parseFloat(rawAlpha)
   }
+
+  if (Number.isFinite(alpha) && alpha === 0 && r === 0 && g === 0 && b === 0)
+    return "transparent"
 
   if (Number.isFinite(alpha) && alpha < 0.999) {
     const pct = Math.round(alpha * 100)

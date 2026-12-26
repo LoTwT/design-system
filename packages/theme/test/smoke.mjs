@@ -134,6 +134,13 @@ function compiledRuleText(selector) {
     throw new Error(`Expected one compiled ${selector} rule`)
   return rules[0].toString().replace(/\s+/g, " ")
 }
+function compiledRulesText(selector) {
+  const rules = []
+  compiled.walkRules(selector, rule => rules.push(rule))
+  if (rules.length === 0)
+    throw new Error(`Expected at least one compiled ${selector} rule`)
+  return rules.map(rule => rule.toString().replace(/\s+/g, " ")).join(" ")
+}
 const namespaceSelectors = new Set()
 postcss.parse(readFileSync(namespaceOutput, "utf8")).walkRules(rule => namespaceSelectors.add(rule.selector))
 const utilitySelector = utility => `.${utility.replace(/[^\w-]/g, character => `\\${character}`)}`
@@ -169,6 +176,30 @@ for (const [utility, fallbacks] of [
     if (!text.includes(fallback))
       throw new Error(`Compiled .${utility} must keep fallback: ${fallback}`)
   }
+}
+
+const scrollbarThinText = compiledRulesText(".scrollbar-thin")
+for (const fragment of [
+  "scrollbar-width: thin;",
+  "scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);",
+  "@media (prefers-contrast: more) { scrollbar-color: var(--border-strong) var(--scrollbar-track); }",
+  "@media (forced-colors: active) { scrollbar-color: auto; }",
+  "@supports not (scrollbar-color: auto)",
+  "&::-webkit-scrollbar { width: 6px; height: 6px; }",
+  "&::-webkit-scrollbar-track { background: var(--scrollbar-track); }",
+  "&::-webkit-scrollbar-thumb { border-radius: var(--radius-full); background: var(--scrollbar-thumb); }",
+  "&::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }",
+]) {
+  if (!scrollbarThinText.includes(fragment))
+    throw new Error(`Compiled .scrollbar-thin must keep: ${fragment}`)
+}
+const scrollbarNoneText = compiledRulesText(".scrollbar-none")
+for (const fragment of [
+  "scrollbar-width: none;",
+  "&::-webkit-scrollbar { display: none; }",
+]) {
+  if (!scrollbarNoneText.includes(fragment))
+    throw new Error(`Compiled .scrollbar-none must keep: ${fragment}`)
 }
 
 const themeOnlyAst = postcss.parse(themeOnlyCss, { from: themeOnlyOutput })
@@ -495,6 +526,8 @@ const requiredOutput = [
   ["focus ring utility", ".focus-ring"],
   ["focus ring on accent utility", ".focus-ring-on-accent"],
   ["touch target utility", ".touch-target"],
+  ["scrollbar thin utility", ".scrollbar-thin"],
+  ["scrollbar none utility", ".scrollbar-none"],
   ["surface semantic var", "--surface-canvas"],
   ["text semantic var", "--text-primary"],
   ["reading foreground var", "--reading-fg"],
@@ -508,6 +541,9 @@ const requiredOutput = [
   ["warning status background var", "--status-warning-bg"],
   ["danger status border var", "--status-danger-border"],
   ["info status foreground var", "--status-info-fg"],
+  ["scrollbar thumb semantic var", "--scrollbar-thumb"],
+  ["scrollbar thumb hover semantic var", "--scrollbar-thumb-hover"],
+  ["scrollbar track semantic var", "--scrollbar-track"],
   ["surface border role var", "--border-width-surface"],
   ["control border role var", "--border-width-control"],
   ["dark selector", ".dark"],
@@ -534,6 +570,8 @@ const forbiddenThemeOnlyOutput = [
   ["font-face declaration", "@font-face"],
   ["bundled font asset", ".woff2"],
   ["package-level reduced motion override", "@media (prefers-reduced-motion: reduce)"],
+  ["global scrollbar-width rule", "scrollbar-width"],
+  ["global scrollbar-color rule", "scrollbar-color"],
 ].filter(([, needle]) => themeOnlyCss.includes(needle))
 
 const requiredFiles = [

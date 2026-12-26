@@ -8,7 +8,7 @@ This file enumerates the variables `@ayingott/theme` ships in V0 so you do not h
 foundation/  → raw palette and scales        (--color-*, --spacing-*, --text-*, …)
 layers/      → structural primitives         (--z-*, --breakpoint-*, --container-*, …)
 semantic/    → consumer-facing API           (--surface-*, --text-*, --border-*, …)
-utilities/   → focus + touch-target classes  (.focus-ring, .touch-target, …)
+utilities/   → focus + touch-target + scrollbar (.focus-ring, .touch-target, .scrollbar-thin, …)
 base.css     → minimal element resets
 ```
 
@@ -79,6 +79,16 @@ Paper is the default `:root` mapping. Ink overrides the same names under `.dark`
 | `--status-info` | `--color-info-500` `#2f82df` | `#8dc5ff` |
 
 Each status also exposes `-fg`, `-bg`, and `-border` roles. Paper uses the `700` foreground/border on the `50` background; Ink uses the bright foreground on the `950` background with the `500` border.
+
+### Scrollbar (opt-in)
+
+| Variable | Light | Dark |
+| --- | --- | --- |
+| `--scrollbar-thumb` | `rgb(22 22 21 / 0.22)` | `rgb(232 231 236 / 0.24)` |
+| `--scrollbar-thumb-hover` | `rgb(22 22 21 / 0.36)` | `rgb(232 231 236 / 0.38)` |
+| `--scrollbar-track` | `transparent` | `transparent` |
+
+`base.css` does not modify native scrollbars. These variables are opt-in for `scrollbar-thin` or consumer CSS such as `html { scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }`.
 
 ### Reading
 
@@ -183,10 +193,11 @@ Each status also exposes `-fg`, `-bg`, and `-border` roles. Paper uses the `700`
 
 ## Utilities
 
-`@ayingott/theme` ships three utility families (8 static `@utility` classes). They are static utility classes, not Tailwind variants.
+`@ayingott/theme` ships four utility families (10 static `@utility` classes). They are static utility classes, not Tailwind variants.
 
 - `.focus-ring` / `.focus-ring-inset` / `.focus-ring-on-accent` — applies `--focus-ring-color` / `--focus-ring-on-accent-color` outline + matching halo. Use `inset` on inputs, `on-accent` on primary accent buttons, and plain `focus-ring` on neutral controls.
 - `.touch-target` — sets `min-width` and `min-height` to `--touch-target-min` (44px). `.touch-target-inline` sets only the minimum height plus horizontal padding. Consumers choose a layout such as `inline-flex` that honors minimum sizes; ordinary inline links ignore them. Note that composing `--size-control-md` (`40px`) with `touch-target` expands height to `44px`.
+- `.scrollbar-thin` / `.scrollbar-none` — opt-in scrollbar utilities. `.scrollbar-thin` sets standard `scrollbar-width: thin` and `scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track)` (preserving macOS overlay scrollbars), adds a `::-webkit-scrollbar` fallback only under `@supports not (scrollbar-color: auto)`, switches the thumb to `--border-strong` under `prefers-contrast: more`, and resets `scrollbar-color: auto` under `forced-colors: active`. `.scrollbar-none` hides the bar while preserving scrollability.
 - `.shadow-card` / `.shadow-panel` / `.shadow-focus` — runtime shadow utilities that follow the active mode.
 
 Anything else you want — color utilities, spacing utilities, layout utilities — comes from Tailwind v4 reading the `@theme` block, not from a file in this package.

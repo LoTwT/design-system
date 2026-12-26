@@ -32,6 +32,12 @@ Status text and banners should use the verified foreground (`-fg`), background (
 
 <SemanticRoleGrid prefix="status-" layout="status" />
 
+## Scrollbar
+
+Scrollbar variables are opt-in runtime tokens used by `scrollbar-thin` or direct consumer CSS; `base.css` leaves native scrollbars untouched. See [Scrollbar](/utilities/scrollbar) for interactive previews.
+
+<SemanticRoleGrid prefix="scrollbar-" layout="table" />
+
 ## Usage guidance
 
 Use `--text-muted` for active muted UI copy such as helper text and metadata; disabled controls are a separate case. A physical color utility such as `text-neutral-600` can still serve decorative or explicitly fixed-color work, but it is not the default for semantic copy.
