@@ -193,6 +193,7 @@ try {
     const requiredOutput = [
       "--surface-canvas",
       "--reading-link",
+      "--reading-code-font-size",
       ".bg-lavender-500",
       ".font-display",
       ".font-reading",

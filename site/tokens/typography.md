@@ -20,4 +20,6 @@ WenKai ships real `400` (Regular) and `500` (Medium) faces. Use `font-medium` fo
 
 Readable body copy uses `--text-base` (`16px`) or `--text-sm` (`14px`); auxiliary metadata must not drop below `--text-xs` (`12px`). `--text-2xs` (`10px`) is restricted. Use `font-variant-numeric: tabular-nums` for dynamic or column-aligned numerals.
 
+`--text-5xl` (`1.1`), `--text-6xl` (`1.05`), and `--text-7xl` (`1`) use display line heights tighter than the native line boxes of Bricolage Grotesque, Literata, and Space Mono. Do not pair them directly with `overflow: hidden` or `line-clamp`, which clips descenders (`g`, `y`, `p`, `q`, `j`).
+
 <TypeScale />

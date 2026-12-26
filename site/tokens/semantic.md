@@ -49,6 +49,7 @@ colors and adds a font-relative measure for body copy.
 | --- | --- |
 | `--reading-font-body` | `var(--font-reading)` |
 | `--reading-font-heading` | `var(--font-reading)` |
+| `--reading-font-mono` | `var(--font-mono)` |
 | `--reading-measure` | `65ch` |
 | `--reading-font-size` | `var(--text-lg)` |
 | `--reading-line-height` | `var(--leading-reading)` |
@@ -58,9 +59,18 @@ colors and adds a font-relative measure for body copy.
 | `--reading-bg` | `var(--surface-canvas)` |
 | `--reading-fg-muted` | `var(--text-secondary)` |
 | `--reading-link` | `var(--text-accent)` |
+| `--reading-link-hover` | Light: `var(--color-lavender-800)`; dark: `var(--color-lavender-200)` |
+| `--reading-accent` | `var(--accent-primary)` |
+| `--reading-code-fg` | `var(--text-primary)` |
 | `--reading-code-bg` | `var(--surface-subtle)` |
+| `--reading-code-font-size` | `0.9375em` |
+| `--reading-rule` | `var(--border-subtle)` |
 | `--reading-focus` | `var(--focus-ring-color)` |
 | `--reading-focus-shadow` | `var(--focus-ring-shadow)` |
+| `--reading-scale-h1` | `var(--text-3xl)` |
+| `--reading-scale-h2` | `var(--text-2xl)` |
+| `--reading-scale-h3` | `var(--text-xl)` |
+| `--reading-scale-h4` | `var(--text-lg)` |
 
 Use `--reading-measure` for the body text column. Use
 `--container-reading` or `--layout-prose-width` for the outer layout shell.

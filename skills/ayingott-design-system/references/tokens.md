@@ -100,6 +100,7 @@ Each status also exposes `-fg`, `-bg`, and `-border` roles. Paper uses the `700`
 | `--reading-accent` | `var(--accent-primary)` |
 | `--reading-code-fg` | `var(--text-primary)` |
 | `--reading-code-bg` | `var(--surface-subtle)` |
+| `--reading-code-font-size` | `0.9375em` |
 | `--reading-rule` | `var(--border-subtle)` |
 | `--reading-focus` | `var(--focus-ring-color)` |
 | `--reading-focus-shadow` | `var(--focus-ring-shadow)` |

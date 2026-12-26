@@ -67,6 +67,8 @@ The two WenKai WOFF2 files preserve all upstream glyphs: Regular is **7.65 MiB**
 
 Emoji/text presentation selectors (`FE0E` / `FE0F`) are excluded, so English text such as `Hello ❤️` does not trigger a Chinese font download.
 
+On English-only pages, isolated Chinese UI controls (such as a `中文` language switcher) must not inherit `var(--font-sans)` or other package font tokens. Override them with a system font stack (`system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`) or an inline SVG so a single Han character does not trigger the 7.65 MiB WenKai download.
+
 `fonts.css` registers the unmodified upstream LXGW WenKai files under the opt-in CSS `@font-face` family alias `"LXGW WenKai Opt-In"`. Without `fonts.css`, that scoped alias matches nothing, so a locally installed `"LXGW WenKai"` cannot take over Latin body or monospace code text.
 
 Loaded webfonts take priority over system fallbacks. If they are unavailable, the browser follows each role's fallback stack. Chinese body/display text can fall back through `system-ui`, PingFang SC, Hiragino Sans GB, Microsoft YaHei, and `sans-serif`; reading and mono keep their role-specific fallbacks. Rendering can still vary slightly with the operating system.
