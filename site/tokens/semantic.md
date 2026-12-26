@@ -38,18 +38,7 @@ Use `--text-muted` for active muted UI copy such as helper text and metadata; di
 
 Names such as `--surface-subtle`, `--surface-muted`, and `--accent-soft` express mode-relative intent. They do not promise the same alpha, literal color, or visual weight across Paper and Ink.
 
-## Interaction and status roles
-
-| Intent | Variables |
-| --- | --- |
-| Primary action foreground | `--accent-contrast`, `--accent-contrast-hover`, `--accent-contrast-active` |
-| Standalone indicator (checkbox, switch, progress, selected tab) | `--text-accent` (at least 3:1 on canvas, panel, elevated, and subtle surfaces; `--accent-primary` is about 1.7:1 in Paper) |
-| Neutral focus | `--focus-ring-color`, `--focus-ring-shadow` |
-| Accent focus | `--focus-ring-on-accent-color`, `--focus-ring-on-accent-shadow` |
-| Success | `--status-success-fg`, `--status-success-bg`, `--status-success-border` |
-| Warning | `--status-warning-fg`, `--status-warning-bg`, `--status-warning-border` |
-| Danger | `--status-danger-fg`, `--status-danger-bg`, `--status-danger-border` |
-| Info | `--status-info-fg`, `--status-info-bg`, `--status-info-border` |
+Use `--text-accent` for standalone indicators (checkboxes, switches, progress lines, and selected tabs): it holds at least `3:1` against canvas, panel, elevated, and subtle surfaces in both Paper and Ink, whereas `--accent-primary` is about `1.7:1` on Paper canvas and should stay paired with `--accent-contrast` foregrounds.
 
 ## Reading
 

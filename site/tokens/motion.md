@@ -1,6 +1,6 @@
 # Motion
 
-Paper & Ink motion uses six physical durations, five `:root` semantic duration roles, and four spring-free easing curves governed by an explicit `≤ 520ms` choreography cap. Tokens come from `packages/theme/src/foundation/motion.css` and `packages/theme/src/layers/transitions.css`.
+Paper & Ink motion uses six physical durations, five `:root` semantic duration roles, and four spring-free easing curves governed by an explicit `≤ 520ms` choreography cap. Tokens come from `packages/theme/src/foundation/motion.css` and `packages/theme/src/layers/transitions.css`. Use the speed bar below to compare shipped `1×` timing against a `0.75×` consumer override preview or non-persistent `2×` / `4×` debug slow-motion.
 
 <MotionPlayground section="controls" />
 
@@ -12,17 +12,7 @@ Paper & Ink motion uses six physical durations, five `:root` semantic duration r
 
 ## Semantic duration roles
 
-Paper & Ink defines five `:root` semantic duration roles in `layers/transitions.css` so `:root` overrides cascade into `--transition-*` and `--animate-pop-in`:
-
-| Semantic role | Physical token | Resolved duration | Typical use |
-| --- | --- | --- | --- |
-| `--motion-duration-feedback` | `--duration-fast` | `120ms` | Click, toggle, micro-interaction feedback, and optional focus transition |
-| `--motion-duration-exit` | `--duration-fast` | `120ms` | Regular exits (use `--duration-normal` `180ms` for large modals and drawers) |
-| `--motion-duration-surface` | `--duration-slow` | `260ms` | Surface fill, border, shadow, and entry opacity transitions |
-| `--motion-duration-enter` | `--duration-relaxed` | `340ms` | Panel, overlay, and card entry reveals |
-| `--motion-duration-layout` | `--duration-slower` | `420ms` | Controlled height expansion and layout shifts |
-
-Overriding a semantic duration role inside a local subtree requires redeclaring any dependent composite variables (`--transition-*`, `--animate-pop-in`) on that subtree.
+Paper & Ink defines five `:root` semantic duration roles in `layers/transitions.css` so `:root` overrides cascade into `--transition-*` and `--animate-pop-in`. Overriding a semantic duration role inside a local subtree requires redeclaring any dependent composite variables (`--transition-*`, `--animate-pop-in`) on that subtree.
 
 <MotionPlayground section="roles" />
 
@@ -35,17 +25,6 @@ All four curves avoid spring overshoot and bounce, with explicit role separation
 ## Composite transitions & named animations
 
 `--transition-motion` targets entry and state changes; closing states must override `transition-duration: var(--motion-duration-exit)` (or `var(--duration-normal)` for large modals and drawers) with `var(--ease-in-soft)`.
-
-```css
-.panel {
-  transition: var(--transition-motion);
-}
-
-.panel[data-state="closing"] {
-  transition-duration: var(--motion-duration-exit);
-  transition-timing-function: var(--ease-in-soft);
-}
-```
 
 <MotionPlayground section="composites" />
 
