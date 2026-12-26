@@ -9,6 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs"
+import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 import { basename, dirname, join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -76,9 +77,10 @@ try {
 
   // Cover the declared peer floor and the version the workspace builds with.
   const sourceManifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"))
-  const workspaceTailwind = sourceManifest.devDependencies.tailwindcss
+  const packageRequire = createRequire(join(packageDir, "package.json"))
+  const workspaceTailwind = packageRequire("tailwindcss/package.json").version
   const tailwindVersions = [sourceManifest.peerDependencies.tailwindcss.replace(/^\^/, ""), workspaceTailwind]
-  if (!/^\d+\.\d+\.\d+$/.test(tailwindVersions[0]) || tailwindVersions[0] === workspaceTailwind)
+  if (!tailwindVersions.every(version => /^\d+\.\d+\.\d+$/.test(version)) || tailwindVersions[0] === workspaceTailwind)
     throw new Error(`Tailwind matrix needs a distinct exact peer floor and workspace version: ${tailwindVersions.join(", ")}`)
 
   for (const tailwindVersion of tailwindVersions) {
@@ -117,6 +119,9 @@ try {
       throw new Error(`Consumer resolved repository source instead of the tarball: ${installedPackageDir}`)
 
     const manifest = JSON.parse(readFileSync(join(installedPackageDir, "package.json"), "utf8"))
+    const serializedManifest = JSON.stringify(manifest)
+    if (serializedManifest.includes("catalog:") || serializedManifest.includes("workspace:"))
+      throw new Error(`Published package manifest contains unresolved pnpm protocol: ${serializedManifest}`)
     const expectedExports = {
       ".": "./src/index.css",
       "./index.css": "./src/index.css",
