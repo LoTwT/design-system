@@ -46,6 +46,7 @@ export default defineConfig({
         items: [
           { text: "Focus ring", link: "/utilities/focus-ring" },
           { text: "Touch target", link: "/utilities/touch-target" },
+          { text: "Scrollbar", link: "/utilities/scrollbar" },
         ],
       },
       {

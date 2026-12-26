@@ -1,0 +1,42 @@
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+  @media (prefers-contrast: more) {
+    scrollbar-color: var(--border-strong) var(--scrollbar-track);
+  }
+
+  @media (forced-colors: active) {
+    scrollbar-color: auto;
+  }
+
+  @supports not (scrollbar-color: auto) {
+    &::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: var(--radius-full);
+      background: var(--scrollbar-thumb);
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+      background: var(--scrollbar-thumb-hover);
+    }
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  @supports not (scrollbar-width: none) {
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}

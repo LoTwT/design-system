@@ -189,11 +189,15 @@ try {
   @import "tailwindcss" source(none);
   @import "@ayingott/theme/fonts.css";
   @import "@ayingott/theme";
-  `, ["bg-lavender-500", "text-neutral-950", "font-display", "font-reading", "font-mono", "rounded-card", "shadow-card", "shadow-focus", "focus-ring", "focus-ring-on-accent", "touch-target", "[--surface-canvas:rgb(1,2,3)]"])
+  .applied-scrollbar { @apply scrollbar-thin; }
+  `, ["bg-lavender-500", "text-neutral-950", "font-display", "font-reading", "font-mono", "rounded-card", "shadow-card", "shadow-focus", "focus-ring", "focus-ring-on-accent", "touch-target", "scrollbar-thin", "scrollbar-none", "md:scrollbar-thin", "hover:scrollbar-thin", "[--surface-canvas:rgb(1,2,3)]"])
     const requiredOutput = [
       "--surface-canvas",
       "--reading-link",
       "--reading-code-font-size",
+      "--scrollbar-thumb",
+      "--scrollbar-thumb-hover",
+      "--scrollbar-track",
       ".bg-lavender-500",
       ".font-display",
       ".font-reading",
@@ -204,6 +208,11 @@ try {
       ".focus-ring",
       ".focus-ring-on-accent",
       ".touch-target",
+      ".scrollbar-thin",
+      ".scrollbar-none",
+      ".md\\:scrollbar-thin",
+      ".hover\\:scrollbar-thin",
+      ".applied-scrollbar",
       "--border-width-surface",
       "--duration-relaxed",
       "--motion-duration-enter",

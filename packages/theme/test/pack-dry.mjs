@@ -38,6 +38,7 @@ const required = [
   "src/semantic/reading.css",
   "src/utilities/focus.css",
   "src/utilities/touch-target.css",
+  "src/utilities/scrollbar.css",
 ]
 
 const isForbiddenPayloadFile = (file) =>

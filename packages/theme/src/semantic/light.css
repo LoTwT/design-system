@@ -47,5 +47,9 @@
     --status-info-fg: var(--color-info-700);
     --status-info-bg: var(--color-info-50);
     --status-info-border: var(--color-info-700);
+
+    --scrollbar-thumb: rgb(22 22 21 / 0.22);
+    --scrollbar-thumb-hover: rgb(22 22 21 / 0.36);
+    --scrollbar-track: transparent;
   }
 }

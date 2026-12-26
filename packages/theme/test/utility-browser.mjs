@@ -42,11 +42,13 @@ export async function verifyUtilityComposition(context) {
     const input = join(temporary, "input.css")
     const output = join(temporary, "output.css")
     const focuses = ["focus-ring", "focus-ring-inset", "focus-ring-on-accent", "md:focus-ring", "applied-focus"]
-    const roleUtilities = ["shadow-card", "shadow-panel", "shadow-focus", "bg-black/disabled", "[--surface-canvas:rgb(1,2,3)]"]
+    const scrollbars = ["scrollbar-thin", "md:scrollbar-thin", "applied-scrollbar"]
+    const roleUtilities = ["shadow-card", "shadow-panel", "shadow-focus", "bg-black/disabled", "scrollbar-none", "[--surface-canvas:rgb(1,2,3)]"]
     writeFileSync(input, `@import "${join(packageDir, "node_modules/tailwindcss/index.css")}" source(none);
 @import "${join(packageDir, "src/index.css")}";
-@source inline("${[...focuses, ...roleUtilities].join(" ")}");
+@source inline("${[...focuses, ...scrollbars, ...roleUtilities].join(" ")}");
 .applied-focus { @apply focus-ring-inset; }
+.applied-scrollbar { @apply scrollbar-thin; }
 `)
     execFileSync("pnpm", ["exec", "tailwindcss", "-i", input, "-o", output], { cwd: packageDir, stdio: "pipe" })
     const css = readFileSync(output, "utf8")
@@ -114,6 +116,67 @@ export async function verifyUtilityComposition(context) {
           const actual = await button.evaluate(element => ({ outline: getComputedStyle(element).outlineColor, shadow: getComputedStyle(element).boxShadow }))
           assert.equal(actual.outline, expected.outline)
           assert.equal(actual.shadow, "none")
+        })
+      }
+      await page.emulateMedia({ contrast: "no-preference", reducedMotion: "no-preference", forcedColors: "none" })
+      await check(`${mode} opt-in default leaves native scrollbar untouched`, async () => {
+        const actual = await page.locator("main").evaluate((element) => {
+          element.innerHTML = `<div class="native-box"></div><div class="scrollbar-none"></div>`
+          const [nativeStyle, hiddenStyle] = [...element.children].map(child => getComputedStyle(child))
+          return {
+            nativeWidth: nativeStyle.scrollbarWidth,
+            nativeColor: nativeStyle.scrollbarColor,
+            hiddenWidth: hiddenStyle.scrollbarWidth,
+          }
+        })
+        assert.equal(actual.nativeWidth, "auto")
+        assert.equal(actual.nativeColor, "auto")
+        assert.equal(actual.hiddenWidth, "none")
+      })
+      for (const utility of scrollbars) {
+        await page.locator("main").evaluate((element, utility) => {
+          element.innerHTML = `<div class="${utility}"></div>`
+            + `<div style="scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track)"></div>`
+            + `<div style="scrollbar-color: var(--border-strong) var(--scrollbar-track)"></div>`
+        }, utility)
+        let normalColor
+        for (const contrast of ["no-preference", "more"]) {
+          await page.emulateMedia({ contrast, reducedMotion: "no-preference", forcedColors: "none" })
+          await check(`${mode} ${utility} contrast=${contrast}`, async () => {
+            const actual = await page.locator("main").evaluate((element) => {
+              const [target, normalRef, strongRef] = [...element.children].map(child => getComputedStyle(child))
+              return {
+                width: target.scrollbarWidth,
+                color: target.scrollbarColor,
+                normalRef: normalRef.scrollbarColor,
+                strongRef: strongRef.scrollbarColor,
+              }
+            })
+            assert.equal(actual.width, "thin")
+            assert.notEqual(actual.color, "auto")
+            if (contrast === "more") {
+              assert.equal(actual.color, actual.strongRef)
+              assert.notEqual(actual.color, normalColor)
+            }
+            else {
+              normalColor = actual.color
+              assert.equal(actual.color, actual.normalRef)
+            }
+          })
+        }
+        await page.emulateMedia({ contrast: "more", reducedMotion: "no-preference", forcedColors: "active" })
+        await check(`${mode} ${utility} forced colors`, async () => {
+          const actual = await page.locator("main").evaluate((element) => {
+            const [target, normalRef] = element.children
+            target.style.forcedColorAdjust = "none"
+            normalRef.style.forcedColorAdjust = "none"
+            return {
+              color: getComputedStyle(target).scrollbarColor,
+              normalColor: getComputedStyle(normalRef).scrollbarColor,
+            }
+          })
+          assert.notEqual(actual.normalColor, "auto")
+          assert.equal(actual.color, "auto")
         })
       }
     }

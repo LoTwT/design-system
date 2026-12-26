@@ -59,11 +59,13 @@ const previewContracts = [
   ["packages/theme/src/semantic/light.css", "accent-", 7],
   ["packages/theme/src/semantic/light.css", "focus-ring-", 4],
   ["packages/theme/src/semantic/light.css", "status-", 16],
+  ["packages/theme/src/semantic/light.css", "scrollbar-", 3],
   ["packages/theme/src/semantic/dark.css", "surface-", 5],
   ["packages/theme/src/semantic/dark.css", "text-", 5],
   ["packages/theme/src/semantic/dark.css", "border-", 3],
   ["packages/theme/src/semantic/dark.css", "accent-", 7],
   ["packages/theme/src/semantic/dark.css", "focus-ring-", 4],
+  ["packages/theme/src/semantic/dark.css", "scrollbar-", 3],
   ["packages/theme/src/foundation/spacing.css", "spacing-", 1],
   ["packages/theme/src/foundation/sizing.css", "size-", 1],
   ["packages/theme/src/foundation/radius.css", "radius-", 1],
@@ -102,6 +104,7 @@ expectPageRegistration("site/tokens/semantic.md", [
   '<SemanticRoleGrid prefix="accent-"',
   '<SemanticRoleGrid prefix="focus-ring-"',
   '<SemanticRoleGrid prefix="status-"',
+  '<SemanticRoleGrid prefix="scrollbar-"',
 ])
 expectPageRegistration("site/tokens/spacing.md", [
   'source="spacing" prefix="spacing-"',

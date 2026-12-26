@@ -25,5 +25,6 @@
 
 @import "./utilities/focus.css";
 @import "./utilities/touch-target.css";
+@import "./utilities/scrollbar.css";
 
 @import "./base.css";

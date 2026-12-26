@@ -1145,6 +1145,100 @@ async function verifyBrowserBehavior() {
     }
 
     await page.emulateMedia({ contrast: "no-preference" })
+    await page.goto(`${origin}/utilities/scrollbar`)
+    await page.evaluate(() => document.fonts.ready)
+    for (const dark of [false, true]) {
+      const mode = dark ? "Ink" : "Paper"
+      await page.evaluate((isDark) => {
+        document.documentElement.classList.toggle("dark", isDark)
+      }, dark)
+      const expectedThumbText = dark ? "rgb(232 231 236 / 24%)" : "rgb(22 22 21 / 22%)"
+      await page.waitForFunction(
+        expected => document.querySelector('[data-scrollbar-token="scrollbar-thumb"] [data-scrollbar-value]')?.textContent?.trim() === expected,
+        expectedThumbText,
+      )
+      const scrollbarState = await page.evaluate(() => {
+        const nativePane = document.querySelector('[data-scrollbar-pane="native"]')
+        const thinPane = document.querySelector('[data-scrollbar-pane="thin"]')
+        const nonePane = document.querySelector('[data-scrollbar-pane="none"]')
+        const thinTrack = document.querySelector('[data-scrollbar-track="thin"]')
+        const noneTrack = document.querySelector('[data-scrollbar-track="none"]')
+        const ref = document.createElement("div")
+        ref.style.scrollbarColor = "var(--scrollbar-thumb) var(--scrollbar-track)"
+        document.body.append(ref)
+        const expectedColor = getComputedStyle(ref).scrollbarColor
+        ref.remove()
+        const controls = [...document.querySelectorAll("[data-scrollbar-demo] button")]
+        const undersizedControls = controls.filter((el) => {
+          const rect = el.getBoundingClientRect()
+          return rect.width < 44 || rect.height < 44
+        }).length
+        return {
+          modeLabel: document.querySelector("[data-scrollbar-mode]")?.textContent?.trim(),
+          trackVal: document.querySelector('[data-scrollbar-token="scrollbar-track"] [data-scrollbar-value]')?.textContent?.trim(),
+          expectedColor,
+          nativeWidth: nativePane ? getComputedStyle(nativePane).scrollbarWidth : null,
+          nativeColor: nativePane ? getComputedStyle(nativePane).scrollbarColor : null,
+          nativeOverflowsY: nativePane ? nativePane.scrollHeight > nativePane.clientHeight : false,
+          thinWidth: thinPane ? getComputedStyle(thinPane).scrollbarWidth : null,
+          thinColor: thinPane ? getComputedStyle(thinPane).scrollbarColor : null,
+          thinOverflowsY: thinPane ? thinPane.scrollHeight > thinPane.clientHeight : false,
+          noneWidth: nonePane ? getComputedStyle(nonePane).scrollbarWidth : null,
+          noneOverflowsY: nonePane ? nonePane.scrollHeight > nonePane.clientHeight : false,
+          thinTrackWidth: thinTrack ? getComputedStyle(thinTrack).scrollbarWidth : null,
+          thinTrackColor: thinTrack ? getComputedStyle(thinTrack).scrollbarColor : null,
+          thinTrackOverflowsX: thinTrack ? thinTrack.scrollWidth > thinTrack.clientWidth : false,
+          noneTrackWidth: noneTrack ? getComputedStyle(noneTrack).scrollbarWidth : null,
+          noneTrackOverflowsX: noneTrack ? noneTrack.scrollWidth > noneTrack.clientWidth : false,
+          undersizedControls,
+          controlCount: controls.length,
+        }
+      })
+      expect(scrollbarState.modeLabel === (dark ? "Ink (Dark)" : "Paper (Light)"), `Scrollbar demo mode label drifted in ${mode}: ${JSON.stringify(scrollbarState)}`)
+      expect(scrollbarState.trackVal === "transparent", `Scrollbar demo track readout must show transparent in ${mode}; received ${scrollbarState.trackVal}`)
+      expect(
+        scrollbarState.nativeWidth === "auto"
+        && scrollbarState.nativeColor === "auto"
+        && scrollbarState.nativeOverflowsY,
+        `Scrollbar native pane must stay untouched and overflow vertically in ${mode}: ${JSON.stringify(scrollbarState)}`,
+      )
+      expect(
+        scrollbarState.thinWidth === "thin"
+        && scrollbarState.thinColor === scrollbarState.expectedColor
+        && scrollbarState.thinColor !== "auto"
+        && scrollbarState.thinOverflowsY
+        && scrollbarState.thinTrackWidth === "thin"
+        && scrollbarState.thinTrackColor === scrollbarState.expectedColor
+        && scrollbarState.thinTrackOverflowsX,
+        `Scrollbar thin demo must apply thin width, mode-aware color, and overflow in ${mode}: ${JSON.stringify(scrollbarState)}`,
+      )
+      expect(
+        scrollbarState.noneWidth === "none"
+        && scrollbarState.noneOverflowsY
+        && scrollbarState.noneTrackWidth === "none"
+        && scrollbarState.noneTrackOverflowsX,
+        `Scrollbar none demo must hide scrollbar while preserving scroll overflow in ${mode}: ${JSON.stringify(scrollbarState)}`,
+      )
+      expect(
+        scrollbarState.controlCount > 0 && scrollbarState.undersizedControls === 0,
+        `Scrollbar demo buttons must be >= 44x44 in ${mode}: ${JSON.stringify(scrollbarState)}`,
+      )
+    }
+    await page.evaluate(() => {
+      document.documentElement.classList.remove("dark")
+    })
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ height: 844, width })
+      const scrollbarLayout = await page.evaluate(() => ({
+        client: document.documentElement.clientWidth,
+        scroll: document.documentElement.scrollWidth,
+      }))
+      expect(
+        scrollbarLayout.scroll <= scrollbarLayout.client,
+        `Scrollbar page must not overflow at ${width}px; received ${scrollbarLayout.scroll}px in ${scrollbarLayout.client}px`,
+      )
+    }
+
     await verifyThemeOverview(page, origin)
     console.log(`site browser contract passed with Chrome ${version}`)
   }

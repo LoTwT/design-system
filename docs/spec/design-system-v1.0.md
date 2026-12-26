@@ -375,6 +375,11 @@ V0 semantic vars **不**承诺生成 `bg-surface-canvas` / `text-primary` 等 Ta
   --status-info-fg: var(--color-info-700);
   --status-info-bg: var(--color-info-50);
   --status-info-border: var(--color-info-700);
+
+  /* Scrollbar (opt-in) */
+  --scrollbar-thumb:       rgb(22 22 21 / 0.22);
+  --scrollbar-thumb-hover: rgb(22 22 21 / 0.36);
+  --scrollbar-track:       transparent;
 }
 ```
 
@@ -431,6 +436,10 @@ V0 semantic vars **不**承诺生成 `bg-surface-canvas` / `text-primary` 等 Ta
   --status-info-fg: #8dc5ff;
   --status-info-bg: var(--color-info-950);
   --status-info-border: var(--color-info-500);
+
+  --scrollbar-thumb:       rgb(232 231 236 / 0.24);
+  --scrollbar-thumb-hover: rgb(232 231 236 / 0.38);
+  --scrollbar-track:       transparent;
 
   --shadow-card: var(--shadow-none);
   --shadow-panel: var(--shadow-none);
@@ -493,7 +502,7 @@ Active muted UI copy 默认使用 semantic `--text-muted`；physical color utili
 
 ---
 
-## §4 · Theme Utilities（8 个）
+## §4 · Theme Utilities（10 个）
 
 ### 4.1 `focus-ring` / `focus-ring-inset` / `focus-ring-on-accent`
 
@@ -531,7 +540,15 @@ V0 `packages/theme/src/utilities/touch-target.css`：
 
 > [FUTURE]：UX baseline 曾在 utility 内置 `display: inline-flex; align-items / justify-content`；V0 不 ship 这些（避免 utility 越界做 layout，consumer 自决）。
 
-### 4.3 V0 Base CSS（`packages/theme/src/base.css`）
+### 4.3 `scrollbar-thin` / `scrollbar-none`（opt-in）
+
+`packages/theme/src/utilities/scrollbar.css` 提供两枚 opt-in 滚动条工具类；`base.css` 不修改原生滚动条：
+
+- `scrollbar-thin`：标准 CSS 优先（`scrollbar-width: thin` + `scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track)`），保留 macOS 悬浮滚动条而不强制占位；仅在 `@supports not (scrollbar-color: auto)` 内提供 `6px × 6px`、`--radius-full`、`--scrollbar-thumb` / `--scrollbar-thumb-hover` / `--scrollbar-track` 的 `::-webkit-scrollbar` 降级。`prefers-contrast: more` 下切换为 `var(--border-strong)`，`forced-colors: active` 下回退 `scrollbar-color: auto`。
+- `scrollbar-none`：设置 `scrollbar-width: none` 并隐藏 `&::-webkit-scrollbar`，保留滚轮、触摸与键盘滚动；仅在已有明显溢出线索（如边缘裁切或显式控件）时使用。
+- 如消费方希望全局启用主题色滚动条，可在应用 CSS 中显式 opt-in：`html { scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }`。
+
+### 4.4 V0 Base CSS（`packages/theme/src/base.css`）
 
 V0 在 `@layer base` 提供：
 - `*, ::before, ::after { box-sizing: border-box }`

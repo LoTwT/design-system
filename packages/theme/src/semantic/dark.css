@@ -50,6 +50,10 @@
     --status-info-bg: var(--color-info-950);
     --status-info-border: var(--color-info-500);
 
+    --scrollbar-thumb: rgb(232 231 236 / 0.24);
+    --scrollbar-thumb-hover: rgb(232 231 236 / 0.38);
+    --scrollbar-track: transparent;
+
     --shadow-card: var(--shadow-none);
     --shadow-panel: var(--shadow-none);
 
