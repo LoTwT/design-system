@@ -1,3 +1,16 @@
+## 0.7.0 - 2026-12-26
+
+### Added
+
+- Place runtime CSS variables in @layer theme (#77)
+- Add --reading-code-font-size and typography safeguards (#78)
+- Add opt-in scrollbar tokens and utilities (#79)
+- Add --scrim and --text-accent-hover and polish pre-0.7.0 contracts (#80)
+
+### Changed
+
+- Align Node 24, artifact actions, and Tailwind catalog (#76)
+
 ## 0.6.1 - 2026-12-26
 
 ### Fixed
