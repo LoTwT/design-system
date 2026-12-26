@@ -18,7 +18,7 @@ interface RoleMeta {
 const roleMetadata: Record<string, Omit<RoleMeta, "name">> = {
   "font-display": {
     role: "Page titles, nav, hero text, chips, compact UI labels",
-    stackLabel: "Bricolage Grotesque + Ayingott WenKai (400 / 500)",
+    stackLabel: "Bricolage Grotesque + LXGW WenKai Opt-In (400 / 500)",
     sampleSize: "var(--text-xl)",
     latinSample: "Paper & Ink",
     cjkSample: "纸墨设计系统",
@@ -27,7 +27,7 @@ const roleMetadata: Record<string, Omit<RoleMeta, "name">> = {
   },
   "font-sans": {
     role: "Body copy and regular UI text",
-    stackLabel: "system-ui + Ayingott WenKai (400 / 500)",
+    stackLabel: "system-ui + LXGW WenKai Opt-In (400 / 500)",
     sampleSize: "var(--text-base)",
     latinSample: "Calm interfaces keep spacing and contrast steady",
     cjkSample: "清晰克制的界面正文",
@@ -36,7 +36,7 @@ const roleMetadata: Record<string, Omit<RoleMeta, "name">> = {
   },
   "font-reading": {
     role: "Long-form reading body and headings (65ch · 1.7)",
-    stackLabel: "Literata + Ayingott WenKai (400 / 500)",
+    stackLabel: "Literata + LXGW WenKai Opt-In (400 / 500)",
     sampleSize: "var(--text-md)",
     latinSample: "Long-form essays breathe at 65ch measure",
     cjkSample: "长文阅读保持 1.7 行高节奏",
@@ -45,7 +45,7 @@ const roleMetadata: Record<string, Omit<RoleMeta, "name">> = {
   },
   "font-mono": {
     role: "Code, dates, metadata, technical labels",
-    stackLabel: "Space Mono (400 / 700) + Ayingott WenKai",
+    stackLabel: "Space Mono (400 / 700) + LXGW WenKai Opt-In",
     sampleSize: "var(--text-sm)",
     latinSample: "--duration-relaxed: 340ms;",
     cjkSample: "/* 舒缓入场 */",

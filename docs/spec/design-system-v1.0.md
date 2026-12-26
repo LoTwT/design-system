@@ -122,13 +122,13 @@ Syntax token 随明暗模式切换；Paper 与 Ink 下均在 canvas 与 `--readi
 ### 1.7 Typography · Family（V0.1 已 ship 4 family）
 
 ```css
---font-display: "Bricolage Grotesque", "Ayingott WenKai", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
---font-sans:    "Ayingott WenKai", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
---font-mono:    "Space Mono", "Ayingott WenKai", ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, monospace;
---font-reading: "Literata", "Ayingott WenKai", Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+--font-display: "Bricolage Grotesque", "LXGW WenKai Opt-In", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+--font-sans:    "LXGW WenKai Opt-In", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+--font-mono:    "Space Mono", "LXGW WenKai Opt-In", ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, monospace;
+--font-reading: "Literata", "LXGW WenKai Opt-In", Georgia, "Songti SC", "Noto Serif CJK SC", serif;
 ```
 
-`--font-reading` 是 V0.1 additive long-form token。Literata 与霞鹜文楷原版通过 `fonts.css` opt-in 加载，分别用于拉丁文与中文；不 import `fonts.css` 时浏览器按 fallback chain 使用本地 / 系统字体。
+`--font-reading` 是 V0.1 additive long-form token。Literata 与未修改的上游霞鹜文楷（LXGW WenKai）原版通过 `fonts.css` opt-in 加载，分别用于拉丁文与中文；其中 `"LXGW WenKai Opt-In"` 仅是 `fonts.css` 注册的 opt-in CSS `@font-face` 作用域别名，用于在不 import `fonts.css` 时避免本机已安装的 `"LXGW WenKai"` 抢占拉丁正文或等宽代码字形，未引入时浏览器按 fallback chain 使用本地 / 系统字体。
 
 ### 1.8 Typography · Size Scale（13 阶，各带配套 line-height）
 

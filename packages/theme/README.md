@@ -27,13 +27,14 @@ Opt in to bundled fonts:
 @import "@ayingott/theme";
 ```
 
-`fonts.css` provides Bricolage Grotesque, Space Mono, Literata, and original
-LXGW WenKai (霞鹜文楷) v1.522. WenKai supplies Chinese glyphs in all four font
-roles, while Latin text keeps Bricolage Grotesque for display, system UI for
-body, Literata for reading, and Space Mono for code. Loading remains opt-in.
-The bundled faces use the private CSS family name `"Ayingott WenKai"`, so a
-locally installed LXGW WenKai does not replace Latin body or code text when
-`fonts.css` is not loaded.
+`fonts.css` provides Bricolage Grotesque, Space Mono, Literata, and unmodified
+upstream LXGW WenKai (霞鹜文楷) v1.522. WenKai supplies Chinese glyphs in all
+four font roles, while Latin text keeps Bricolage Grotesque for display, system
+UI for body, Literata for reading, and Space Mono for code. Loading remains
+opt-in. `fonts.css` registers those unmodified upstream WenKai files under the
+opt-in CSS `@font-face` family alias `"LXGW WenKai Opt-In"` (rather than the
+unscoped `"LXGW WenKai"`), so a locally installed `"LXGW WenKai"` does not take
+over Latin body or monospace code text when `fonts.css` is not loaded.
 
 WenKai includes real Regular `400` and Medium `500` faces. Use `font-regular`
 for normal text or `font-medium` for a slightly heavier treatment, including
