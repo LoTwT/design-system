@@ -65,8 +65,9 @@ Defined in `packages/theme/src/semantic/` inside `@layer theme` (below `@layer b
 | `--text-primary` | All body and heading text. |
 | `--text-secondary` | Captions, supporting prose. |
 | `--text-muted` | De-emphasized labels, helper text. |
-| `--text-inverse` | Inverse text on a contrasting surface; check the foreground/background pair. |
+| `--text-inverse` | Inverse text or icon on a contrasting surface; verified ≥ 4.5:1 on `--text-accent` in both Paper and Ink (for checkbox checkmarks and switch thumbs). |
 | `--text-accent` | Hyperlinks and inline emphasis. Lavender-700 in light, lavender-300 in dark. Also the standalone indicator color for checked checkboxes/radios, switch tracks, progress fills, and selected-tab underlines: at least 3:1 on canvas, panel, elevated, and subtle surfaces in both Paper and Ink. |
+| `--text-accent-hover` | Hover color for accent links and inline text (`--color-lavender-800` in Paper, `--color-lavender-200` in Ink; ≥ 4.5:1 on canvas, panel, elevated, and subtle surfaces). Reused by `--reading-link-hover`. |
 | `--border-subtle` | Default divider weight. Alpha of the text color in both modes. |
 | `--border-default` | Card outlines. |
 | `--border-strong` | Essential control boundaries such as text inputs (at least 3:1 on canvas, panel, elevated, subtle, and muted surfaces), outline buttons, and hover emphasis. |
@@ -77,6 +78,7 @@ Defined in `packages/theme/src/semantic/` inside `@layer theme` (below `@layer b
 | `--focus-ring-color` / `--focus-ring-shadow` | Focus indicator. |
 | `--status-success` / `-warning` / `-danger` / `-info` | Legacy status accents (deprecated for direct foreground/indicator use), related to the mint / amber / rose / sky hues (`info-500/700/950` match `sky-500/700/950`). Not contrast-checked against surfaces: use `-fg` on `-bg` for text, and `-border` for standalone icons or outlines. |
 | `--scrollbar-thumb` / `--scrollbar-thumb-hover` / `--scrollbar-track` | Opt-in Paper/Ink scrollbar colors consumed by `scrollbar-thin` or consumer CSS. `base.css` does not modify native scrollbars. |
+| `--scrim` | Mode-aware translucent backdrop for modals and drawers (`rgb(22 22 21 / 0.36)` in Paper, `rgb(10 10 14 / 0.64)` in Ink), without `backdrop-filter` and independent of `--opacity-overlay`. |
 
 Full list: see `references/tokens.md`.
 
@@ -207,6 +209,9 @@ When producing visual artifacts (mockups, slides, prototype HTML), follow these 
 - **Backgrounds** are flat near-neutral surfaces. No gradients, no images, no patterns, no textures.
 - **Geometric motifs (no decorative dots)**: Reserve solid dots strictly for live states (online, running, alert). Use lines, outlined circles, and rotated squares in `var(--accent-primary)` sparingly at background corners or section breaks; never next to headings, labels, or controls, and never as pattern fills.
 - **Consumer-owned interaction patterns**: Keep secondary region actions hidden at rest and reveal them on hover, focus, or active interaction. For desktop multi-level menus, pair open/close delays with a safe-triangle pointer corridor.
+- **Link hover recipe (consumer opt-in)**: `base.css` does not declare a global `a:hover` rule. Keep body links underlined in both Paper and Ink (SC 1.4.1), and opt in to hover color in consumer CSS with `@media (hover: hover) { a:where(:any-link:hover) { color: var(--text-accent-hover); } }`.
+- **Checkmarks, switches, and overlays**: Pair `--text-inverse` on `--text-accent` for checked checkbox icons and switch thumbs (verified ≥ 4.5:1 in both Paper and Ink). Use `background: var(--scrim)` for modal and drawer backdrops with no `backdrop-filter`; for native `<dialog>::backdrop`, write `background: var(--scrim, rgb(22 22 21 / 0.36));` to cover older browsers where `::backdrop` does not inherit `:root` custom properties. Keep `--border-default` on Ink dialogs and keep `--scrim` decoupled from `--opacity-overlay`.
+- **Component integration guardrails**: For composite controls that move focus styling to an outer wrapper via `:has(:focus-visible)`, apply `outline: 2px solid var(--focus-ring-color)` and `box-shadow: var(--focus-ring-shadow)` (with the same `prefers-contrast: more` and `forced-colors: active` fallbacks as `focus-ring`). When using `tailwind-merge`, register `shadow-card`, `shadow-panel`, and `shadow-focus` in the `shadow` class group so they resolve cleanly against Tailwind's built-in `shadow-*` utilities. Under `forced-colors: active`, keep transparent borders (`border: 1px solid transparent`) on borderless controls and panels so system high-contrast mode preserves element boundaries.
 
 ## Paper & Ink component motion patterns
 

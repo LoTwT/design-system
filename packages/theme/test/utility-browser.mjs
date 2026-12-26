@@ -52,6 +52,38 @@ export async function verifyUtilityComposition(context) {
 `)
     execFileSync("pnpm", ["exec", "tailwindcss", "-i", input, "-o", output], { cwd: packageDir, stdio: "pipe" })
     const css = readFileSync(output, "utf8")
+    // Verify consumer overrides declared BEFORE the package stylesheet beat
+    // @layer theme in both Paper and Ink without source-order false positives.
+    const precedingOverrideCss = `
+      @layer theme, base, components, utilities;
+      @layer base {
+        :root {
+          --surface-canvas: rgb(12, 34, 56);
+        }
+      }
+      :root {
+        --accent-primary: rgb(65, 43, 21);
+      }
+    `
+    await page.emulateMedia({ contrast: "no-preference", reducedMotion: "no-preference", forcedColors: "none" })
+    for (const dark of [false, true]) {
+      const mode = dark ? "Ink (Dark)" : "Paper (Light)"
+      await page.setContent(`<style>${precedingOverrideCss}</style><style>${css}</style><body><main><div style="background-color: var(--surface-canvas); color: var(--accent-primary)"></div></main></body>`)
+      await page.evaluate((isDark) => {
+        document.documentElement.className = isDark ? "dark" : ""
+      }, dark)
+      await check(`${mode} preceding consumer @layer base and unlayered :root overrides beat @layer theme`, async () => {
+        const actual = await page.locator("main > div").evaluate((element) => {
+          const style = getComputedStyle(element)
+          return {
+            surfaceCanvas: style.backgroundColor,
+            accentPrimary: style.color,
+          }
+        })
+        assert.equal(actual.surfaceCanvas, "rgb(12, 34, 56)")
+        assert.equal(actual.accentPrimary, "rgb(65, 43, 21)")
+      })
+    }
     for (const dark of [false, true]) {
       const mode = dark ? "Ink (Dark)" : "Paper (Light)"
       await page.setContent(`<style>${css}</style><body><main></main></body>`)
@@ -180,39 +212,6 @@ export async function verifyUtilityComposition(context) {
         })
       }
     }
-    const overrideInput = join(temporary, "override-input.css")
-    const overrideOutput = join(temporary, "override-output.css")
-    writeFileSync(overrideInput, `@import "${join(packageDir, "node_modules/tailwindcss/index.css")}" source(none);
-@import "${join(packageDir, "src/index.css")}";
-
-@layer base {
-  :root {
-    --surface-canvas: rgb(12, 34, 56);
-  }
-}
-
-:root {
-  --accent-primary: rgb(65, 43, 21);
-}
-`)
-    execFileSync("pnpm", ["exec", "tailwindcss", "-i", overrideInput, "-o", overrideOutput], { cwd: packageDir, stdio: "pipe" })
-    const overrideCss = readFileSync(overrideOutput, "utf8")
-    await page.emulateMedia({ contrast: "no-preference", reducedMotion: "no-preference", forcedColors: "none" })
-    await page.setContent(`<style>${overrideCss}</style><body><main><div style="background-color: var(--surface-canvas); color: var(--accent-primary)"></div></main></body>`)
-    await page.evaluate(() => {
-      document.documentElement.className = ""
-    })
-    await check("consumer @layer base and unlayered :root overrides beat @layer theme", async () => {
-      const actual = await page.locator("main > div").evaluate((element) => {
-        const style = getComputedStyle(element)
-        return {
-          surfaceCanvas: style.backgroundColor,
-          accentPrimary: style.color,
-        }
-      })
-      assert.equal(actual.surfaceCanvas, "rgb(12, 34, 56)")
-      assert.equal(actual.accentPrimary, "rgb(65, 43, 21)")
-    })
     if (failures.length)
       throw new AggregateError(failures, `${failures.length} utility composition checks failed`)
     console.log("package utility browser contract passed: Paper & Ink modes, @layer theme overrides, contrast preferences, focus variants and @apply")

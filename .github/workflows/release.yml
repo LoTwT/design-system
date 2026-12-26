@@ -338,10 +338,13 @@ jobs:
           @import "tailwindcss";
           @import "@ayingott/theme/fonts.css";
           @import "@ayingott/theme";
-          @source inline("bg-lavender-500 text-neutral-950 font-display font-reading font-mono rounded-card shadow-card focus-ring touch-target");
+          @source inline("bg-lavender-500 text-neutral-950 font-display font-reading font-mono rounded-card shadow-card focus-ring touch-target scrollbar-thin");
           CSS
           npx tailwindcss -i input.css -o output.css
           grep -q -- '--surface-canvas' output.css
+          grep -q -- '--text-accent-hover' output.css
+          grep -q -- '--scrim' output.css
+          grep -q -- '--scrollbar-thumb' output.css
           grep -q -- '--reading-link' output.css
           grep -q -- '--reading-measure' output.css
           grep -q -- '.bg-lavender-500' output.css
@@ -369,3 +372,4 @@ jobs:
           NODE
           grep -q -- '.focus-ring' output.css
           grep -q -- '.touch-target' output.css
+          grep -q -- '.scrollbar-thin' output.css

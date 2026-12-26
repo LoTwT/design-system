@@ -13,6 +13,7 @@
     --text-muted: #646361;
     --text-inverse: var(--color-surface-2);
     --text-accent: var(--color-lavender-700);
+    --text-accent-hover: var(--color-lavender-800);
 
     --border-subtle: rgb(22 22 21 / 0.1);
     --border-default: rgb(22 22 21 / 0.16);
@@ -51,5 +52,7 @@
     --scrollbar-thumb: rgb(22 22 21 / 0.22);
     --scrollbar-thumb-hover: rgb(22 22 21 / 0.36);
     --scrollbar-track: transparent;
+
+    --scrim: rgb(22 22 21 / 0.36);
   }
 }

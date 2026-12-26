@@ -46,6 +46,7 @@
       "text-muted": "#646361",
       "text-inverse": "var(--color-surface-2)",
       "text-accent": "var(--color-lavender-700)",
+      "text-accent-hover": "var(--color-lavender-800)",
       "border-subtle": "rgb(22 22 21 / 0.1)",
       "border-default": "rgb(22 22 21 / 0.16)",
       "border-strong": "#7a7874",
@@ -78,7 +79,8 @@
       "status-info-border": "var(--color-info-700)",
       "scrollbar-thumb": "rgb(22 22 21 / 0.22)",
       "scrollbar-thumb-hover": "rgb(22 22 21 / 0.36)",
-      "scrollbar-track": "transparent"
+      "scrollbar-track": "transparent",
+      "scrim": "rgb(22 22 21 / 0.36)"
     },
     "ink": {
       "surface-canvas": "#131318",
@@ -91,6 +93,7 @@
       "text-muted": "#a4a3ac",
       "text-inverse": "var(--color-neutral-950)",
       "text-accent": "var(--color-lavender-300)",
+      "text-accent-hover": "var(--color-lavender-200)",
       "border-subtle": "rgb(232 231 236 / 0.1)",
       "border-default": "rgb(232 231 236 / 0.22)",
       "border-strong": "#8a8790",
@@ -124,6 +127,7 @@
       "scrollbar-thumb": "rgb(232 231 236 / 0.24)",
       "scrollbar-thumb-hover": "rgb(232 231 236 / 0.38)",
       "scrollbar-track": "transparent",
+      "scrim": "rgb(10 10 14 / 0.64)",
       "shadow-card": "var(--shadow-none)",
       "shadow-panel": "var(--shadow-none)",
       "color-syntax-keyword": "#d6c2ff",
@@ -147,7 +151,7 @@
     "reading-bg": "var(--surface-canvas)",
     "reading-fg-muted": "var(--text-secondary)",
     "reading-link": "var(--text-accent)",
-    "reading-link-hover": "var(--color-lavender-800)",
+    "reading-link-hover": "var(--text-accent-hover)",
     "reading-accent": "var(--accent-primary)",
     "reading-code-fg": "var(--text-primary)",
     "reading-code-bg": "var(--surface-subtle)",
@@ -159,11 +163,6 @@
     "reading-scale-h2": "var(--text-2xl)",
     "reading-scale-h3": "var(--text-xl)",
     "reading-scale-h4": "var(--text-lg)"
-  },
-  "readingModeOverrides": {
-    "ink": {
-      "reading-link-hover": "var(--color-lavender-200)"
-    }
   },
   "stateMappings": {
     "primary-default": {

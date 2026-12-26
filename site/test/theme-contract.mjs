@@ -5,6 +5,7 @@ import {
   exactDeclarations,
   expect,
   expectFailure,
+  parseCss,
   readSource as readSourceFromRoot,
   resolveVariable,
   sameStringSet,
@@ -118,6 +119,7 @@ function validateContractShape(value) {
   expect(value.defaultMode === "paper", "Paper must remain the default mode")
   expect(value.selectors.paper === ":root", "Paper selector must remain :root")
   expect(value.selectors.ink === ".dark", "Ink selector must remain .dark")
+  expect(value.readingModeOverrides === undefined, "readingModeOverrides must be removed now that reading.css inherits Ink semantics")
   const stateMappingIds = Object.keys(value.stateMappings)
   expect(sameStringSet(stateMappingIds, requiredStateMappingIds), "State mapping id set drifted")
   expect(sha256Json(value.stateMappings) === requiredStateMappingsSha256, "State mapping values drifted")
@@ -284,8 +286,15 @@ const foundation = variableMap(contract.sources.foundation, "@theme static")
 const border = variableMap(contract.sources.border, "@theme static")
 const paper = variableMap(contract.sources.paper, contract.selectors.paper)
 const ink = variableMap(contract.sources.ink, contract.selectors.ink)
-const reading = variableMap(contract.sources.reading, ":root")
-const readingInk = variableMap(contract.sources.reading, contract.selectors.ink)
+const readingSource = readSource(contract.sources.reading)
+const reading = variableMapFromSource(readingSource, contract.sources.reading, ":root")
+const readingAst = parseCss(readingSource, contract.sources.reading)
+let hasReadingDarkBlock = false
+readingAst.walkRules((rule) => {
+  if (rule.selectors.some(selector => selector.trim() === contract.selectors.ink))
+    hasReadingDarkBlock = true
+})
+expect(!hasReadingDarkBlock, `${contract.sources.reading} must not declare a ${contract.selectors.ink} block`)
 
 for (const [name, value] of Object.entries(contract.foundationDeclarations))
   expect(foundation[name] === value, `foundation --${name} must be ${value}; received ${foundation[name]}`)
@@ -294,12 +303,11 @@ for (const [name, value] of Object.entries(contract.borderDeclarations))
 exactDeclarations("Paper", paper, contract.modeDeclarations.paper)
 exactDeclarations("Ink", ink, contract.modeDeclarations.ink)
 exactDeclarations("reading", reading, contract.readingDeclarations)
-exactDeclarations("Ink reading overrides", readingInk, contract.readingModeOverrides.ink)
 verifyStateMappings(readSource(contract.sources.showcase), contract)
 
 const modeMaps = {
   paper: [foundation, paper, reading],
-  ink: [foundation, paper, ink, reading, readingInk],
+  ink: [foundation, paper, ink, reading],
 }
 
 for (const pair of contract.legalPairs) {

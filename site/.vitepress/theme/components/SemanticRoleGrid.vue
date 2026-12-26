@@ -5,7 +5,7 @@ import lightCss from "../../../../packages/theme/src/semantic/light.css?raw"
 import { byPrefix, parseTokens } from "./token-utils"
 
 const props = defineProps<{
-  prefix: "surface-" | "text-" | "border-" | "accent-" | "focus-ring-" | "status-" | "scrollbar-"
+  prefix: "surface-" | "text-" | "border-" | "accent-" | "focus-ring-" | "status-" | "scrollbar-" | "scrim"
   layout?: "surface" | "table" | "focus" | "status"
 }>()
 
@@ -20,6 +20,7 @@ const roleDescriptions: Record<string, string> = {
   "text-muted": "Active muted metadata (5:1 target)",
   "text-inverse": "Text on inverted neutral surfaces",
   "text-accent": "Links, active states, and standalone indicators (≥ 3:1)",
+  "text-accent-hover": "Hover state for accent links and inline text (≥ 4.5:1)",
   "border-subtle": "Hairline dividers and low-emphasis separators",
   "border-default": "Card, table, and container outlines",
   "border-strong": "Control boundaries (≥ 3:1 across all surfaces)",
@@ -37,6 +38,7 @@ const roleDescriptions: Record<string, string> = {
   "scrollbar-thumb": "Thumb color for opt-in scrollbar-thin",
   "scrollbar-thumb-hover": "Hover thumb color for legacy WebKit fallback",
   "scrollbar-track": "Track background (transparent by default)",
+  "scrim": "Translucent backdrop behind modals and drawers (no backdrop-filter)",
 }
 
 const statusFamilies = [

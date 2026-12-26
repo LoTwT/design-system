@@ -488,7 +488,7 @@
 }
 
 .theme-inline-link:hover {
-  color: var(--reading-link-hover);
+  color: var(--text-accent-hover);
 }
 
 .theme-form-row {

@@ -15,6 +15,7 @@
     --text-muted: #a4a3ac;
     --text-inverse: var(--color-neutral-950);
     --text-accent: var(--color-lavender-300);
+    --text-accent-hover: var(--color-lavender-200);
 
     --border-subtle: rgb(232 231 236 / 0.1);
     --border-default: rgb(232 231 236 / 0.22);
@@ -53,6 +54,8 @@
     --scrollbar-thumb: rgb(232 231 236 / 0.24);
     --scrollbar-thumb-hover: rgb(232 231 236 / 0.38);
     --scrollbar-track: transparent;
+
+    --scrim: rgb(10 10 14 / 0.64);
 
     --shadow-card: var(--shadow-none);
     --shadow-panel: var(--shadow-none);

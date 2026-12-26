@@ -23,10 +23,18 @@
     &::-webkit-scrollbar-thumb {
       border-radius: var(--radius-full);
       background: var(--scrollbar-thumb);
+
+      @media (prefers-contrast: more) {
+        background: var(--border-strong);
+      }
     }
 
     &::-webkit-scrollbar-thumb:hover {
       background: var(--scrollbar-thumb-hover);
+
+      @media (prefers-contrast: more) {
+        background: var(--border-strong);
+      }
     }
   }
 }

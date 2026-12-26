@@ -2,7 +2,7 @@ node_modules/
 .DS_Store
 *.log
 
-packages/theme/test/.tmp/
+.cache/
 site/.vitepress/dist/
 site/.vitepress/cache/
 

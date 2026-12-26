@@ -38,6 +38,12 @@ Scrollbar variables are opt-in runtime tokens used by `scrollbar-thin` or direct
 
 <SemanticRoleGrid prefix="scrollbar-" layout="table" />
 
+## Scrim
+
+`--scrim` provides a pure translucent backdrop for modals and drawers without `backdrop-filter`. For native `<dialog>::backdrop`, provide a literal fallback such as `background: var(--scrim, rgb(22 22 21 / 0.36));` for older browsers that do not inherit custom properties into `::backdrop`.
+
+<SemanticRoleGrid prefix="scrim" layout="table" />
+
 ## Usage guidance
 
 Use `--text-muted` for active muted UI copy such as helper text and metadata; disabled controls are a separate case. A physical color utility such as `text-neutral-600` can still serve decorative or explicitly fixed-color work, but it is not the default for semantic copy.
@@ -65,7 +71,7 @@ colors and adds a font-relative measure for body copy.
 | `--reading-bg` | `var(--surface-canvas)` |
 | `--reading-fg-muted` | `var(--text-secondary)` |
 | `--reading-link` | `var(--text-accent)` |
-| `--reading-link-hover` | Light: `var(--color-lavender-800)`; dark: `var(--color-lavender-200)` |
+| `--reading-link-hover` | `var(--text-accent-hover)` |
 | `--reading-accent` | `var(--accent-primary)` |
 | `--reading-code-fg` | `var(--text-primary)` |
 | `--reading-code-bg` | `var(--surface-subtle)` |
