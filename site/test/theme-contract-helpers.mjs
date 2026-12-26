@@ -58,17 +58,27 @@ export function propertyMap(container, label) {
   return declarations
 }
 
-export function variableMap(rootDir, file, selector) {
-  const root = parseCss(readSource(rootDir, file), file)
+export function variableMapFromSource(source, file, selector) {
+  const root = parseCss(source, file)
   if (selector === "@theme static") {
     const matches = root.nodes.filter(node => node.type === "atrule" && node.name === "theme" && node.params === "static")
     expect(matches.length === 1, `Expected exactly one @theme static block in ${file}`)
     return declarationMap(matches[0], `${file} @theme static`)
   }
 
-  const matches = root.nodes.filter(node => node.type === "rule" && node.selector === selector)
-  expect(matches.length === 1, `Expected exactly one ${selector} block in ${file}`)
-  return declarationMap(matches[0], `${file} ${selector}`)
+  const unlayered = root.nodes.filter(node => node.type === "rule" && node.selector === selector)
+  expect(unlayered.length === 0, `Expected ${selector} block in ${file} to be wrapped in @layer theme, not unlayered`)
+
+  const themeLayers = root.nodes.filter(node => node.type === "atrule" && node.name === "layer" && node.params.trim() === "theme")
+  const matches = themeLayers.flatMap(layer =>
+    (layer.nodes ?? []).filter(node => node.type === "rule" && node.selector === selector),
+  )
+  expect(matches.length === 1, `Expected exactly one ${selector} block in @layer theme in ${file}`)
+  return declarationMap(matches[0], `${file} @layer theme ${selector}`)
+}
+
+export function variableMap(rootDir, file, selector) {
+  return variableMapFromSource(readSource(rootDir, file), file, selector)
 }
 
 export function exactDeclarations(label, actual, expected) {

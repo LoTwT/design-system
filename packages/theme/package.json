@@ -4,6 +4,19 @@
   "description": "Ayingott CSS-first Tailwind theme package.",
   "type": "module",
   "style": "./src/index.css",
+  "homepage": "https://design.ayingott.me",
+  "bugs": {
+    "url": "https://github.com/LoTwT/design-system/issues"
+  },
+  "keywords": [
+    "design-system",
+    "tailwind",
+    "tailwindcss",
+    "tailwindcss-v4",
+    "theme",
+    "css-variables",
+    "tokens"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LoTwT/design-system.git",

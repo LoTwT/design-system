@@ -10,10 +10,12 @@
 }
 
 /* Tailwind inlines @theme shadow values into utilities, so mode-remapped roles stay runtime variables. */
-:root {
-  --shadow-card: var(--shadow-sm);
-  --shadow-panel: var(--shadow-md);
-  --shadow-focus: var(--focus-ring-shadow);
+@layer theme {
+  :root {
+    --shadow-card: var(--shadow-sm);
+    --shadow-panel: var(--shadow-md);
+    --shadow-focus: var(--focus-ring-shadow);
+  }
 }
 
 @utility shadow-card {

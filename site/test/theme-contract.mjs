@@ -10,6 +10,7 @@ import {
   sameStringSet,
   sha256Json,
   variableMap as variableMapFromRoot,
+  variableMapFromSource,
   verifyPair,
   verifyStateMappings as verifyStateMappingsFromSource,
 } from "./theme-contract-helpers.mjs"
@@ -266,6 +267,17 @@ expectFailure(
   "missing mapped selector",
   () => verifyStateMappings(".other { color: red; }", { stateMappings: { missing: { selector: ".missing", declarations: { color: "red" } } } }),
   "Expected exactly one showcase rule",
+)
+
+expectFailure(
+  "unlayered paper selector",
+  () => variableMapFromSource(":root { --surface-canvas: #ffffff; }", "<unlayered-paper-fixture>", ":root"),
+  "to be wrapped in @layer theme, not unlayered",
+)
+expectFailure(
+  "unlayered ink selector",
+  () => variableMapFromSource(".dark { --surface-canvas: #000000; }", "<unlayered-ink-fixture>", ".dark"),
+  "to be wrapped in @layer theme, not unlayered",
 )
 
 const foundation = variableMap(contract.sources.foundation, "@theme static")

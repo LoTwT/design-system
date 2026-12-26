@@ -32,7 +32,7 @@
 
 ## 3. 共享语义时长角色（5 档）
 
-`packages/theme/src/layers/transitions.css` 在 `:root` 中定义 5 个 Paper & Ink 共享语义角色变量，保持为运行时 CSS 变量而不被 Tailwind 内联：
+`packages/theme/src/layers/transitions.css` 在 `@layer theme` 内的 `:root` 中定义 5 个 Paper & Ink 共享语义角色变量，保持为运行时 CSS 变量而不被 Tailwind 内联：
 
 | 语义角色 | 映射物理档位 | 解析时长 | 使用场景 |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@
 
 ### 3.1 `:root` 覆写与局部子树覆写规则
 
-在 `:root` 上覆写语义角色变量时，所有在 `:root` 中引用该角色的复合变量（`--transition-*`、`--animate-pop-in`）会同步更新：
+包内默认的 `:root`（与 `.dark`）运行时变量统一声明于 `@layer theme` 中，层叠优先级低于 `@layer base`、`@layer components`、`@layer utilities` 及消费方未分层 CSS。消费方在 `@layer base` 或未分层 CSS 的 `:root` 上覆写语义角色变量时，会直接覆盖包内默认值，且所有在 `:root` 中引用该角色的复合变量（`--transition-*`、`--animate-pop-in`）会同步更新：
 
 ```css
 /* 站点级节奏微调：:root 覆写自动级联到复合变量 */
