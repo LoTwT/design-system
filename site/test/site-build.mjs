@@ -123,6 +123,50 @@ async function verifyThemeOverview(page, origin) {
   await appearanceSwitch.click()
   await page.waitForFunction(() => !document.documentElement.classList.contains("dark"))
 
+  const overviewGeometry1280 = await page.evaluate(() => {
+    const content = document.querySelector(".theme-overview-page .content-container")?.getBoundingClientRect()
+    const aside = document.querySelector(".theme-overview-page .aside-container")?.getBoundingClientRect()
+    const sidebar = document.querySelector(".VPSidebar")?.getBoundingClientRect()
+    const pageIndex = document.querySelector(".theme-page-index")?.getBoundingClientRect()
+    return {
+      contentRight: content?.right ?? 0,
+      asideLeft: aside?.left ?? 0,
+      sidebarRight: sidebar?.right ?? 0,
+      pageIndexLeft: pageIndex?.left ?? 0,
+    }
+  })
+  expect(
+    overviewGeometry1280.asideLeft > overviewGeometry1280.contentRight,
+    `Theme overview content-container must leave positive gap before aside-container at 1280px; received ${JSON.stringify(overviewGeometry1280)}`,
+  )
+  expect(
+    overviewGeometry1280.pageIndexLeft >= overviewGeometry1280.sidebarRight,
+    `Theme overview § 1.0 index must not cross sidebar boundary at 1280px; received ${JSON.stringify(overviewGeometry1280)}`,
+  )
+
+  for (const width of [960, 1024]) {
+    await page.setViewportSize({ height: 844, width })
+    const overviewMid = await page.evaluate(() => {
+      const content = document.querySelector(".theme-overview-page .content-container")?.getBoundingClientRect()
+      const sidebar = document.querySelector(".VPSidebar")?.getBoundingClientRect()
+      const pageIndex = document.querySelector(".theme-page-index")?.getBoundingClientRect()
+      return {
+        viewportWidth: window.innerWidth,
+        contentRight: content?.right ?? 0,
+        sidebarRight: sidebar?.right ?? 0,
+        pageIndexLeft: pageIndex?.left ?? 0,
+      }
+    })
+    expect(
+      overviewMid.contentRight < overviewMid.viewportWidth - 16,
+      `Theme overview content-container must leave >16px right margin at ${width}px; received ${JSON.stringify(overviewMid)}`,
+    )
+    expect(
+      overviewMid.pageIndexLeft >= overviewMid.sidebarRight,
+      `Theme overview § 1.0 index must not cross sidebar boundary at ${width}px; received ${JSON.stringify(overviewMid)}`,
+    )
+  }
+
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ height: 844, width })
     for (const dark of [false, true]) {

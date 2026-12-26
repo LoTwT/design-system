@@ -347,7 +347,7 @@ onBeforeUnmount(() => {
     <!-- Compact single-row sticky playback speed bar (<= 48px at 1280px) -->
     <section v-if="section === 'controls'" class="mp-controls-wrap" aria-label="Motion preview speed controls">
       <div class="mp-controls-bar" data-motion-controls>
-        <div class="mp-speed-inline" role="group" aria-label="Reference playback speed">
+        <div class="mp-speed-inline" role="group" aria-label="Comparison playback speed">
           <span class="mp-speed-caption">Speed</span>
           <button
             v-for="option in referenceScales"
