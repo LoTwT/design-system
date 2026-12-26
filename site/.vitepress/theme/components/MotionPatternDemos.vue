@@ -44,23 +44,30 @@ const effectiveScale = computed(() => (reducedMotionActive.value ? 1 : playbackS
 const scaleStyle = computed(() => ({ "--mp-scale": String(effectiveScale.value) }))
 
 // ---------------------------------------------------------------------------
-// 1. Loading & Skeleton
+// 1. Loading & Skeleton (two independent patterns)
 // ---------------------------------------------------------------------------
-const isLoading = ref(true)
+const progressActive = ref(true)
 const progressMode = ref<"indeterminate" | "determinate">("indeterminate")
 const determinateProgress = ref(0.45)
+const isLoading = ref(true)
 
-function toggleLoading() {
-  isLoading.value = !isLoading.value
+function toggleProgressActive() {
+  progressActive.value = !progressActive.value
 }
 
 function setProgressMode(mode: "indeterminate" | "determinate") {
   progressMode.value = mode
+  progressActive.value = true
 }
 
 function stepProgress() {
+  progressActive.value = true
   const next = determinateProgress.value >= 1 ? 0.25 : Math.min(1, Number((determinateProgress.value + 0.25).toFixed(2)))
   determinateProgress.value = next
+}
+
+function toggleLoading() {
+  isLoading.value = !isLoading.value
 }
 
 // ---------------------------------------------------------------------------
@@ -712,18 +719,7 @@ function itemShiftY(index: number, id: string): number {
 // Pure CSS recipes (only declared @ayingott/theme tokens)
 // ---------------------------------------------------------------------------
 const recipes = {
-  loading: `@keyframes skeleton-breathe {
-  0%, 100% { background-color: var(--surface-subtle); }
-  50% { background-color: var(--surface-muted); }
-}
-.skeleton {
-  background-color: var(--surface-subtle);
-  border-radius: var(--radius-sm);
-  animation: skeleton-breathe 1.6s var(--ease-standard) infinite;
-}
-.loaded-content {
-  animation: ayingott-fade-in var(--motion-duration-enter) var(--ease-out-soft) both;
-}
+  loading: `/* Choose per scenario: top progress bar (route/refresh) OR flat skeleton (first load). */
 .top-progress {
   height: 2px;
   overflow: hidden;
@@ -743,6 +739,18 @@ const recipes = {
 .top-progress-bar[data-state="indeterminate"] {
   transition: none;
   animation: progress-indeterminate 1.6s var(--ease-standard) infinite;
+}
+@keyframes skeleton-breathe {
+  0%, 100% { background-color: var(--surface-subtle); }
+  50% { background-color: var(--surface-muted); }
+}
+.skeleton {
+  background-color: var(--surface-subtle);
+  border-radius: var(--radius-sm);
+  animation: skeleton-breathe 1.6s var(--ease-standard) infinite;
+}
+.loaded-content {
+  animation: ayingott-fade-in var(--motion-duration-enter) var(--ease-out-soft) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .skeleton, .loaded-content { animation: none; }
@@ -988,100 +996,137 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="mpd-root" :style="scaleStyle" data-motion-pattern-demos>
-    <!-- 1. Loading & Skeleton -->
+    <!-- 1. Loading & Skeleton (two independent loading zones) -->
     <article class="mpd-card" data-pattern-demo="loading">
       <div class="mpd-head">
         <div class="min-w-0">
           <h3 class="mpd-title">1. Loading &amp; skeleton</h3>
           <p class="mpd-desc">
-            Pure-color breathing (<code>1.6s</code>, zero gradient shimmer), top <code>2px</code> solid <code>--text-accent</code> line, and <code>340ms</code> fade takeover when content arrives.
+            Two independent loading patterns — choose per scenario instead of pairing them. Use the top <code>2px</code> line for route/refresh over live content, or the flat skeleton for first-load space reservation.
           </p>
         </div>
         <span class="mpd-tag" translate="no">1.6s / 340ms</span>
       </div>
 
-      <div class="mpd-toolbar">
-        <button
-          type="button"
-          class="mpd-btn mpd-btn--primary"
-          :aria-pressed="isLoading"
-          data-skeleton-toggle
-          @click="toggleLoading"
-        >
-          {{ isLoading ? "Loading: On" : "Loading: Off" }}
-        </button>
-
-        <div class="mpd-seg" role="group" aria-label="Progress line mode">
-          <button
-            type="button"
-            class="mpd-seg-btn"
-            :class="{ 'is-active': progressMode === 'indeterminate' }"
-            :aria-pressed="progressMode === 'indeterminate'"
-            data-progress-mode="indeterminate"
-            @click="setProgressMode('indeterminate')"
-          >
-            Indeterminate
-          </button>
-          <button
-            type="button"
-            class="mpd-seg-btn"
-            :class="{ 'is-active': progressMode === 'determinate' }"
-            :aria-pressed="progressMode === 'determinate'"
-            data-progress-mode="determinate"
-            @click="setProgressMode('determinate')"
-          >
-            Determinate
-          </button>
-        </div>
-
-        <button
-          v-if="progressMode === 'determinate'"
-          type="button"
-          class="mpd-btn"
-          data-progress-step
-          @click="stepProgress"
-        >
-          +25% ({{ Math.round(determinateProgress * 100) }}%)
-        </button>
-      </div>
-
-      <div class="mpd-stage mpd-loading-stage">
-        <div class="mpd-loading-shell">
-          <div
-            class="mpd-progress-track"
-            role="progressbar"
-            :aria-label="progressMode === 'indeterminate' ? 'Loading content' : 'Loading progress'"
-            :aria-valuenow="progressMode === 'determinate' ? Math.round(determinateProgress * 100) : undefined"
-            :aria-valuemin="progressMode === 'determinate' ? 0 : undefined"
-            :aria-valuemax="progressMode === 'determinate' ? 100 : undefined"
-          >
-            <div
-              class="mpd-progress-bar"
-              :data-state="isLoading ? progressMode : 'idle'"
-              :style="{ '--mpd-progress': String(isLoading ? determinateProgress : 0) }"
-              data-progress-bar
-            />
+      <div class="mpd-stage mpd-loading-zones">
+        <!-- Zone A: Top progress bar (route / refresh over live content) -->
+        <section class="mpd-loading-zone" data-loading-zone="progress" aria-label="Top progress bar pattern">
+          <div class="mpd-zone-head">
+            <strong class="mpd-tier-name">Top progress bar</strong>
+            <span class="mpd-tier-meta" translate="no">Route / refresh</span>
           </div>
 
-          <div v-if="isLoading" class="mpd-skeleton-body" data-skeleton-active="true" aria-live="polite">
-            <div class="mpd-skeleton-row">
-              <div class="mpd-skeleton mpd-skeleton--avatar" />
-              <div class="mpd-skeleton-lines">
-                <div class="mpd-skeleton mpd-skeleton--title" />
-                <div class="mpd-skeleton mpd-skeleton--sub" />
-              </div>
+          <div class="mpd-toolbar">
+            <div class="mpd-seg" role="group" aria-label="Progress line mode">
+              <button
+                type="button"
+                class="mpd-seg-btn"
+                :class="{ 'is-active': progressMode === 'indeterminate' }"
+                :aria-pressed="progressMode === 'indeterminate'"
+                data-progress-mode="indeterminate"
+                @click="setProgressMode('indeterminate')"
+              >
+                Indeterminate
+              </button>
+              <button
+                type="button"
+                class="mpd-seg-btn"
+                :class="{ 'is-active': progressMode === 'determinate' }"
+                :aria-pressed="progressMode === 'determinate'"
+                data-progress-mode="determinate"
+                @click="setProgressMode('determinate')"
+              >
+                Determinate
+              </button>
             </div>
-            <div class="mpd-skeleton mpd-skeleton--line" />
-            <div class="mpd-skeleton mpd-skeleton--line mpd-skeleton--short" />
+
+            <button
+              v-if="progressMode === 'indeterminate'"
+              type="button"
+              class="mpd-btn mpd-btn--compact"
+              :aria-pressed="progressActive"
+              data-progress-toggle
+              @click="toggleProgressActive"
+            >
+              {{ progressActive ? "Active: On" : "Active: Off" }}
+            </button>
+
+            <button
+              v-else
+              type="button"
+              class="mpd-btn mpd-btn--compact"
+              data-progress-step
+              @click="stepProgress"
+            >
+              +25% ({{ Math.round(determinateProgress * 100) }}%)
+            </button>
           </div>
 
-          <div v-else class="mpd-loaded-body" data-skeleton-active="false" aria-live="polite">
-            <strong class="mpd-loaded-title">Paper &amp; Ink release summary</strong>
-            <p class="mpd-loaded-copy">
-              Settled via <code>340ms</code> <code>--ease-out-soft</code> fade takeover with zero gradient shimmer. Under reduced motion, breathing stops and the indeterminate line holds a static <code>100%</code> bar.
-            </p>
+          <div class="mpd-loading-shell">
+            <div
+              class="mpd-progress-track"
+              role="progressbar"
+              :aria-label="progressMode === 'indeterminate' ? 'Route transition progress' : 'Determinate progress'"
+              :aria-valuenow="progressMode === 'determinate' && progressActive ? Math.round(determinateProgress * 100) : undefined"
+              :aria-valuemin="progressMode === 'determinate' ? 0 : undefined"
+              :aria-valuemax="progressMode === 'determinate' ? 100 : undefined"
+            >
+              <div
+                class="mpd-progress-bar"
+                :data-state="progressActive ? progressMode : 'idle'"
+                :style="{ '--mpd-progress': String(progressActive ? determinateProgress : 0) }"
+                data-progress-bar
+              />
+            </div>
+
+            <div class="mpd-progress-body" data-progress-static-content>
+              <strong class="mpd-loaded-title">Live document stays readable</strong>
+              <p class="mpd-loaded-copy">
+                The <code>2px</code> <code>--text-accent</code> line signals background navigation without replacing existing content. Reduced motion renders a static <code>100%</code> bar.
+              </p>
+            </div>
           </div>
-        </div>
+        </section>
+
+        <!-- Zone B: Flat paper skeleton (first-load content placeholder) -->
+        <section class="mpd-loading-zone" data-loading-zone="skeleton" aria-label="Flat paper skeleton pattern">
+          <div class="mpd-zone-head">
+            <div class="min-w-0">
+              <strong class="mpd-tier-name">Flat paper skeleton</strong>
+              <span class="mpd-tier-meta" translate="no">First-load placeholder</span>
+            </div>
+            <button
+              type="button"
+              class="mpd-btn mpd-btn--primary mpd-btn--compact"
+              :aria-pressed="isLoading"
+              data-skeleton-toggle
+              @click="toggleLoading"
+            >
+              {{ isLoading ? "Loading: On" : "Loading: Off" }}
+            </button>
+          </div>
+
+          <div class="mpd-loading-shell">
+            <div v-if="isLoading" class="mpd-skeleton-body" data-skeleton-active="true" aria-live="polite">
+              <div class="mpd-skeleton-row">
+                <div class="mpd-skeleton mpd-skeleton--avatar" />
+                <div class="mpd-skeleton-lines">
+                  <div class="mpd-skeleton mpd-skeleton--title" />
+                  <div class="mpd-skeleton mpd-skeleton--sub" />
+                </div>
+              </div>
+              <div class="mpd-skeleton mpd-skeleton--line" />
+              <div class="mpd-skeleton mpd-skeleton--line mpd-skeleton--short" />
+            </div>
+
+            <div v-else class="mpd-loaded-body" data-skeleton-active="false" aria-live="polite">
+              <strong class="mpd-loaded-title">Paper &amp; Ink release summary</strong>
+              <p class="mpd-loaded-copy">
+                Arrives via <code>340ms</code> <code>--ease-out-soft</code> fade takeover with zero gradient shimmer; reduced motion stops the <code>1.6s</code> breathing loop.
+              </p>
+            </div>
+          </div>
+        </section>
       </div>
 
       <MotionRecipeDisclosure id="pattern-loading" :recipe="recipes.loading" />
@@ -1712,16 +1757,48 @@ onBeforeUnmount(() => {
 }
 
 /* ---------------------------------------------------------------------------
-   1. Loading & Skeleton
+   1. Loading & Skeleton (two independent zones)
    --------------------------------------------------------------------------- */
-.mpd-loading-stage {
-  padding: 0;
-  overflow: hidden;
+.mpd-loading-zones {
+  display: grid;
+  gap: var(--spacing-3);
+}
+
+.mpd-loading-zone {
+  display: grid;
+  gap: var(--spacing-2);
+  min-width: 0;
+  padding: var(--spacing-3);
+  border: var(--border-width-surface) solid var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--surface-panel);
+}
+
+.mpd-zone-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
+.mpd-zone-head > div {
+  display: grid;
+  gap: 2px;
 }
 
 .mpd-loading-shell {
   display: grid;
+  border: var(--border-width-surface) solid var(--border-subtle);
+  border-radius: var(--radius-sm);
   background: var(--surface-elevated);
+  overflow: hidden;
+}
+
+.mpd-progress-body {
+  display: grid;
+  gap: var(--spacing-1);
+  padding: var(--spacing-3);
 }
 
 .mpd-progress-track {
@@ -1783,9 +1860,9 @@ onBeforeUnmount(() => {
 .mpd-skeleton-body,
 .mpd-loaded-body {
   display: grid;
-  gap: var(--spacing-3);
-  padding: var(--spacing-4);
-  min-height: 7.5rem;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+  min-height: 6.25rem;
 }
 
 .mpd-loaded-body {

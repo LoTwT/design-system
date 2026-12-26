@@ -634,11 +634,38 @@ async function verifyBrowserBehavior() {
         `Closed Hover Intent popups must have opacity 0; received ${JSON.stringify(closedHoverOpacities)}`,
       )
 
-      // 6 component motion patterns: Skeleton toggle, Hover Label click & Card copy, Form invalid nudge, List zero-gap add/remove, View Switch, Drag & Drop FLIP, Ink border & Demo reorder
+      // 6 component motion patterns: independent Top Progress Bar & Flat Skeleton zones, Hover Label click & Card copy, Form invalid nudge, List zero-gap add/remove, View Switch, Drag & Drop FLIP, Ink border & Demo reorder
+      const loadingZonesSeparation = await page.evaluate(() => ({
+        progressHasBar: document.querySelector('[data-loading-zone="progress"] [data-progress-bar]') !== null,
+        progressHasStatic: document.querySelector('[data-loading-zone="progress"] [data-progress-static-content]') !== null,
+        progressHasSkeleton: document.querySelector('[data-loading-zone="progress"] .mpd-skeleton') !== null,
+        skeletonHasSkeleton: document.querySelector('[data-loading-zone="skeleton"] [data-skeleton-active="true"]') !== null,
+        skeletonHasBar: document.querySelector('[data-loading-zone="skeleton"] [data-progress-bar]') !== null,
+      }))
+      expect(
+        loadingZonesSeparation.progressHasBar
+        && loadingZonesSeparation.progressHasStatic
+        && !loadingZonesSeparation.progressHasSkeleton
+        && loadingZonesSeparation.skeletonHasSkeleton
+        && !loadingZonesSeparation.skeletonHasBar,
+        `Top progress bar and flat skeleton must be separated into two independent zones; received ${JSON.stringify(loadingZonesSeparation)}`,
+      )
+
+      // Exercise Zone A (Top progress bar) independently
+      await page.locator('[data-progress-mode="determinate"]').click()
+      await page.waitForFunction(() => document.querySelector('[data-loading-zone="progress"] [data-progress-bar]')?.getAttribute("data-state") === "determinate")
+      await page.locator("[data-progress-step]").click()
+      await page.locator('[data-progress-mode="indeterminate"]').click()
+      await page.locator("[data-progress-toggle]").click()
+      await page.waitForFunction(() => document.querySelector('[data-loading-zone="progress"] [data-progress-bar]')?.getAttribute("data-state") === "idle")
+      await page.locator("[data-progress-toggle]").click()
+      await page.waitForFunction(() => document.querySelector('[data-loading-zone="progress"] [data-progress-bar]')?.getAttribute("data-state") === "indeterminate")
+
+      // Exercise Zone B (Flat paper skeleton) independently
       await page.locator("[data-skeleton-toggle]").click()
-      await page.waitForFunction(() => document.querySelector('[data-skeleton-active="false"]') !== null)
+      await page.waitForFunction(() => document.querySelector('[data-loading-zone="skeleton"] [data-skeleton-active="false"]') !== null)
       await page.locator("[data-skeleton-toggle]").click()
-      await page.waitForFunction(() => document.querySelector('[data-skeleton-active="true"]') !== null)
+      await page.waitForFunction(() => document.querySelector('[data-loading-zone="skeleton"] [data-skeleton-active="true"]') !== null)
 
       // Mouse click on Label toolbar button must keep tooltip hidden
       await page.locator('[data-label-tool="bold"]').click()
@@ -943,8 +970,8 @@ async function verifyBrowserBehavior() {
         const transforms = noDisplacementSelectors.flatMap(sel =>
           [...document.querySelectorAll(sel)].map(el => ({ sel, transform: getComputedStyle(el).transform })),
         )
-        const skeleton = document.querySelector(".mpd-skeleton")
-        const progress = document.querySelector("[data-progress-bar]")
+        const skeleton = document.querySelector('[data-loading-zone="skeleton"] .mpd-skeleton')
+        const progress = document.querySelector('[data-loading-zone="progress"] [data-progress-bar]')
         return {
           transitions,
           transforms,
