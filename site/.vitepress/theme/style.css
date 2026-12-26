@@ -224,24 +224,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.semantic-dark-preview {
-  color: var(--text-primary);
-  border-color: var(--border-default);
-  background: var(--surface-canvas);
-}
-
-.semantic-dark-preview > .token-section:first-child {
-  margin-block-start: 0;
-}
-
-.semantic-dark-preview > .token-section:first-child > h3 {
-  margin-top: 0;
-}
-
-.semantic-dark-preview > .token-section:last-child {
-  margin-block-end: 0;
-}
-
 .token-section {
   margin-block: 1.5rem 2rem;
 }

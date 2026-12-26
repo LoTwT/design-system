@@ -17,8 +17,10 @@ const readSource = file => readFileSync(join(rootDir, file), "utf8")
 const declared = new Set(listFiles("packages/theme/src", ".css")
   .flatMap(file => [...readSource(file).matchAll(/--([a-z][\w-]*)\s*:/g)].map(match => match[1])))
 
-// Named in SKILL.md as tokens the theme deliberately does not ship.
-const documentedAbsent = new Set(["type-h1", "type-meta"])
+// Tokens explicitly documented as deliberately not shipped by @ayingott/theme:
+// - --type-h1, --type-meta: skills/ayingott-design-system/SKILL.md
+// - --motion-scale: docs/spec/paper-ink-motion.md §3.2 (explicitly not exposed)
+const documentedAbsent = new Set(["type-h1", "type-meta", "motion-scale"])
 
 // `--name-*` and `--name-{size}` are prefixes; `}--line-height` continues a placeholder.
 // Shell code blocks are skipped so CLI flags are not read as CSS variables.
@@ -37,6 +39,8 @@ function unknownTokens(text) {
 
 const livingDocs = [
   "packages/theme/README.md",
+  "docs/spec/paper-ink-theme.md",
+  "docs/spec/paper-ink-motion.md",
   ...listFiles("skills", ".md"),
   ...listFiles("site", ".md"),
 ]

@@ -40,14 +40,11 @@ const required = [
   "src/utilities/touch-target.css",
 ]
 
-const forbidden = [
-  "test/smoke.mjs",
-  "test/smoke.package.css",
-  "test/pack-dry.mjs",
-]
+const isForbiddenPayloadFile = (file) =>
+  file.startsWith("test/") || file.split("/").some((segment) => segment.startsWith("."))
 
 const missing = required.filter((file) => !files.has(file))
-const leaked = forbidden.filter((file) => files.has(file))
+const leaked = [...files].filter(isForbiddenPayloadFile)
 const rootLicense = readFileSync(join(rootDir, "LICENSE"))
 const packageLicense = readFileSync(join(packageDir, "LICENSE"))
 const licenseHash = createHash("sha256").update(packageLicense).digest("hex")
@@ -57,7 +54,7 @@ if (missing.length || leaked.length || !rootLicense.equals(packageLicense) || li
     console.error(`Missing from package payload: ${file}`)
   }
   for (const file of leaked) {
-    console.error(`Unexpected test file in package payload: ${file}`)
+    console.error(`Unexpected test or hidden file in package payload: ${file}`)
   }
   if (!rootLicense.equals(packageLicense))
     console.error("Root and package MIT LICENSE files differ")
