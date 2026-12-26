@@ -6,12 +6,79 @@ import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 
 const rootDir = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
+const nodeVersion = readFileSync(join(rootDir, ".node-version"), "utf8").trim()
+const ciWorkflow = readFileSync(join(rootDir, ".github/workflows/ci.yml"), "utf8")
 const releaseWorkflow = readFileSync(join(rootDir, ".github/workflows/release.yml"), "utf8")
 
 function expect(condition, message) {
   if (!condition)
     throw new Error(message)
 }
+
+expect(/^\d+$/.test(nodeVersion), `.node-version must contain a single major version number, got: ${JSON.stringify(nodeVersion)}`)
+
+const pinnedActionPattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_./-]+)?@[0-9a-f]{40}(?:\s+#.*)?$/
+for (const [name, content] of [
+  [".github/workflows/ci.yml", ciWorkflow],
+  [".github/workflows/release.yml", releaseWorkflow],
+]) {
+  const usesMatches = [...content.matchAll(/^\s*(?:-\s*)?uses:\s*(.+)$/gm)]
+  expect(usesMatches.length > 0, `${name} must declare at least one action via uses:`)
+  for (const [, rawTarget] of usesMatches) {
+    const target = rawTarget.trim()
+    expect(pinnedActionPattern.test(target), `${name} action must be pinned to a 40-char commit SHA: ${target}`)
+  }
+
+  const setupNodeCount = [...content.matchAll(/uses:\s*actions\/setup-node@/g)].length
+  const nodeVersionMatches = [...content.matchAll(/^\s*node-version:\s*([^\s#]+)/gm)]
+  expect(setupNodeCount > 0, `${name} must configure actions/setup-node`)
+  expect(
+    nodeVersionMatches.length === setupNodeCount,
+    `${name} setup-node steps (${setupNodeCount}) must each declare node-version (found ${nodeVersionMatches.length})`,
+  )
+  for (const [, version] of nodeVersionMatches) {
+    expect(
+      version.replace(/^['"]|['"]$/g, "") === nodeVersion,
+      `${name} node-version (${version}) must match .node-version (${nodeVersion})`,
+    )
+  }
+}
+
+const ciChromeVersions = [
+  ...[...ciWorkflow.matchAll(/^\s*chrome-version:\s*([^\s#]+)/gm)].map(([, v]) => v),
+  ...[...ciWorkflow.matchAll(/^\s*EXPECTED_CHROME_VERSION:\s*([^\s#]+)/gm)].map(([, v]) => v),
+]
+const releaseChromeVersions = [
+  ...[...releaseWorkflow.matchAll(/^\s*chrome-version:\s*([^\s#]+)/gm)].map(([, v]) => v),
+  ...[...releaseWorkflow.matchAll(/^\s*EXPECTED_CHROME_VERSION:\s*([^\s#]+)/gm)].map(([, v]) => v),
+]
+expect(ciChromeVersions.length >= 2, "ci.yml must pin chrome-version and EXPECTED_CHROME_VERSION")
+expect(releaseChromeVersions.length >= 2, "release.yml must pin chrome-version and EXPECTED_CHROME_VERSION")
+const allChromeVersions = new Set([...ciChromeVersions, ...releaseChromeVersions])
+expect(
+  allChromeVersions.size === 1,
+  `ci.yml and release.yml must share one chrome-version, found: ${[...allChromeVersions].join(", ")}`,
+)
+
+const uploadArtifactMatches = [...releaseWorkflow.matchAll(/uses:\s*actions\/upload-artifact@([0-9a-f]{40})\b/g)]
+const downloadArtifactMatches = [...releaseWorkflow.matchAll(/uses:\s*actions\/download-artifact@([0-9a-f]{40})\b/g)]
+expect(uploadArtifactMatches.length === 1, `release.yml must pin 1 upload-artifact SHA, found ${uploadArtifactMatches.length}`)
+expect(downloadArtifactMatches.length === 2, `release.yml must pin 2 download-artifact SHAs, found ${downloadArtifactMatches.length}`)
+expect(
+  new Set(downloadArtifactMatches.map(([, sha]) => sha)).size === 1,
+  "release.yml download-artifact steps must share the same pinned SHA",
+)
+
+const registrySmokeSource = releaseWorkflow.split("\n  registry-smoke:\n")[1]
+expect(registrySmokeSource, "release.yml must define a registry-smoke job")
+expect(
+  !/tailwindcss@\d+\./.test(registrySmokeSource) && !/@tailwindcss\/cli@\d+\./.test(registrySmokeSource),
+  "release.yml registry-smoke must not hardcode Tailwind versions",
+)
+expect(
+  registrySmokeSource.includes("needs.validate.outputs.tailwind_version"),
+  "release.yml registry-smoke must consume needs.validate.outputs.tailwind_version",
+)
 
 expect(
   releaseWorkflow.includes('npm publish "./${TARBALLS[0]}" --access public --tag "$NPM_TAG" --ignore-scripts'),
