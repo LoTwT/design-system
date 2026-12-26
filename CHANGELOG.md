@@ -1,3 +1,16 @@
+## 0.6.0 - 2026-12-26
+
+### Added
+
+- Add Paper & Ink motion duration roles and core spec (#69)
+- **BREAKING** Remove Neo-Brutalism theme family and focus on Paper & Ink (#71)
+- Redesign 6 showcase pages and add interactive motion page (#72)
+- Add interactive micro and pattern demos to motion page (#73)
+
+### Documentation
+
+- Add Paper & Ink component motion patterns and skill recipes (#70)
+
 ## 0.5.0 - 2026-12-25
 
 ### Fixed
