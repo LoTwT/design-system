@@ -94,8 +94,7 @@ const fontRoles = computed(() => {
             {{ " " }}<span class="frs-cjk frs-comment" :style="{ fontWeight: item.cjkWeight }">{{ item.cjkSample }}</span>
           </template>
           <template v-else>
-            <span class="frs-sep" aria-hidden="true"> · </span>
-            <span class="frs-cjk" :style="{ fontWeight: item.cjkWeight }">{{ item.cjkSample }}</span>
+            {{ " " }}<span class="frs-cjk-group"><span class="frs-sep" aria-hidden="true">·</span> <span class="frs-cjk" :style="{ fontWeight: item.cjkWeight }">{{ item.cjkSample }}</span></span>
           </template>
         </p>
         <div class="frs-stack min-w-0 break-words" translate="no">{{ item.stackLabel }}</div>
@@ -143,6 +142,10 @@ const fontRoles = computed(() => {
   margin: 0;
   line-height: 1.45;
   color: var(--text-primary);
+}
+
+.frs-cjk-group {
+  display: inline-block;
 }
 
 .frs-cjk {

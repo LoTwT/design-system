@@ -119,6 +119,8 @@ function measureTokens() {
       next[token.name] = formatComputedColor(window.getComputedStyle(probe).color)
     }
   }
+  probe.style.color = ""
+  probe.style.boxShadow = ""
   resolvedValues.value = next
 }
 
@@ -240,16 +242,17 @@ onBeforeUnmount(() => {
         <div class="srg-status-rows">
           <div
             v-for="item in [
-              { label: 'bg', token: group.bg },
-              { label: 'fg', token: group.fg },
-              { label: 'border', token: group.border },
-              { label: 'base alias', token: group.base },
+              { label: '-bg', token: group.bg },
+              { label: '-fg', token: group.fg },
+              { label: '-border', token: group.border },
+              { label: 'base', token: group.base },
             ]"
             :key="item.label"
             class="srg-status-row"
             :data-semantic-token="item.token?.name"
+            :title="item.token ? `--${item.token.name}` : undefined"
           >
-            <span class="srg-status-key" translate="no">{{ item.token ? `--${item.token.name}` : item.label }}</span>
+            <span class="srg-status-key" translate="no">{{ item.label }}</span>
             <span v-if="item.token" class="srg-status-val-pair">
               <span class="srg-dot-wrap">
                 <span
@@ -305,12 +308,14 @@ onBeforeUnmount(() => {
   width: 0;
   height: 0;
   overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
   pointer-events: none;
 }
 
 .srg-surface-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--spacing-3);
 }
 
@@ -519,16 +524,16 @@ onBeforeUnmount(() => {
 
 .srg-status-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--spacing-3);
 }
 
 .srg-status-card {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
+  gap: var(--spacing-2);
   min-width: 0;
-  padding: var(--spacing-3) var(--spacing-4);
+  padding: var(--spacing-3);
   border: var(--border-width-surface) solid var(--border-default);
   border-radius: var(--radius-card);
   background: var(--surface-elevated);
@@ -576,6 +581,13 @@ onBeforeUnmount(() => {
   gap: var(--spacing-2);
 }
 
+@media (max-width: 767px) {
+  .srg-surface-grid,
+  .srg-status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 639px) {
   .srg-table__head {
     display: none;
@@ -586,8 +598,19 @@ onBeforeUnmount(() => {
     gap: var(--spacing-2);
   }
 
-  .srg-focus-grid,
+  .srg-focus-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 479px) {
   .srg-status-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 359px) {
+  .srg-surface-grid {
     grid-template-columns: 1fr;
   }
 }

@@ -39,6 +39,20 @@ import ThemeStatusRoles from "./ThemeStatusRoles.vue"
       </article>
     </div>
 
+    <section class="theme-field-states" aria-label="Field states">
+      <div class="theme-form-row">
+        <label class="theme-field">
+          <span>Input</span>
+          <input class="theme-input" type="text" value="Paper &amp; Ink">
+        </label>
+        <label class="theme-choice">
+          <input type="radio" name="theme-example" checked>
+          <span>Selected semantic mode</span>
+        </label>
+        <button class="theme-action theme-action--primary theme-focus-on-accent" type="button">Accent focus</button>
+      </div>
+    </section>
+
     <div class="theme-status-block">
       <h3>Status roles</h3>
       <ThemeStatusRoles />

@@ -448,12 +448,27 @@ async function verifyBrowserBehavior() {
       expect(allEqualSeconds(computedMotion.popIn, 0.34), `--animate-pop-in must compute to 0.34s; received ${computedMotion.popIn}`)
 
       const motionCounts = await page.evaluate(() => ({
+        scales: [...document.querySelectorAll("[data-scale]")].map(el => el.getAttribute("data-scale")),
+        controlsHeight: document.querySelector("[data-motion-controls]")?.getBoundingClientRect().height ?? 0,
+        contentWidth: document.querySelector(".VPDoc .content-container")?.clientWidth ?? 0,
         durations: document.querySelectorAll("[data-duration-token]").length,
         roles: document.querySelectorAll("[data-role-token]").length,
         curves: document.querySelectorAll("[data-curve-token]").length,
         composites: document.querySelectorAll("[data-composite-token]").length,
         animations: document.querySelectorAll("[data-animate-token]").length,
       }))
+      expect(
+        JSON.stringify(motionCounts.scales) === JSON.stringify(["1", "0.75", "2", "4"]),
+        `Motion page must expose 1x/0.75x/2x/4x speed buttons; received ${JSON.stringify(motionCounts.scales)}`,
+      )
+      expect(
+        motionCounts.controlsHeight > 0 && motionCounts.controlsHeight <= 48,
+        `Motion sticky control bar height at 1280px must be <= 48px; received ${motionCounts.controlsHeight}px`,
+      )
+      expect(
+        motionCounts.contentWidth >= 700,
+        `Widened VPDoc content-container net width at 1280px must be >= 700px; received ${motionCounts.contentWidth}px`,
+      )
       expect(
         motionCounts.durations === 6
         && motionCounts.roles === 5

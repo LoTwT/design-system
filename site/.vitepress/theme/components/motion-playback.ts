@@ -1,6 +1,6 @@
 import { ref } from "vue"
 
-export type PlaybackScale = 1 | 0.75 | 2 | 4 | 10
+export type PlaybackScale = 1 | 0.75 | 2 | 4
 
 export const playbackScale = ref<PlaybackScale>(1)
 export const reducedMotionActive = ref(false)

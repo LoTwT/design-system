@@ -3,6 +3,15 @@ import { computed } from "vue"
 import typographyCss from "../../../../packages/theme/src/foundation/typography.css?raw"
 import { parseTokens } from "./token-utils"
 
+const displaySteps = new Set([
+  "text-2xl",
+  "text-3xl",
+  "text-4xl",
+  "text-5xl",
+  "text-6xl",
+  "text-7xl",
+])
+
 const textTokens = computed(() => {
   const tokens = parseTokens(typographyCss)
   const lineHeights = new Map(
@@ -16,6 +25,7 @@ const textTokens = computed(() => {
     .map((token) => ({
       ...token,
       lineHeight: lineHeights.get(token.name) ?? "normal",
+      isDisplay: displaySteps.has(token.name),
     }))
 })
 </script>
@@ -37,9 +47,17 @@ const textTokens = computed(() => {
         <div class="token-value min-w-0 ts-spec" translate="no">{{ token.value }} / {{ token.lineHeight }}</div>
         <p
           class="m-0 min-w-0 break-words font-display ts-sample"
+          :class="{ 'ts-sample--display': token.isDisplay }"
           :style="{ fontSize: `var(--${token.name})`, lineHeight: token.lineHeight }"
         >
-          Ayingott <span class="ts-sample-cjk">设计系统展示</span>
+          <template v-if="token.isDisplay">
+            <span class="ts-sample-latin">Paper &amp; Ink</span>
+            {{ " " }}<span class="ts-cjk-group"><span class="ts-sep" aria-hidden="true">·</span> <span class="ts-sample-cjk">纸墨</span></span>
+          </template>
+          <template v-else>
+            <span>Ayingott</span>
+            {{ " " }}<span class="ts-sample-cjk">设计系统展示</span>
+          </template>
         </p>
       </article>
     </div>
@@ -96,6 +114,18 @@ const textTokens = computed(() => {
   margin: 0;
   color: var(--text-primary);
   font-weight: var(--font-weight-regular);
+}
+
+.ts-sample--display .ts-sample-latin {
+  font-weight: var(--font-weight-bold);
+}
+
+.ts-cjk-group {
+  display: inline-block;
+}
+
+.ts-sep {
+  color: var(--text-muted);
 }
 
 .ts-sample-cjk {
