@@ -470,6 +470,7 @@ V0.1 新增 long-form reading 语义层，供 miru 文档阅读、ayingott.me bl
   --reading-accent: var(--accent-primary);
   --reading-code-fg: var(--text-primary);
   --reading-code-bg: var(--surface-subtle);
+  --reading-code-font-size: 0.9375em;
   --reading-rule: var(--border-subtle);
   --reading-focus: var(--focus-ring-color);
   --reading-focus-shadow: var(--focus-ring-shadow);
@@ -483,6 +484,8 @@ V0.1 新增 long-form reading 语义层，供 miru 文档阅读、ayingott.me bl
   --reading-link-hover: var(--color-lavender-200);
 }
 ```
+
+`--reading-code-font-size` 设为 `0.9375em`（`15/16`），在 `18px` `--reading-font-size` 下约 `16.875px`，用于平衡 Space Mono 相对 Literata 与霞鹜文楷的二维光学面积；父级字号低至 `13px` 时计算结果仍不低于 `12px`。
 
 `--reading-link` 必须使用 `--text-accent`。不要绑定 `--accent-primary`；light 模式下当前 `--accent-primary` 在 `--surface-canvas` 上只有约 1.7:1，不满足正文链接 AA。V0.1 smoke gate 会验证 reading fg / muted / link / code foreground 在 light 和 dark 下均达到 4.5:1。
 

@@ -501,6 +501,7 @@ const requiredOutput = [
   ["reading link var", "--reading-link"],
   ["reading measure var", "--reading-measure"],
   ["reading letter spacing var", "--reading-letter-spacing"],
+  ["reading code font size var", "--reading-code-font-size"],
   ["reading focus var", "--reading-focus"],
   ["focus on accent var", "--focus-ring-on-accent-color"],
   ["success status foreground var", "--status-success-fg"],
