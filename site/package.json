@@ -3,24 +3,28 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vitepress dev .",
-    "build": "vitepress build . && node test/site-build.mjs",
+    "dev": "nuxt dev",
+    "build": "nuxt generate && node test/site-build.mjs",
     "browser": "node test/site-build.mjs --browser",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "preview": "vitepress preview ."
+    "typecheck": "nuxt prepare && nuxt typecheck",
+    "preview": "nuxt preview"
   },
   "dependencies": {
-    "@ayingott/theme": "workspace:*"
+    "@ayingott/theme": "workspace:*",
+    "@lucide/vue": "1.54.0",
+    "@nuxt/content": "3.16.1",
+    "nuxt": "4.6.0",
+    "shiki": "4.5.0",
+    "vue": "3.5.43",
+    "vue-router": "5.4.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "catalog:",
     "@types/node": "^24.12.4",
-    "lucide-static": "1.24.0",
     "playwright-core": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "6.0.3",
-    "vitepress": "1.6.4",
-    "vue": "3.5.33",
-    "vue-tsc": "3.3.7"
+    "vue-tsc": "3.3.12",
+    "zod": "4.6.5"
   }
 }

@@ -1,0 +1,176 @@
+<script setup lang="ts">
+import { computed, ref } from "vue"
+
+const props = withDefaults(defineProps<{
+  code?: string
+  language?: string | null
+  filename?: string | null
+  highlights?: number[]
+  meta?: string | null
+  class?: string | null
+}>(), {
+  code: "",
+  language: null,
+  filename: null,
+  highlights: () => [],
+  meta: null,
+  class: null,
+})
+
+function hashString(input: string): string {
+  let hash = 2166136261
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return (hash >>> 0).toString(36)
+}
+
+const cacheKey = computed(() => `shiki-${props.language || "text"}-${hashString(props.code)}`)
+
+const { data: highlightedHtml } = await useAsyncData(
+  cacheKey,
+  async () => {
+    if (import.meta.server && props.code) {
+      const { highlightCode } = await import("~/utils/shiki")
+      return highlightCode(props.code, props.language ?? undefined)
+    }
+    return ""
+  },
+)
+
+const copied = ref(false)
+let resetTimer: ReturnType<typeof setTimeout> | undefined
+
+async function copyCode() {
+  if (!props.code || typeof navigator === "undefined" || !navigator.clipboard)
+    return
+  try {
+    await navigator.clipboard.writeText(props.code.replace(/\n$/, ""))
+    copied.value = true
+    if (resetTimer)
+      clearTimeout(resetTimer)
+    resetTimer = setTimeout(() => {
+      copied.value = false
+    }, 1500)
+  }
+  catch {
+    // Ignore clipboard rejection in restricted contexts.
+  }
+}
+</script>
+
+<template>
+  <div class="code-surface">
+    <div v-if="filename" class="code-surface__file" translate="no">{{ filename }}</div>
+    <button
+      type="button"
+      class="code-copy"
+      :aria-label="copied ? 'Code copied' : 'Copy code'"
+      @click="copyCode"
+    >
+      {{ copied ? "Copied" : "Copy" }}
+    </button>
+    <span class="sr-only" aria-live="polite">{{ copied ? "Copied to clipboard" : "" }}</span>
+    <div
+      v-if="highlightedHtml"
+      class="code-shiki"
+      translate="no"
+      v-html="highlightedHtml"
+    />
+    <pre v-else class="code-pre" :class="props.class" translate="no"><code><slot /></code></pre>
+  </div>
+</template>
+
+<style scoped>
+.code-surface {
+  position: relative;
+  margin: 16px 0 22px;
+  border-radius: var(--radius-control);
+  border: var(--border-width-surface) solid var(--border-subtle);
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.code-surface__file {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  color: var(--text-muted);
+}
+
+.code-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  padding: 0 12px;
+  border-radius: var(--radius-control);
+  border: var(--border-width-surface) solid var(--border-subtle);
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  cursor: pointer;
+  opacity: 0;
+  touch-action: manipulation;
+  transition: opacity var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+
+.code-surface:hover .code-copy,
+.code-surface:focus-within .code-copy,
+.code-copy:focus-visible {
+  opacity: 1;
+}
+
+.code-copy:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.code-copy:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring-shadow);
+}
+
+.code-pre,
+.code-shiki :deep(pre) {
+  margin: 0;
+  padding: 18px 22px;
+  overflow-x: auto;
+  background: transparent !important;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--reading-code-fg);
+}
+
+.code-shiki :deep(code) {
+  padding: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+@media (hover: none) {
+  .code-copy {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code-copy {
+    transition-duration: 0s;
+  }
+}
+</style>
