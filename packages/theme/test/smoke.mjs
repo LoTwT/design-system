@@ -639,6 +639,35 @@ if (Object.keys(zIndex).join() !== zLayers.map(layer => `z-${layer}`).join()
   || zValues.some((value, index) => !Number.isInteger(value) || (index > 0 && value <= zValues[index - 1])))
   throw new Error(`z-index layers must stay strictly ordered: ${zLayers.join(" < ")}`)
 
+function verifyTouchTargetMinimum(source, file) {
+  const ast = postcss.parse(source, { from: file })
+  const unlayeredRoots = ast.nodes.filter(node => node.type === "rule" && node.selectors.length === 1 && node.selectors[0].trim() === ":root")
+  assert.equal(unlayeredRoots.length, 0, `Expected :root in ${file} to be wrapped in @layer theme, not unlayered`)
+  const themeLayers = ast.nodes.filter(node => node.type === "atrule" && node.name === "layer" && node.params.trim() === "theme")
+  const roots = themeLayers.flatMap(layer =>
+    (layer.nodes ?? []).filter(node => node.type === "rule" && node.selectors.length === 1 && node.selectors[0].trim() === ":root"),
+  )
+  const minimums = roots.flatMap(rule =>
+    (rule.nodes ?? []).filter(node => node.type === "decl" && node.prop === "--touch-target-min"),
+  )
+  assert.equal(minimums.length, 1, `Expected exactly one CSS declaration --touch-target-min in ${file}`)
+  assert.equal(minimums[0].value.trim(), "2.75rem", `Expected --touch-target-min: 2.75rem; received ${minimums[0].value.trim()}`)
+  assert.equal(Boolean(minimums[0].important), false, "Expected --touch-target-min important=false")
+}
+assert.throws(
+  () => verifyTouchTargetMinimum(":root { --touch-target-min: 2.75rem; }", "<unlayered-touch-target-fixture>"),
+  /to be wrapped in @layer theme, not unlayered/,
+)
+assert.throws(
+  () => verifyTouchTargetMinimum("@layer theme { :root {} }", "<missing-touch-target-fixture>"),
+  /Expected exactly one CSS declaration --touch-target-min/,
+)
+assert.throws(
+  () => verifyTouchTargetMinimum("@layer theme { :root { --touch-target-min: 2rem; } }", "<under-44-touch-target-fixture>"),
+  /Expected --touch-target-min: 2\.75rem/,
+)
+verifyTouchTargetMinimum(readFileSync(join(packageDir, "src/layers/touch-target.css"), "utf8"), "src/layers/touch-target.css")
+
 const foundationMaps = [
   readCssVarMap("src/foundation/colors.css", ["@theme static"]),
   readCssVarMap("src/foundation/typography.css", ["@theme static"]),

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
-const rootDir = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
+const rootDir = dirname(dirname(fileURLToPath(import.meta.url)))
 const tempDir = mkdtempSync(join(tmpdir(), "release-bump-test-"))
 const env = {
   ...process.env,
@@ -19,7 +19,7 @@ const env = {
   GIT_COMMITTER_EMAIL: "release-test@example.invalid",
 }
 const sourceFiles = [
-  "package.json", "packages/theme/package.json", "pnpm-workspace.yaml", "bump.config.ts", "cliff.toml", "CHANGELOG.md",
+  "package.json", "packages/theme/package.json", "site/package.json", "pnpm-workspace.yaml", "bump.config.ts", "cliff.toml", "CHANGELOG.md",
   "scripts/release-bump.mjs",
 ]
 function expect(condition, message) {
@@ -83,6 +83,8 @@ try {
     expect(git(cwd, "log", "-1", "--format=%s") === `chore: release v${expectedVersion}`, "Release commit format drifted")
     for (const file of ["package.json", "packages/theme/package.json"])
       expect(JSON.parse(readFileSync(join(cwd, file), "utf8")).version === expectedVersion, `${file} version was not synchronized`)
+    const siteManifest = JSON.parse(readFileSync(join(cwd, "site/package.json"), "utf8"))
+    expect(siteManifest.private === true && siteManifest.version === undefined, "site/package.json must stay private and unversioned across release bumps")
     expect(git(cwd, "status", "--porcelain") === "", `${name} left uncommitted release changes`)
     console.log(`release bump ${name}: only main and v${expectedVersion} pushed`)
   }

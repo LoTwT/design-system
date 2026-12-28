@@ -11,8 +11,7 @@
     "border": "packages/theme/src/foundation/border.css",
     "paper": "packages/theme/src/semantic/light.css",
     "ink": "packages/theme/src/semantic/dark.css",
-    "reading": "packages/theme/src/semantic/reading.css",
-    "showcase": "site/.vitepress/theme/style.css"
+    "reading": "packages/theme/src/semantic/reading.css"
   },
   "foundationDeclarations": {
     "color-surface-0": "#f8f8f7",
@@ -164,100 +163,10 @@
     "reading-scale-h3": "var(--text-xl)",
     "reading-scale-h4": "var(--text-lg)"
   },
-  "stateMappings": {
-    "primary-default": {
-      "selector": ".theme-action--primary",
-      "declarations": {
-        "color": "var(--accent-contrast)",
-        "background": "var(--accent-primary)",
-        "border-color": "var(--accent-primary)"
-      }
-    },
-    "primary-hover": {
-      "selector": ".theme-action--primary:hover",
-      "declarations": {
-        "color": "var(--accent-contrast-hover)",
-        "background": "var(--accent-primary-hover)",
-        "border-color": "var(--accent-primary-hover)"
-      }
-    },
-    "primary-active": {
-      "selector": ".theme-action--primary:active",
-      "declarations": {
-        "color": "var(--accent-contrast-active)",
-        "background": "var(--accent-primary-active)",
-        "border-color": "var(--accent-primary-active)"
-      }
-    },
-    "disabled": {
-      "selector": ".theme-action:disabled",
-      "declarations": {
-        "color": "var(--text-muted)",
-        "background": "var(--surface-muted)",
-        "border-color": "var(--border-subtle)"
-      }
-    },
-    "focus-neutral": {
-      "selector": ".theme-focus-preview",
-      "declarations": {
-        "outline": "2px solid var(--focus-ring-color)",
-        "box-shadow": "var(--focus-ring-shadow)"
-      }
-    },
-    "focus-accent": {
-      "selector": ".theme-focus-on-accent",
-      "declarations": {
-        "outline": "2px solid var(--focus-ring-on-accent-color)",
-        "box-shadow": "var(--focus-ring-on-accent-shadow)"
-      }
-    },
-    "input": {
-      "selector": ".theme-input",
-      "declarations": {
-        "color": "var(--text-primary)",
-        "background": "var(--surface-elevated)",
-        "border-color": "var(--border-strong)"
-      }
-    },
-    "status-success": {
-      "selector": ".theme-status--success",
-      "declarations": {
-        "color": "var(--status-success-fg)",
-        "background": "var(--status-success-bg)",
-        "border-color": "var(--status-success-border)"
-      }
-    },
-    "status-warning": {
-      "selector": ".theme-status--warning",
-      "declarations": {
-        "color": "var(--status-warning-fg)",
-        "background": "var(--status-warning-bg)",
-        "border-color": "var(--status-warning-border)"
-      }
-    },
-    "status-danger": {
-      "selector": ".theme-status--danger",
-      "declarations": {
-        "color": "var(--status-danger-fg)",
-        "background": "var(--status-danger-bg)",
-        "border-color": "var(--status-danger-border)"
-      }
-    },
-    "status-info": {
-      "selector": ".theme-status--info",
-      "declarations": {
-        "color": "var(--status-info-fg)",
-        "background": "var(--status-info-bg)",
-        "border-color": "var(--status-info-border)"
-      }
-    }
-  },
   "contrastExemptions": [
     {
       "id": "disabled-action",
       "modes": ["paper", "ink"],
-      "stateMapping": "disabled",
-      "selector": ".theme-action:disabled",
       "foreground": "text-muted",
       "background": "surface-muted",
       "kind": "inactive-component",

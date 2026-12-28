@@ -3,13 +3,13 @@ import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect } from "./theme-contract-helpers.mjs"
 
-const rootDir = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
+const rootDir = dirname(dirname(fileURLToPath(import.meta.url)))
 
 function listFiles(dir, extension) {
   return readdirSync(join(rootDir, dir), { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile() && entry.name.endsWith(extension))
     .map(entry => relative(rootDir, join(entry.parentPath, entry.name)))
-    .filter(file => !/(^|\/)(node_modules|dist|cache)\//.test(file))
+    .filter(file => !/(^|\/)(node_modules|dist|cache|\.nuxt|\.output|\.data)\//.test(file))
 }
 
 const readSource = file => readFileSync(join(rootDir, file), "utf8")
@@ -65,5 +65,24 @@ expect(
 )
 for (const entry of ["@ayingott/theme", "@ayingott/theme/fonts.css"])
   expect(readme.includes(`@import "${entry}";`), `README must show how to import ${entry}`)
+
+const requiredPhrases = [
+  ["packages/theme/README.md", [
+    "are variable-only: classes such as `z-modal` or `duration-fast` generate nothing",
+  ]],
+  ["skills/ayingott-design-system/SKILL.md", [
+    "Use `--text-muted` for active muted UI copy",
+    "foundation structure roles that map to `--border-width-thin`",
+  ]],
+  ["docs/spec/design-system-v1.0.md", [
+    "默认映射 `--border-width-thin`",
+    "只输出变量：`z-modal` / `duration-fast` 这类 class 不生成任何规则",
+  ]],
+]
+for (const [file, phrases] of requiredPhrases) {
+  const source = readSource(file)
+  for (const phrase of phrases)
+    expect(source.includes(phrase), `${file} must include required living-doc phrase: ${phrase}`)
+}
 
 console.log(`doc token contract passed: ${livingDocs.length} living docs, ${declared.size} declared variables`)

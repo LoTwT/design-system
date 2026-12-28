@@ -3,7 +3,6 @@ import { createServer } from "node:http"
 import { dirname, extname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright-core"
-import { verifyUtilityComposition } from "../../packages/theme/test/utility-browser.mjs"
 
 const rootDir = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 const distDir = join(rootDir, "site/.vitepress/dist")
@@ -313,7 +312,6 @@ async function verifyBrowserBehavior() {
       expect(version === process.env.EXPECTED_CHROME_VERSION, `expected Chrome ${process.env.EXPECTED_CHROME_VERSION}, received ${version}`)
     const context = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce", viewport: { height: 844, width: 1280 } })
     const page = await context.newPage()
-    await verifyUtilityComposition(context)
     page.setDefaultNavigationTimeout(deadlineMs)
     page.setDefaultTimeout(deadlineMs)
     const origin = `http://127.0.0.1:${server.address().port}`

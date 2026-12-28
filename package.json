@@ -5,24 +5,22 @@
   "type": "module",
   "packageManager": "pnpm@10.33.0",
   "scripts": {
-    "check": "pnpm smoke && pnpm pack:dry && pnpm pack:consumer && pnpm site:check",
+    "check": "pnpm smoke && pnpm pack:dry && pnpm pack:consumer && pnpm test:contracts",
     "smoke": "node packages/theme/test/smoke.mjs",
     "pack:dry": "node packages/theme/test/pack-dry.mjs",
     "pack:consumer": "node packages/theme/test/pack-consumer.mjs",
-    "site:dev": "vitepress dev site",
-    "site:build": "vitepress build site && node site/test/site-build.mjs",
-    "site:browser": "node site/test/site-build.mjs --browser",
-    "site:check": "node site/test/theme-contract.mjs && node site/test/cta-contrast.mjs && node site/test/experience.mjs && node site/test/token-preview-contract.mjs && node site/test/doc-tokens.mjs && node site/test/release-docs.mjs && node site/test/release-bump.mjs",
-    "site:typecheck": "vue-tsc --noEmit -p site/tsconfig.json && node site/test/typecheck-negative.mjs",
-    "site:preview": "vitepress preview site",
+    "theme:browser": "node packages/theme/test/utility-browser.mjs",
+    "test:contracts": "node test/theme-contract.mjs && node test/skill-cta-contrast.mjs && node test/doc-tokens.mjs && node test/release-docs.mjs && node test/release-bump.mjs",
+    "site:dev": "pnpm --filter @ayingott/site dev",
+    "site:build": "pnpm --filter @ayingott/site build",
+    "site:browser": "pnpm --filter @ayingott/site browser",
+    "site:typecheck": "pnpm --filter @ayingott/site typecheck",
+    "site:preview": "pnpm --filter @ayingott/site preview",
     "site:cf-preview": "wrangler dev",
     "site:deploy": "wrangler deploy",
     "changelog": "git-cliff --unreleased --tag \"v$npm_package_version\" --strip header --prepend CHANGELOG.md",
     "prepare": "simple-git-hooks",
     "release:bump": "node scripts/release-bump.mjs"
-  },
-  "dependencies": {
-    "@ayingott/theme": "workspace:*"
   },
   "simple-git-hooks": {
     "commit-msg": "pnpm exec commitlint --edit \"$1\""
@@ -35,19 +33,11 @@
   "devDependencies": {
     "@commitlint/cli": "21.2.1",
     "@commitlint/config-conventional": "21.2.0",
-    "@tailwindcss/vite": "catalog:",
-    "@types/node": "^24.12.4",
     "bumpp": "11.1.0",
     "git-cliff": "2.13.1",
-    "lucide-static": "1.24.0",
-    "playwright-core": "1.61.1",
+    "playwright-core": "catalog:",
     "postcss": "8.5.14",
     "simple-git-hooks": "2.13.1",
-    "tailwindcss": "catalog:",
-    "typescript": "6.0.3",
-    "vitepress": "1.6.4",
-    "vue": "3.5.33",
-    "vue-tsc": "3.3.7",
     "wrangler": "4.110.0"
   }
 }

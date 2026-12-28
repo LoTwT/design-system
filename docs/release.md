@@ -11,7 +11,7 @@
 
 ## 版本
 
-- 仓库内所有 `package.json` 共用同一个版本。根 package 是 private，但版本与 `packages/theme/package.json` 保持一致，使 tag、文档与包元数据对齐。
+- 仓库内参与发版的 `package.json`（根 `package.json` 与 `packages/theme/package.json`）共用同一个版本；根 package 是 private，但版本与 `packages/theme/package.json` 保持一致，使 tag、文档与包元数据对齐。`site/package.json` 是 `"private": true` 且不声明 `version` 字段，免于 `bumpp` 版本同步。
 - `@ayingott/theme` 是唯一可发布的包。
 - 正式版发布到 npm dist-tag `latest`，可以成为最新的 GitHub Release。预发布版（如 `v1.0.0-rc.1`）发布到 `next`，标记为 GitHub prerelease，并且不得成为 latest。
 - 新的 minor / major 版本线不需要单独的决策文档。breaking change 在 commit 标题中用 `!` 标记，生成的 CHANGELOG 会加上 `**BREAKING**` 前缀。
@@ -70,7 +70,7 @@ pnpm exec git-cliff --latest --strip header --output release-artifact/release-no
 - tag 指向的 commit 包含在 `origin/main` 中；
 - npm CLI 版本 `>= 11.5.1`。
 
-随后运行 `pnpm install --frozen-lockfile`、`pnpm check`、`pnpm site:typecheck`、`pnpm site:build` 与 `pnpm site:browser`（使用固定版本的 Chrome for Testing），再生成供 `publish` 使用的 tarball。artifact 保留一天，`publish` 与 `github-release` 使用前都会独立校验 SHA-256。
+随后运行 `pnpm install --frozen-lockfile`、`pnpm check`、`pnpm theme:browser`、`pnpm site:typecheck`、`pnpm site:build` 与 `pnpm site:browser`（使用固定版本的 Chrome for Testing），再生成供 `publish` 使用的 tarball。artifact 保留一天，`publish` 与 `github-release` 使用前都会独立校验 SHA-256。
 
 ### npm 发布
 

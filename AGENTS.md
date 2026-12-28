@@ -12,7 +12,7 @@
 
 ## 项目约束
 
-- V0 范围仅限 `@ayingott/theme`：框架无关、Tailwind CSS v4 CSS-first 的主题包。除非后续决策明确扩大范围，不新增 component primitives、Vue 包、adapter、playground 或 fixtures。详见 `docs/architecture.md`。
+- V0 包范围仅限 `@ayingott/theme`：框架无关、Tailwind CSS v4 CSS-first 的主题包。除非后续决策明确扩大范围，不新增 component primitives、Vue 包、adapter、playground 或 fixtures；`site/` 作为独立私有展示站可按 DS-D-12 在 `/recipes/*` 引入参考集成，但不得进入包契约或 `skills/`。详见 `docs/architecture.md` 与 `docs/decisions/index.md`。
 - `@ayingott/theme` 不得 import `fonts.css`；字体保持由使用方 opt-in。
 - `site/`、`skills/`、`packages/theme/README.md` 与 `docs/spec/` 是受合约测试保护的 living docs，只与其描述的实现一起修改。
 - 发布只通过 `pnpm release:bump`，在 release PR 合并后从干净的 `main` 运行。详见 `docs/release.md`。

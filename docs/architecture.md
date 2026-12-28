@@ -12,7 +12,7 @@
 | 路径 | 作用 |
 |---|---|
 | `packages/theme/` | 唯一可发布的包 `@ayingott/theme`。 |
-| `site/` | VitePress 展示站，只用于展示，不属于包的契约，也不替代包的 smoke 与 pack 检查。 |
+| `site/` | 独立私有展示站（`@ayingott/site`），用于展示 token、视觉规则与参考组件 recipes，不属于 `@ayingott/theme` 的包契约，也不替代包的 smoke、pack 与浏览器检查。详见 [`decisions/index.md`](decisions/index.md) 的 DS-D-12。 |
 | `skills/ayingott-design-system/` | 供 AI 工具生成 UI 时使用的 skill。它是仓库文档，不随 npm 包发布。 |
 | `docs/` | RFC、规格、决策与开发、发布说明。导航见 [`index.md`](index.md)。 |
 
