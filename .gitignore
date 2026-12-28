@@ -3,8 +3,10 @@ node_modules/
 *.log
 
 .cache/
-site/.vitepress/dist/
-site/.vitepress/cache/
+site/.nuxt/
+site/.output/
+site/.data/
+site/dist
 
 .wrangler/
 
