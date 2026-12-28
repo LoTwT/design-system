@@ -9,6 +9,16 @@ import { chromium } from "playwright-core"
 const packageDir = dirname(dirname(fileURLToPath(import.meta.url)))
 const deadlineMs = Number(process.env.THEME_BROWSER_DEADLINE_MS ?? 10000)
 
+function deadline(promise, label, timeout = deadlineMs) {
+  let timer
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${label} timed out after ${timeout}ms`)), timeout)
+    }),
+  ]).finally(() => clearTimeout(timer))
+}
+
 function chromeBinary() {
   const candidates = [
     process.env.CHROME_PATH,
@@ -26,10 +36,9 @@ function chromeBinary() {
 
 // Compile independent consumers: showcase CSS must not mask package fallbacks.
 export async function verifyUtilityComposition(context) {
-  const temporary = mkdtempSync(join(tmpdir(), "ayingott-utility-browser-"))
-  const page = await context.newPage()
-  await page.setViewportSize({ width: 1280, height: 800 })
-  page.setDefaultTimeout(10000)
+  let temporary
+  let page
+  let failure
   const failures = []
   async function check(label, callback) {
     try {
@@ -56,6 +65,11 @@ export async function verifyUtilityComposition(context) {
     return colors
   })
   try {
+    temporary = mkdtempSync(join(tmpdir(), "ayingott-utility-browser-"))
+    page = await context.newPage()
+    await page.setViewportSize({ width: 1280, height: 800 })
+    page.setDefaultNavigationTimeout(deadlineMs)
+    page.setDefaultTimeout(deadlineMs)
     const input = join(temporary, "input.css")
     const output = join(temporary, "output.css")
     const focuses = ["focus-ring", "focus-ring-inset", "focus-ring-on-accent", "md:focus-ring", "applied-focus"]
@@ -233,20 +247,44 @@ export async function verifyUtilityComposition(context) {
       throw new AggregateError(failures, `${failures.length} utility composition checks failed`)
     console.log("package utility browser contract passed: Paper & Ink modes, @layer theme overrides, contrast preferences, focus variants and @apply")
   }
-  finally {
-    await page.close()
-    rmSync(temporary, { recursive: true, force: true })
+  catch (error) {
+    failure = error
   }
+  finally {
+    const cleanupErrors = []
+    if (page) {
+      try {
+        await deadline(page.close(), "utility browser page close", 3000)
+      }
+      catch (error) {
+        cleanupErrors.push(error)
+      }
+    }
+    if (temporary) {
+      try {
+        rmSync(temporary, { recursive: true, force: true })
+      }
+      catch (error) {
+        cleanupErrors.push(error)
+      }
+    }
+    if (cleanupErrors.length)
+      failure = failure ? new AggregateError([failure, ...cleanupErrors], failure.message) : new AggregateError(cleanupErrors, "utility browser cleanup failed")
+  }
+  if (failure)
+    throw failure
 }
 
 async function runStandalone() {
-  const browser = await chromium.launch({
-    args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking"],
-    executablePath: chromeBinary(),
-    headless: true,
-    timeout: deadlineMs,
-  })
+  let browser
+  let failure
   try {
+    browser = await chromium.launch({
+      args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking"],
+      executablePath: chromeBinary(),
+      headless: true,
+      timeout: deadlineMs,
+    })
     const version = browser.version()
     if (process.env.EXPECTED_CHROME_VERSION)
       assert.equal(version, process.env.EXPECTED_CHROME_VERSION, `expected Chrome ${process.env.EXPECTED_CHROME_VERSION}, received ${version}`)
@@ -254,9 +292,21 @@ async function runStandalone() {
     await verifyUtilityComposition(context)
     console.log(`theme browser contract passed with Chrome ${version}`)
   }
-  finally {
-    await browser.close()
+  catch (error) {
+    failure = error
   }
+  finally {
+    if (browser) {
+      try {
+        await deadline(browser.close(), "theme browser close", 3000)
+      }
+      catch (error) {
+        failure = failure ? new AggregateError([failure, error], failure.message) : error
+      }
+    }
+  }
+  if (failure)
+    throw failure
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))

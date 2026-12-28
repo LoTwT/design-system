@@ -45,19 +45,6 @@ export function declarationMap(container, label) {
   return declarations
 }
 
-export function propertyMap(container, label) {
-  const declarations = {}
-  for (const node of container.nodes ?? []) {
-    if (node.type === "comment")
-      continue
-    expect(node.type === "decl", `Unsupported nested CSS syntax in ${label}: ${node.toString()}`)
-    expect(!node.important, `Important declaration is not allowed in ${label}: ${node.prop}`)
-    expect(!Object.hasOwn(declarations, node.prop), `Duplicate declaration ${node.prop} in ${label}`)
-    declarations[node.prop] = node.value.trim()
-  }
-  return declarations
-}
-
 export function variableMapFromSource(source, file, selector) {
   const root = parseCss(source, file)
   if (selector === "@theme static") {

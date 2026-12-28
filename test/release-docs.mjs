@@ -45,6 +45,11 @@ for (const [name, content] of [
   }
 
   expect(content.includes("run: pnpm theme:browser"), `${name} must run pnpm theme:browser`)
+  for (const step of ["pnpm theme:browser", "pnpm site:browser"]) {
+    const escapedStep = step.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    const stepPattern = new RegExp(`- run: ${escapedStep}\\n\\s+env:\\n\\s+CHROME_PATH: \\$\\{\\{ steps\\.setup-chrome\\.outputs\\.chrome-path \\}\\}\\n\\s+EXPECTED_CHROME_VERSION: [^\\s#]+`)
+    expect(stepPattern.test(content), `${name} step "${step}" must pass CHROME_PATH and EXPECTED_CHROME_VERSION`)
+  }
 }
 
 const ciChromeVersions = [
@@ -55,8 +60,8 @@ const releaseChromeVersions = [
   ...[...releaseWorkflow.matchAll(/^\s*chrome-version:\s*([^\s#]+)/gm)].map(([, v]) => v),
   ...[...releaseWorkflow.matchAll(/^\s*EXPECTED_CHROME_VERSION:\s*([^\s#]+)/gm)].map(([, v]) => v),
 ]
-expect(ciChromeVersions.length >= 2, "ci.yml must pin chrome-version and EXPECTED_CHROME_VERSION")
-expect(releaseChromeVersions.length >= 2, "release.yml must pin chrome-version and EXPECTED_CHROME_VERSION")
+expect(ciChromeVersions.length >= 3, "ci.yml must pin chrome-version and EXPECTED_CHROME_VERSION for theme:browser and site:browser")
+expect(releaseChromeVersions.length >= 3, "release.yml must pin chrome-version and EXPECTED_CHROME_VERSION for theme:browser and site:browser")
 const allChromeVersions = new Set([...ciChromeVersions, ...releaseChromeVersions])
 expect(
   allChromeVersions.size === 1,

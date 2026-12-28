@@ -66,4 +66,23 @@ expect(
 for (const entry of ["@ayingott/theme", "@ayingott/theme/fonts.css"])
   expect(readme.includes(`@import "${entry}";`), `README must show how to import ${entry}`)
 
+const requiredPhrases = [
+  ["packages/theme/README.md", [
+    "are variable-only: classes such as `z-modal` or `duration-fast` generate nothing",
+  ]],
+  ["skills/ayingott-design-system/SKILL.md", [
+    "Use `--text-muted` for active muted UI copy",
+    "foundation structure roles that map to `--border-width-thin`",
+  ]],
+  ["docs/spec/design-system-v1.0.md", [
+    "默认映射 `--border-width-thin`",
+    "只输出变量：`z-modal` / `duration-fast` 这类 class 不生成任何规则",
+  ]],
+]
+for (const [file, phrases] of requiredPhrases) {
+  const source = readSource(file)
+  for (const phrase of phrases)
+    expect(source.includes(phrase), `${file} must include required living-doc phrase: ${phrase}`)
+}
+
 console.log(`doc token contract passed: ${livingDocs.length} living docs, ${declared.size} declared variables`)

@@ -5,6 +5,7 @@ packages:
 catalog:
   "@tailwindcss/cli": 4.3.2
   "@tailwindcss/vite": 4.3.2
+  playwright-core: 1.61.1
   tailwindcss: 4.3.2
 
 onlyBuiltDependencies:

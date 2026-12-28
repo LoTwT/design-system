@@ -12,6 +12,9 @@ catalogs:
     '@tailwindcss/vite':
       specifier: 4.3.2
       version: 4.3.2
+    playwright-core:
+      specifier: 1.61.1
+      version: 1.61.1
     tailwindcss:
       specifier: 4.3.2
       version: 4.3.2
@@ -36,7 +39,7 @@ importers:
         specifier: 2.13.1
         version: 2.13.1
       playwright-core:
-        specifier: 1.61.1
+        specifier: 'catalog:'
         version: 1.61.1
       postcss:
         specifier: 8.5.14
@@ -73,7 +76,7 @@ importers:
         specifier: 1.24.0
         version: 1.24.0
       playwright-core:
-        specifier: 1.61.1
+        specifier: 'catalog:'
         version: 1.61.1
       tailwindcss:
         specifier: 'catalog:'
