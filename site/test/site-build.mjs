@@ -180,6 +180,8 @@ async function verifyBrowserBehavior() {
 
     await page.locator("[data-search-trigger]").click()
     await page.locator("[data-search-dialog][open]").waitFor({ state: "visible" })
+    const cmdkInputShadow = await page.locator(".cmdk-input-row").evaluate(el => getComputedStyle(el).boxShadow)
+    expect(cmdkInputShadow === "none", `⌘K search input separator must stay subtle without purple focus bar; got ${cmdkInputShadow}`)
     await page.locator("[data-search-dialog] input").fill("semantic")
     await page.locator("[data-search-dialog] [role='option']").first().waitFor({ state: "visible" })
     expect(wenkaiRequests.length === 0, `Opening ⌘K search must not request WenKai fonts; requested: ${wenkaiRequests.join(", ")}`)
@@ -218,7 +220,8 @@ async function verifyBrowserBehavior() {
     await page.goto(`${origin}/tokens/colors`)
     await page.evaluate(() => document.fonts.ready)
     const colorHeadings = await page.locator("article h2").count()
-    expect(colorHeadings >= 6, `Colors page must render all 6 palette groups without MDC swallowing; found ${colorHeadings}`)
+    const colorChips = await page.locator("article button.chip").count()
+    expect(colorHeadings >= 4 && colorChips >= 105, `Colors page must render all 4 palette sections and >= 105 swatches; found ${colorHeadings} headings and ${colorChips} chips`)
 
     // 3. Motion tabs (nested MDC :::motion-tab-panel)
     await page.goto(`${origin}/tokens/motion`)

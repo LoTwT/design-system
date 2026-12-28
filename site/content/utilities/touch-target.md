@@ -1,32 +1,41 @@
 ---
 title: Touch target
-description: 44px minimum hit target utilities for standalone controls and inline links.
+description: Guarantees a minimum 44px x 44px (2.75rem) interactive hit area via touch-target and touch-target-inline.
 section: Utilities
 ---
 
 # Touch target
 
-V0 ships two touch utilities with different minimum-size rules:
+Guarantees a minimum `44px × 44px` (`2.75rem`) interactive hit area via `touch-target` (square/block controls) and `touch-target-inline` (inline text/action controls). `--touch-target-min` defaults to `2.75rem` (44px).
 
-- `touch-target` sets both the minimum width and minimum height.
-- `touch-target-inline` sets the minimum height and adds horizontal padding for text links; it does not independently guarantee a 44px minimum width.
+## Hitbox comparison
 
-Consumers must choose a layout that honors minimum sizes, such as `inline-flex`, `block`, or a grid item. Ordinary `display: inline` links ignore these minimum sizes. Neither utility sets display or alignment.
-
-```txt
-touch-target
-touch-target-inline
-```
-
-## Preview
-
-<div class="grid gap-4 sm:grid-cols-2 my-4">
-  <button type="button" class="touch-target rounded-control border demo-control">
-    44px target
-  </button>
-  <a class="inline-flex items-center touch-target-inline rounded-control border no-underline demo-control" href="#preview" style="color: var(--text-accent);">
-    inline touch target
-  </a>
+<div class="hit-stage">
+  <div class="hit-item">
+    <button type="button" class="hit-box touch-target" aria-label="44 by 44 touch target specimen">×</button>
+    <span class="hit-cap">.touch-target (44 × 44)</span>
+  </div>
+  <div class="hit-item">
+    <a class="hit-box--inline touch-target-inline no-underline" href="/tokens/semantic">View tokens</a>
+    <span class="hit-cap">.touch-target-inline (44px tall)</span>
+  </div>
+  <div class="hit-item">
+    <span class="hit-box--small" aria-hidden="true">×</span>
+    <span class="hit-cap">24 × 24 (Fail)</span>
+  </div>
 </div>
 
-`--touch-target-min` defaults to `2.75rem` (44px).
+<div class="doc-callout">
+  <strong>Inline display rule:</strong> Plain <code>display: inline</code> anchors ignore <code>min-height</code> and <code>min-width</code>. Combine <code>touch-target</code> or <code>touch-target-inline</code> with <code>inline-flex</code> or <code>block</code> so the 44px hit area takes effect.
+</div>
+
+## Usage
+
+```html
+<button class="touch-target focus-ring inline-flex items-center justify-center rounded-control">
+  ×
+</button>
+<a class="touch-target-inline focus-ring inline-flex items-center" href="/tokens/semantic">
+  Explore tokens
+</a>
+```

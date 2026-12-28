@@ -235,10 +235,6 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
 }
 
-.cmdk-input-row:has(input:focus-visible) {
-  box-shadow: inset 0 -2px 0 var(--focus-ring-color);
-}
-
 .cmdk-icon {
   flex: none;
 }

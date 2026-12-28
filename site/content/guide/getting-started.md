@@ -1,35 +1,39 @@
 ---
 title: Getting started
-description: Install and configure @ayingott/theme in a Tailwind CSS v4 project.
+description: Install and configure @ayingott/theme in any Tailwind CSS v4 project.
 section: Guide
 ---
 
 # Getting started
 
-Install the theme package in a Tailwind CSS v4 project:
+Install `@ayingott/theme` in any Tailwind CSS v4 project. Runtime tokens live inside `@layer theme` with zero JavaScript overhead.
+
+## 01 · Install package
+
+Requires `tailwindcss >= 4.0.0 < 5.0.0` as a peer dependency. No PostCSS plugin or JavaScript config is needed.
 
 ```bash
 pnpm add @ayingott/theme tailwindcss
 ```
 
-Import the theme CSS:
+## 02 · Import in your CSS entry
+
+Import `@ayingott/theme` after `tailwindcss`. Bundled webfonts are opt-in via `@ayingott/theme/fonts.css`:
 
 ```css
 @import "tailwindcss";
-@import "@ayingott/theme";
-```
-
-Opt in to bundled fonts when the project should use Bricolage Grotesque, Space Mono, and Literata, plus LXGW WenKai for Chinese text:
-
-```css
-@import "tailwindcss";
+/* Optional: opt-in bundled webfonts */
 @import "@ayingott/theme/fonts.css";
 @import "@ayingott/theme";
 ```
 
-## Paper & Ink
+<div class="doc-callout">
+  <strong>Cascade layer:</strong> Runtime variables (<code>:root</code> and <code>.dark</code>) live in <code>@layer theme</code>, below <code>@layer base</code> and unlayered CSS. Pair <code>:root</code> and <code>.dark</code> overrides so unlayered <code>:root</code> rules do not shadow Ink mode.
+</div>
 
-Paper is active by default (`:root`). Apply `.dark` to activate Ink:
+## 03 · Toggle Paper and Ink modes
+
+Paper is active by default (`:root`). Add or remove `.dark` on `<html>` to switch every semantic token to Ink mode:
 
 ```html
 <html class="dark">
@@ -37,11 +41,13 @@ Paper is active by default (`:root`). Apply `.dark` to activate Ink:
 </html>
 ```
 
-The same semantic variables update through CSS cascade. Typography, spacing, layout, component anatomy, radius, icons, copy, and interaction structure remain unchanged. Consumers do not need a framework adapter. See [Theme overview](/guide/theme-overview) for Paper and Ink specimens, [Effects](/tokens/effects) for radius, shadow, and border-width roles, [Motion](/tokens/motion) for durations, easing curves, and motion roles, and [Semantic variables](/tokens/semantic) for mode-relative intent guidance.
+```ts
+document.documentElement.classList.toggle("dark")
+```
 
 ## Status roles
 
-The legacy `--status-success`, `--status-warning`, `--status-danger`, and `--status-info` variables are compatibility accent aliases. They do not carry a standalone contrast guarantee. Status text and components should use the verified foreground, background, and border roles together:
+The legacy `--status-success`, `--status-warning`, `--status-danger`, and `--status-info` variables are compatibility accent aliases. Status text and components should use the verified foreground, background, and border roles together:
 
 ```css
 .status-success {
@@ -53,7 +59,7 @@ The legacy `--status-success`, `--status-warning`, `--status-danger`, and `--sta
 
 ## Reduced motion
 
-The package intentionally does not add a global `prefers-reduced-motion` override. Consumers own reduced-motion behavior at the component level: degrade displacement and scale transitions to an opacity-only fade with `var(--duration-fast)` (`120ms`), and stop decorative infinite animations (such as skeleton breathing):
+The package intentionally does not add a global `prefers-reduced-motion` override. Consumers own reduced-motion behavior at the component level: degrade displacement and scale transitions to an opacity-only fade with `var(--duration-fast)` (`120ms`), and stop decorative infinite animations:
 
 ```css
 .panel {
@@ -77,3 +83,14 @@ The package intentionally does not add a global `prefers-reduced-motion` overrid
   }
 }
 ```
+
+<div class="next-grid">
+  <a href="/guide/theme-overview" class="next-card">
+    <span class="next-card__kicker">Next · Guide</span>
+    <span class="next-card__title">Theme overview →</span>
+  </a>
+  <a href="/tokens/semantic" class="next-card">
+    <span class="next-card__kicker">Reference · Tokens</span>
+    <span class="next-card__title">Semantic tokens →</span>
+  </a>
+</div>

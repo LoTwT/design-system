@@ -1,378 +1,368 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import borderCss from "../../../../packages/theme/src/foundation/border.css?raw"
-import motionCss from "../../../../packages/theme/src/foundation/motion.css?raw"
 import radiusCss from "../../../../packages/theme/src/foundation/radius.css?raw"
 import shadowCss from "../../../../packages/theme/src/foundation/shadow.css?raw"
 import sizingCss from "../../../../packages/theme/src/foundation/sizing.css?raw"
 import spacingCss from "../../../../packages/theme/src/foundation/spacing.css?raw"
-import transitionsCss from "../../../../packages/theme/src/layers/transitions.css?raw"
-import { type Token, byPrefix, parseTokens } from "./token-utils"
+import { byPrefix, parseTokens } from "./token-utils"
 
-const props = withDefaults(
-  defineProps<{
-    source: "spacing" | "sizing" | "radius" | "shadow" | "border" | "motion" | "transitions"
-    prefix: string
-    preview?: "spacing" | "radius" | "shadow" | "border" | "motion" | "plain"
-    layout?: "list" | "grid"
-  }>(),
-  {
-    preview: "plain",
-    layout: "list",
-  },
-)
+const props = defineProps<{
+  source: "spacing" | "sizing" | "radius" | "shadow" | "border" | "scrim"
+  prefix?: string
+  preview: "spacing" | "sizing" | "radius" | "shadow" | "border" | "scrim"
+}>()
 
-const cssBySource = {
-  border: borderCss,
-  motion: motionCss,
+const sources: Record<string, string> = {
+  spacing: spacingCss,
+  sizing: sizingCss,
   radius: radiusCss,
   shadow: shadowCss,
-  sizing: sizingCss,
-  spacing: spacingCss,
-  transitions: transitionsCss,
+  border: borderCss,
+  scrim: "",
 }
 
-const radiusSubtitles: Record<string, string> = {
-  "radius-none": "0px",
-  "radius-xs": "2px · micro",
-  "radius-sm": "4px (0.25rem)",
-  "radius-md": "8px (0.5rem)",
-  "radius-lg": "12px (0.75rem)",
-  "radius-xl": "16px (1rem)",
-  "radius-2xl": "24px (1.5rem)",
-  "radius-full": "9999px · pill",
-  "radius-card": "12px · card",
-  "radius-control": "8px · control",
-}
-
-const shadowSubtitles: Record<string, string> = {
-  "shadow-card": "var(--shadow-sm) · flat in Ink",
-  "shadow-panel": "var(--shadow-md) · flat in Ink",
-  "shadow-focus": "Mode-aware focus halo",
-  "shadow-none": "Flat / Ink reset",
-  "shadow-2xs": "Subtle hairline lift",
-  "shadow-xs": "Micro control depth",
-  "shadow-sm": "Resting elevation",
-  "shadow-md": "Hover & popover",
-  "shadow-lg": "Dialog & drawer",
-  "shadow-xl": "Floating sheet",
-  "shadow-2xl": "Modal peak depth",
-}
-
-const borderSubtitles: Record<string, string> = {
-  "border-width-hairline": "0.5px · divider",
-  "border-width-thin": "1px · default",
-  "border-width-medium": "1.5px · emphasis",
-  "border-width-thick": "2px · focus ring",
-  "border-width-heavy": "3px · high contrast",
-  "border-width-surface": "1px · var(--border-width-thin)",
-  "border-width-control": "1px · var(--border-width-thin)",
-}
-
-const semanticShadowNames = new Set(["shadow-card", "shadow-panel", "shadow-focus"])
-const roleBorderNames = new Set(["border-width-surface", "border-width-control"])
-
-const tokens = computed(() => byPrefix(parseTokens(cssBySource[props.source]), props.prefix))
-
-interface TokenGroup {
-  key: string
-  heading?: string
-  gridClass: string
-  items: Token[]
-}
-
-const groupedGrid = computed<TokenGroup[]>(() => {
-  if (props.preview === "radius") {
-    return [{ key: "radius", gridClass: "tp-grid tp-grid--5", items: tokens.value }]
-  }
-  if (props.preview === "shadow") {
-    const semantic = tokens.value.filter(token => semanticShadowNames.has(token.name))
-    const physical = tokens.value.filter(token => !semanticShadowNames.has(token.name))
-    return [
-      { key: "shadow-semantic", heading: "Runtime semantic roles", gridClass: "tp-grid tp-grid--3", items: semantic },
-      { key: "shadow-physical", heading: "Physical elevation scale", gridClass: "tp-grid tp-grid--4", items: physical },
-    ]
-  }
-  if (props.preview === "border") {
-    const physical = tokens.value.filter(token => !roleBorderNames.has(token.name))
-    const roles = tokens.value.filter(token => roleBorderNames.has(token.name))
-    return [
-      { key: "border-physical", heading: "Physical stroke widths", gridClass: "tp-grid tp-grid--5", items: physical },
-      { key: "border-roles", heading: "Structure roles", gridClass: "tp-grid tp-grid--2", items: roles },
-    ]
-  }
-  return [{ key: "default", gridClass: "tp-grid tp-grid--auto", items: tokens.value }]
+const tokens = computed(() => {
+  const css = sources[props.source] ?? ""
+  const parsed = parseTokens(css)
+  return props.prefix ? byPrefix(parsed, props.prefix) : parsed
 })
 
-function cardSubtitle(token: Token): string {
-  if (props.preview === "radius")
-    return radiusSubtitles[token.name] ?? token.value
-  if (props.preview === "shadow")
-    return shadowSubtitles[token.name] ?? token.value
-  if (props.preview === "border")
-    return borderSubtitles[token.name] ?? token.value
-  return token.value
+const sizingGroups = computed(() => {
+  const all = parseTokens(sizingCss)
+  return [
+    { title: "Icons", items: all.filter(t => t.name.startsWith("size-icon-")) },
+    { title: "Controls", items: all.filter(t => t.name.startsWith("size-control-")) },
+    { title: "Avatars", items: all.filter(t => t.name.startsWith("size-avatar-")) },
+  ]
+})
+
+const shadowNotes: Record<string, string> = {
+  "shadow-card": "Mode-aware: resting lift in Paper; flattens to --shadow-none in Ink.",
+  "shadow-panel": "Mode-aware: popovers and dialogs in Paper; flattens to --shadow-none in Ink.",
+  "shadow-focus": "Mode-aware: outer focus halo on neutral surfaces.",
+  "shadow-sm": "Static scale: subtle ambient shadow; does not auto-flatten in Ink.",
+  "shadow-md": "Static scale: medium elevation; does not auto-flatten in Ink.",
+  "shadow-lg": "Static scale: physical ambient scale; does not auto-flatten in Ink.",
+  "shadow-none": "Explicit zero shadow used by Ink card and panel roles.",
+}
+
+const borderNotes: Record<string, string> = {
+  "border-width-thin": "1px base hairline width.",
+  "border-width-medium": "2px medium stroke for active emphasis.",
+  "border-width-thick": "4px accent stroke or divider.",
+  "border-width-surface": "Maps to thin (1px) for cards and panels.",
+  "border-width-control": "Maps to thin (1px); pair with --border-strong (>= 3:1) on inputs.",
+}
+
+function barWidth(value: string): string {
+  if (value === "0" || value === "0rem")
+    return "2px"
+  if (value.endsWith("px"))
+    return value
+  const rem = Number.parseFloat(value)
+  if (!Number.isFinite(rem))
+    return "16px"
+  return `${Math.min(320, Math.max(4, Math.round(rem * 16)))}px`
 }
 </script>
 
 <template>
-  <section class="token-section">
-    <div v-if="layout === 'grid'" class="tp-groups">
-      <div v-for="group in groupedGrid" :key="group.key" class="tp-group">
-        <p v-if="group.heading" class="tp-group__heading">{{ group.heading }}</p>
-        <div :class="group.gridClass">
-          <article
-            v-for="token in group.items"
-            :key="token.name"
-            class="token-card min-w-0 token-preview-card"
-            :title="token.value"
-          >
-            <div
-              class="token-preview-stage"
-              :style="{ backgroundColor: preview === 'shadow' ? 'var(--surface-canvas)' : 'var(--surface-subtle)' }"
-            >
-              <div
-                v-if="preview === 'spacing'"
-                class="h-6 rounded-sm bg-[var(--accent-primary)]"
-                :style="{ width: `var(--${token.name})` }"
-              />
-              <div
-                v-else-if="preview === 'radius'"
-                class="h-12 w-16 border border-[var(--text-accent)] bg-[var(--accent-primary)]"
-                :style="{ borderRadius: `var(--${token.name})` }"
-              />
-              <div
-                v-else-if="preview === 'shadow'"
-                class="h-12 w-24 rounded-control border border-[var(--border-subtle)] bg-[var(--surface-elevated)]"
-                :style="{ boxShadow: `var(--${token.name})` }"
-              />
-              <div
-                v-else-if="preview === 'border'"
-                class="h-12 w-20 rounded-control bg-[var(--surface-elevated)]"
-                :style="{ borderWidth: `var(--${token.name})`, borderStyle: 'solid', borderColor: 'var(--text-accent)' }"
-              />
-              <div v-else class="token-value" translate="no">{{ token.value }}</div>
-            </div>
-
-            <div class="min-w-0">
-              <div class="token-label" translate="no">--{{ token.name }}</div>
-              <div class="token-value tp-sub" :title="token.value">{{ cardSubtitle(token) }}</div>
-            </div>
-          </article>
-        </div>
+  <div class="tp-wrap">
+    <!-- Spacing open hairline rows with --text-accent bars -->
+    <div v-if="preview === 'spacing'" class="sp-list">
+      <div v-for="token in tokens" :key="token.name" class="sp-row">
+        <span class="sp-tok" translate="no">--{{ token.name }}</span>
+        <span class="sp-val" translate="no">{{ token.value }}</span>
+        <div class="sp-bar" :style="{ width: barWidth(token.value) }" />
       </div>
     </div>
 
-    <div v-else class="grid gap-3">
-      <article
+    <!-- Sizing 3-col cards + Key layout constraints -->
+    <template v-else-if="preview === 'sizing'">
+      <div class="three-grid">
+        <div v-for="group in sizingGroups" :key="group.title" class="panel-card">
+          <div class="panel-card__title">{{ group.title }}</div>
+          <div class="sz-list" translate="no">
+            <div v-for="item in group.items" :key="item.name">
+              --{{ item.name }}: {{ item.value }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="three-grid mt-6">
+        <div class="panel-card">
+          <span class="m-tok" translate="no">--reading-measure</span>
+          <span class="m-val">65ch</span>
+          <span class="m-desc">Line length for Literata and WenKai reading prose.</span>
+        </div>
+        <div class="panel-card">
+          <span class="m-tok" translate="no">--touch-target-min</span>
+          <span class="m-val">44px</span>
+          <span class="m-desc">Minimum 2.75rem hit area for interactive controls.</span>
+        </div>
+        <div class="panel-card">
+          <span class="m-tok">Docs shell</span>
+          <span class="m-val">1200px</span>
+          <span class="m-desc">Centered layout with 240px left sidebar.</span>
+        </div>
+      </div>
+    </template>
+
+    <!-- Radius open boxes -->
+    <div v-else-if="preview === 'radius'" class="radii-grid">
+      <div v-for="token in tokens" :key="token.name" class="r-item">
+        <div class="r-box" :style="{ borderRadius: `var(--${token.name})` }" />
+        <span class="r-tok" translate="no">--{{ token.name }}</span>
+        <span class="r-val" translate="no">{{ token.value }}</span>
+      </div>
+    </div>
+
+    <!-- Shadows 3-col mode-aware & static -->
+    <div v-else-if="preview === 'shadow'" class="three-grid">
+      <div
         v-for="token in tokens"
         :key="token.name"
-        class="token-card grid items-center gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_10rem]"
+        class="sh-card"
+        :style="{ boxShadow: `var(--${token.name})` }"
       >
-        <div>
-          <div class="token-label" translate="no">--{{ token.name }}</div>
-          <div class="token-value" translate="no">{{ token.value }}</div>
-        </div>
-
-        <div
-          class="min-h-16 rounded-control p-3"
-          :style="{ backgroundColor: preview === 'shadow' ? 'var(--surface-canvas)' : 'var(--surface-subtle)' }"
-        >
-          <div
-            v-if="preview === 'spacing'"
-            class="h-6 rounded-sm bg-[var(--accent-primary)]"
-            :style="{ width: `var(--${token.name})` }"
-          />
-          <div
-            v-else-if="preview === 'radius'"
-            class="h-12 bg-[var(--accent-primary)]"
-            :style="{ borderRadius: `var(--${token.name})` }"
-          />
-          <div
-            v-else-if="preview === 'shadow'"
-            class="h-12 rounded-control bg-[var(--surface-elevated)]"
-            :style="{ boxShadow: `var(--${token.name})` }"
-          />
-          <div
-            v-else-if="preview === 'border'"
-            class="h-12 rounded-control bg-[var(--surface-elevated)]"
-            :style="{ borderWidth: `var(--${token.name})`, borderStyle: 'solid', borderColor: 'var(--text-accent)' }"
-          />
-          <div
-            v-else-if="preview === 'motion'"
-            class="motion-demo"
-          >
-            <span
-              class="motion-demo__bar"
-              :style="{ transitionDuration: `var(--${token.name})` }"
-            />
-          </div>
-          <div
-            v-else-if="source === 'transitions'"
-            class="transition-demo"
-            :style="{ transition: `var(--${token.name})` }"
-          >
-            <span class="transition-demo__dot" />
-          </div>
-          <div v-else class="token-value" translate="no">{{ token.value }}</div>
-        </div>
-      </article>
+        <span class="sh-tok" translate="no">--{{ token.name }}</span>
+        <span class="sh-note">{{ shadowNotes[token.name] ?? token.value }}</span>
+      </div>
     </div>
-  </section>
+
+    <!-- Border widths 3-col -->
+    <div v-else-if="preview === 'border'" class="three-grid">
+      <div
+        v-for="token in tokens"
+        :key="token.name"
+        class="bd-card"
+        :style="{ borderWidth: `var(--${token.name})` }"
+      >
+        <span class="sh-tok" translate="no">--{{ token.name }}</span>
+        <span class="sh-note">{{ borderNotes[token.name] ?? token.value }}</span>
+      </div>
+    </div>
+
+    <!-- Backdrop scrim live stage -->
+    <div v-else-if="preview === 'scrim'" class="scrim-stage">
+      <div class="scrim-dialog" translate="no">Dialog elevated over var(--scrim)</div>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.tp-groups {
-  display: grid;
-  gap: var(--spacing-5);
+.tp-wrap {
+  margin: 16px 0 28px;
 }
 
-.tp-group {
-  display: grid;
-  gap: var(--spacing-2);
-}
-
-.tp-group__heading {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-  color: var(--text-muted);
-}
-
-.tp-grid {
-  display: grid;
-  gap: var(--spacing-3);
-}
-
-.tp-grid--5 {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.tp-grid--4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.tp-grid--3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.tp-grid--2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.tp-grid--auto {
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-}
-
-.token-preview-card {
+.sp-list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
-  padding: var(--spacing-3);
+  border-top: 1px solid var(--border-subtle);
 }
 
-.token-preview-stage {
+.sp-row {
+  display: grid;
+  grid-template-columns: 160px 104px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sp-tok {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-primary);
+}
+
+.sp-val {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-bar {
+  height: 12px;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--text-accent);
+}
+
+.three-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.panel-card {
+  border-radius: var(--radius-card);
+  border: var(--border-width-surface) solid var(--border-subtle);
+  background: var(--surface-panel);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panel-card__title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.sz-list {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.8;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.m-tok {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-accent);
+}
+
+.m-val {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.m-desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.radii-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.r-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.r-box {
+  height: 72px;
+  background: var(--surface-panel);
+  border: 1.5px solid var(--border-strong);
+}
+
+.r-tok {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.r-val {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-card {
+  border-radius: var(--radius-card);
+  border: var(--border-width-surface) solid var(--border-subtle);
+  background: var(--surface-elevated);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bd-card {
+  border-radius: var(--radius-card);
+  border-style: solid;
+  border-color: var(--border-strong);
+  background: var(--surface-panel);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sh-tok {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-primary);
+}
+
+.sh-note {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.scrim-stage {
+  position: relative;
+  border-radius: var(--radius-card);
+  border: var(--border-width-surface) solid var(--border-subtle);
+  background: var(--surface-panel);
+  height: 144px;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 4.25rem;
-  padding: var(--spacing-3);
+}
+
+.scrim-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+}
+
+.scrim-dialog {
+  position: relative;
+  z-index: 1;
   border-radius: var(--radius-control);
-  border: var(--border-width-surface) solid var(--border-subtle);
+  border: var(--border-width-surface) solid var(--border-default);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-panel);
+  padding: 16px 20px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-primary);
 }
 
-.tp-sub {
-  margin-top: 0.125rem;
-}
-
-.motion-demo {
-  display: flex;
-  align-items: center;
-  height: 3rem;
-  padding-inline: var(--spacing-3);
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-}
-
-.motion-demo__bar {
-  display: block;
-  width: 62%;
-  height: var(--spacing-4);
-  border-radius: var(--radius-full);
-  background: var(--accent-primary);
-  transform: translateX(0) scaleX(0.55);
-  transform-origin: left center;
-  transition-property: transform, opacity;
-  transition-timing-function: var(--ease-standard);
-  transition-duration: inherit;
-}
-
-.motion-demo:hover .motion-demo__bar {
-  opacity: var(--opacity-emphasis);
-  transform: translateX(1.5rem) scaleX(1);
-}
-
-.transition-demo {
-  display: flex;
-  align-items: center;
-  height: 3rem;
-  padding-inline: var(--spacing-3);
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  box-shadow: var(--shadow-xs);
-}
-
-.transition-demo__dot {
-  width: var(--spacing-3);
-  height: var(--spacing-3);
-  border-radius: var(--radius-full);
-  background: var(--accent-primary);
-  opacity: var(--opacity-subtle);
-  transform: translateX(0) scale(1);
-  transition: inherit;
-}
-
-.transition-demo:hover {
-  background: var(--accent-primary);
-  box-shadow: var(--shadow-md);
-}
-
-.transition-demo:hover .transition-demo__dot {
-  background: var(--text-inverse);
-  opacity: 1;
-  transform: translateX(2rem) scale(1.2);
-}
-
-@media (max-width: 767px) {
-  .tp-grid--5,
-  .tp-grid--4 {
+@media (max-width: 899px) {
+  .three-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .tp-grid--3 {
-    grid-template-columns: 1fr;
+  .radii-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 479px) {
-  .tp-grid--2 {
-    grid-template-columns: 1fr;
+@media (max-width: 639px) {
+  .sp-row {
+    grid-template-columns: 128px 72px minmax(0, 1fr);
+    gap: 10px;
   }
-}
 
-@media (max-width: 359px) {
-  .tp-grid--5,
-  .tp-grid--4 {
-    grid-template-columns: 1fr;
+  .three-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .motion-demo__bar,
-  .transition-demo,
-  .transition-demo__dot {
-    transition: none !important;
+  .radii-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

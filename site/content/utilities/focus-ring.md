@@ -1,49 +1,48 @@
 ---
 title: Focus ring
-description: Accessible keyboard focus-visible utilities for neutral, inset, and accent surfaces.
+description: Three keyboard-only :focus-visible utilities calibrated across Paper, Ink, and forced-colors.
 section: Utilities
 ---
 
 # Focus ring
 
-V0 ships three focus utilities:
+Three keyboard-only `:focus-visible` utilities calibrated across Paper, Ink, and `forced-colors`: `focus-ring`, `focus-ring-inset`, and `focus-ring-on-accent`.
 
-```txt
-focus-ring
-focus-ring-inset
-focus-ring-on-accent
-```
+## Live focus specimens
 
-## Preview
-
-<div class="grid gap-4 sm:grid-cols-3 my-4">
-  <button type="button" class="theme-action focus-ring-preview">
-    focus-ring
-  </button>
-  <button type="button" class="theme-action focus-ring-preview focus-ring-preview--inset">
-    focus-ring-inset
-  </button>
-  <button type="button" class="theme-action theme-action--primary focus-ring-preview--on-accent">
-    focus-ring-on-accent
-  </button>
+<div class="focus-demo-grid">
+  <div class="focus-demo-box">
+    <span class="focus-demo-label">.focus-ring (offset: 2px)</span>
+    <input class="theme-input focus-ring-preview" type="text" value="Neutral surface focus" readonly>
+  </div>
+  <div class="focus-demo-box">
+    <span class="focus-demo-label">.focus-ring-inset (offset: -4px)</span>
+    <button type="button" class="theme-action focus-ring-preview focus-ring-preview--inset w-full">Clipped list item</button>
+  </div>
+  <div class="focus-demo-box">
+    <span class="focus-demo-label">.focus-ring-on-accent (offset: -4px)</span>
+    <button type="button" class="theme-action theme-action--primary focus-ring-preview--on-accent">Save changes</button>
+  </div>
 </div>
 
-The page forces the ring shape for inspection. In products, the utilities apply only on `:focus-visible` so mouse interaction does not leave a persistent ring.
+The preview above forces the ring shape for inspection. In products, these utilities apply only on `:focus-visible` so pointer clicks never leave a persistent outline.
 
 ## Keyboard behavior
 
 <div class="grid gap-4 sm:grid-cols-3 my-4">
-  <button type="button" class="theme-action focus-ring">
-    Tab focus-ring
-  </button>
-  <button type="button" class="theme-action focus-ring-inset">
-    Tab focus-ring-inset
-  </button>
-  <button type="button" class="theme-action theme-action--primary focus-ring-on-accent">
-    Tab focus-ring-on-accent
-  </button>
+  <button type="button" class="theme-action focus-ring">Tab focus-ring</button>
+  <button type="button" class="theme-action focus-ring-inset">Tab focus-ring-inset</button>
+  <button type="button" class="theme-action theme-action--primary focus-ring-on-accent">Tab focus-ring-on-accent</button>
 </div>
 
-Use keyboard navigation to inspect the real utility behavior. These controls render the ring only when they match `:focus-visible`.
+Under `prefers-contrast: more`, outlines thicken to 3px and focus shadows are removed. Under `forced-colors: active` they use the system `Highlight` outline.
 
-Under `prefers-contrast: more`, outlines thicken to 3px and focus shadows are removed. Under forced colors they use the system Highlight outline. These fallbacks also apply when the utility is used through Tailwind variants or `@apply`.
+## Usage
+
+```html
+<button class="focus-ring rounded-control px-4">Cancel</button>
+<button class="focus-ring-inset w-full px-4 text-left">Menu item</button>
+<button class="focus-ring-on-accent bg-[var(--accent-primary)] text-[var(--accent-contrast)] px-4">
+  Publish
+</button>
+```

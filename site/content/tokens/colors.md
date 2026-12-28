@@ -6,60 +6,56 @@ section: Tokens
 
 # Colors
 
-Color tokens come from `packages/theme/src/foundation/colors.css`.
+Complete foundation palette in `packages/theme/src/foundation/colors.css`: 105 tokens across 6 neutral surfaces, 7 eleven-step scales, 4 status scales, and 6 mode-aware syntax roles. Click any swatch to copy its CSS variable.
 
-## Surfaces
+## Surface ladder
 
-::color-swatch-grid{title="Surface" prefix="color-surface-"}
+::color-swatch-grid{title="Surface" prefix="color-surface-" columns="6"}
 ::
 
-## Primary accent
+## Palette scales
 
-::color-swatch-grid{title="Lavender" prefix="color-lavender-"}
+::color-swatch-grid{title="Lavender" prefix="color-lavender-" columns="6"}
 ::
 
-## Neutral
-
-::color-swatch-grid{title="Neutral" prefix="color-neutral-"}
+::color-swatch-grid{title="Neutral" prefix="color-neutral-" columns="6"}
 ::
 
-## Decorative hues
-
-::color-swatch-grid{title="Mint" prefix="color-mint-"}
+::color-swatch-grid{title="Ink" prefix="color-ink-" columns="6"}
 ::
 
-::color-swatch-grid{title="Sky" prefix="color-sky-"}
+::color-swatch-grid{title="Mint" prefix="color-mint-" columns="6"}
 ::
 
-::color-swatch-grid{title="Amber" prefix="color-amber-"}
+::color-swatch-grid{title="Sky" prefix="color-sky-" columns="6"}
 ::
 
-::color-swatch-grid{title="Rose" prefix="color-rose-"}
+::color-swatch-grid{title="Amber" prefix="color-amber-" columns="6"}
 ::
 
-::color-swatch-grid{title="Ink" prefix="color-ink-"}
+::color-swatch-grid{title="Rose" prefix="color-rose-" columns="6"}
 ::
 
-## Status
+## Status scales
 
-::color-swatch-grid{title="Success" prefix="color-success-"}
+::color-swatch-grid{title="Success" prefix="color-success-" columns="4"}
 ::
 
-::color-swatch-grid{title="Warning" prefix="color-warning-"}
+::color-swatch-grid{title="Warning" prefix="color-warning-" columns="4"}
 ::
 
-::color-swatch-grid{title="Danger" prefix="color-danger-"}
+::color-swatch-grid{title="Danger" prefix="color-danger-" columns="4"}
 ::
 
-::color-swatch-grid{title="Info" prefix="color-info-"}
+::color-swatch-grid{title="Info" prefix="color-info-" columns="4"}
 ::
 
-## Syntax
+## Syntax highlighting
 
 `.dark` redeclares these tokens so code highlighting meets 4.5:1 on the canvas and on `--reading-code-bg` in both Paper and Ink.
 
-::color-swatch-grid{title="Syntax · Paper" prefix="color-syntax-"}
+::color-swatch-grid{title="Syntax · Paper" prefix="color-syntax-" columns="6"}
 ::
 
-::color-swatch-grid{title="Syntax · Ink" prefix="color-syntax-" source="semantic-dark"}
+::color-swatch-grid{title="Syntax · Ink" prefix="color-syntax-" source="semantic-dark" columns="6"}
 ::

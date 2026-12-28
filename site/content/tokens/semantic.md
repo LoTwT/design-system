@@ -6,56 +6,21 @@ section: Tokens
 
 # Semantic tokens
 
-Semantic variables are runtime CSS variables rendered live in the active theme. Paper is the default `:root` mapping and Ink activates under `.dark` — toggle the appearance switch in the navigation bar to inspect how every surface, text, border, accent, focus, and status role adapts. Ink also flattens semantic card and panel depth via `--shadow-none`; see [Effects](/tokens/effects) for shadow role details.
+Mode-aware runtime CSS variables declared inside `@layer theme` across Paper (`:root`) and Ink (`.dark`). Components bind to semantic roles rather than static foundation ramps. Toggle the appearance button in the header to inspect how every surface, accent, border, status, and scrollbar role adapts live.
 
-## Surfaces
+## Surfaces & scrim
 
-::semantic-role-grid{prefix="surface-" layout="surface"}
+::semantic-role-grid{section="surfaces-scrim"}
 ::
 
-## Text
+## Accent & contrast pairing
 
-::semantic-role-grid{prefix="text-" layout="table"}
+::semantic-role-grid{section="accent-pairing"}
 ::
 
-## Borders
+## Additional semantic groups
 
-`--border-strong` keeps at least 3:1 against every surface in both Paper and Ink, so use it when the border alone identifies a control such as a text input.
-
-::semantic-role-grid{prefix="border-" layout="table"}
-::
-
-## Accent
-
-::semantic-role-grid{prefix="accent-" layout="table"}
-::
-
-## Focus
-
-Focus tokens pair a high-contrast outline color with a mode-aware outer halo for neutral and primary accent surfaces.
-
-::semantic-role-grid{prefix="focus-ring-" layout="focus"}
-::
-
-## Status
-
-Status text and banners should use the verified foreground (`-fg`), background (`-bg`), and border (`-border`) roles together. The four base `--status-*` tokens remain as compatibility aliases without standalone contrast guarantees.
-
-::semantic-role-grid{prefix="status-" layout="status"}
-::
-
-## Scrollbar
-
-Scrollbar variables are opt-in runtime tokens used by `scrollbar-thin` or direct consumer CSS; `base.css` leaves native scrollbars untouched. See [Scrollbar](/utilities/scrollbar) for interactive previews.
-
-::semantic-role-grid{prefix="scrollbar-" layout="table"}
-::
-
-## Scrim
-
-`--scrim` provides a pure translucent backdrop for modals and drawers without `backdrop-filter`. For native `<dialog>::backdrop`, provide a literal fallback such as `background: var(--scrim, rgb(22 22 21 / 0.36));` for older browsers that do not inherit custom properties into `::backdrop`.
-
-::semantic-role-grid{prefix="scrim" layout="table"}
+::semantic-role-grid{section="additional-groups"}
 ::
 
 ## Usage guidance
@@ -64,9 +29,9 @@ Use `--text-muted` for active muted UI copy such as helper text and metadata; di
 
 Names such as `--surface-subtle`, `--surface-muted`, and `--accent-soft` express mode-relative intent. They do not promise the same alpha, literal color, or visual weight across Paper and Ink.
 
-Use `--text-accent` for standalone indicators (checkboxes, switches, progress lines, and selected tabs): it holds at least `3:1` against canvas, panel, elevated, and subtle surfaces in both Paper and Ink, whereas `--accent-primary` is about `1.7:1` on Paper canvas and should stay paired with `--accent-contrast` foregrounds.
+For native `<dialog>::backdrop`, provide a literal fallback such as `background: var(--scrim, rgb(22 22 21 / 0.36));` for older browsers that do not inherit custom properties into `::backdrop`.
 
-## Reading
+## Reading layer reference
 
 The reading layer is for long-form prose. It inherits light and dark semantic colors and adds a font-relative measure for body copy.
 

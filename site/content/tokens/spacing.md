@@ -6,14 +6,14 @@ section: Tokens
 
 # Spacing & sizing
 
-Spacing tokens come from `packages/theme/src/foundation/spacing.css`. Prefer integer `4px` multiples (`--spacing-1`, `-2`, `-3`, `-4`, `-6`, `-8`, `-12`, `-16`+) over half-steps.
+4px base grid tokens for spacing, plus sizing tokens for icons, controls, and avatars. Composing `--size-control-md` (`40px`) with `touch-target` (`44px`) expands control height to `44px`.
+
+## Spacing scale
 
 ::token-preview{source="spacing" prefix="spacing-" preview="spacing"}
 ::
 
-## Sizing
+## Sizing & layout constraints
 
-Sizing tokens cover icons, controls, and avatars. Composing `--size-control-md` (`40px`) with `touch-target` (`44px`) expands control height to `44px`.
-
-::token-preview{source="sizing" prefix="size-" preview="spacing"}
+::token-preview{source="sizing" prefix="size-" preview="sizing"}
 ::
