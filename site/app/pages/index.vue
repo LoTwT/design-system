@@ -781,11 +781,18 @@ function saveDemo() {
 .footer-links {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .footer-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  padding: 0 6px;
+  border-radius: var(--radius-control);
   color: var(--text-secondary);
   text-decoration: none;
 }

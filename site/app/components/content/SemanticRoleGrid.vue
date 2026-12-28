@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
           <div>
             <div class="token-name" translate="no">--accent-primary</div>
             <div class="token-row">
-              <span>{{ isDark ? "On primary: 6.76:1 AA" : "On primary: 6.92:1 AA" }}</span>
+              <span>{{ isDark ? "On primary: 6.21:1 AA" : "On primary: 6.19:1 AA" }}</span>
               <span class="token-val" data-semantic-value translate="no">{{ val("accent-primary") }}</span>
             </div>
           </div>
@@ -464,7 +464,7 @@ onBeforeUnmount(() => {
 
 .spec-row {
   display: grid;
-  grid-template-columns: 68px 236px minmax(0, 1fr) 136px;
+  grid-template-columns: 68px 236px minmax(0, 1fr) minmax(136px, auto);
   gap: 16px;
   align-items: center;
   padding: 12px 0;
@@ -600,6 +600,11 @@ onBeforeUnmount(() => {
 @media (max-width: 639px) {
   .token-matrix {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tok-code {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .status-row {

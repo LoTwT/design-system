@@ -41,16 +41,22 @@ const shadowNotes: Record<string, string> = {
   "shadow-card": "Mode-aware: resting lift in Paper; flattens to --shadow-none in Ink.",
   "shadow-panel": "Mode-aware: popovers and dialogs in Paper; flattens to --shadow-none in Ink.",
   "shadow-focus": "Mode-aware: outer focus halo on neutral surfaces.",
+  "shadow-2xs": "Static scale: ultra-light 1px hairline lift; does not auto-flatten in Ink.",
+  "shadow-xs": "Static scale: minimal soft lift; does not auto-flatten in Ink.",
   "shadow-sm": "Static scale: subtle ambient shadow; does not auto-flatten in Ink.",
   "shadow-md": "Static scale: medium elevation; does not auto-flatten in Ink.",
   "shadow-lg": "Static scale: physical ambient scale; does not auto-flatten in Ink.",
+  "shadow-xl": "Static scale: deep elevation for oversized floating sheets; Paper only.",
+  "shadow-2xl": "Static scale: maximum ambient elevation; use sparingly on Paper only.",
   "shadow-none": "Explicit zero shadow used by Ink card and panel roles.",
 }
 
 const borderNotes: Record<string, string> = {
-  "border-width-thin": "1px base hairline width.",
-  "border-width-medium": "2px medium stroke for active emphasis.",
-  "border-width-thick": "4px accent stroke or divider.",
+  "border-width-hairline": "0.5px hairline divider for high-DPI displays.",
+  "border-width-thin": "1px base hairline stroke across cards, rules, and controls.",
+  "border-width-medium": "1.5px medium stroke for active emphasis.",
+  "border-width-thick": "2px thick stroke for focus outlines and strong indicators.",
+  "border-width-heavy": "3px heavy stroke for high-contrast focus and strong boundaries.",
   "border-width-surface": "Maps to thin (1px) for cards and panels.",
   "border-width-control": "Maps to thin (1px); pair with --border-strong (>= 3:1) on inputs.",
 }

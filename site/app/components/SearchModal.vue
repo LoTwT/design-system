@@ -138,6 +138,22 @@ function handleGlobalKeydown(event: KeyboardEvent) {
   }
 }
 
+function highlightTitle(title: string): Array<{ text: string, match: boolean }> {
+  const terms = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (terms.length === 0)
+    return [{ text: title, match: false }]
+  const escaped = terms
+    .slice()
+    .sort((a, b) => b.length - a.length)
+    .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  const pattern = new RegExp(`(${escaped.join("|")})`, "gi")
+  const parts = title.split(pattern).filter(Boolean)
+  return parts.map(part => ({
+    text: part,
+    match: terms.some(term => part.toLowerCase() === term),
+  }))
+}
+
 onMounted(() => {
   window.addEventListener("keydown", handleGlobalKeydown)
 })
@@ -170,7 +186,9 @@ onBeforeUnmount(() => {
           aria-label="Search documentation"
           @keydown="handleInputKeydown"
         >
-        <button type="button" class="kbd cmdk-esc" @click="close">Esc</button>
+        <button type="button" class="cmdk-esc" aria-label="Close search" @click="close">
+          <span class="kbd">Esc</span>
+        </button>
       </div>
 
       <div class="cmdk-results scrollbar-thin" role="listbox" aria-label="Search results">
@@ -188,7 +206,12 @@ onBeforeUnmount(() => {
               @mouseenter="activeIndex = item.index"
               @click="selectPath(item.path)"
             >
-              <span class="cmdk-title">{{ item.title }}</span>
+              <span class="cmdk-title">
+                <template v-for="(seg, segIdx) in highlightTitle(item.title)" :key="segIdx">
+                  <span v-if="seg.match" class="cmdk-mark">{{ seg.text }}</span>
+                  <template v-else>{{ seg.text }}</template>
+                </template>
+              </span>
               <span class="cmdk-path" translate="no">{{ item.path }}</span>
             </button>
           </div>
@@ -255,8 +278,34 @@ onBeforeUnmount(() => {
 }
 
 .cmdk-esc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  margin-right: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
   cursor: pointer;
-  min-height: 28px;
+  touch-action: manipulation;
+}
+
+.cmdk-esc:hover .kbd {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.cmdk-esc:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring-shadow);
+}
+
+.cmdk-mark {
+  color: var(--text-accent);
+  font-weight: var(--font-weight-semibold);
 }
 
 .cmdk-results {

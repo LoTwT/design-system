@@ -22,7 +22,7 @@ import ThemeStatusRoles from "./ThemeStatusRoles.vue"
 
       <article class="theme-state">
         <h3>Inline link</h3>
-        <a class="theme-inline-link" href="#token-source">Inline link</a>
+        <NuxtLink class="theme-inline-link" to="/tokens/semantic">Inline link</NuxtLink>
       </article>
 
       <article class="theme-state">

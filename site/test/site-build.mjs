@@ -130,11 +130,15 @@ function verifyStaticOutput() {
   expect(generatedFiles.length >= expectedRoutes.length, `Expected at least ${expectedRoutes.length} HTML files, found ${generatedFiles.length}`)
   for (const file of generatedFiles) {
     const label = relative(rootDir, file)
+    const relFromDist = relative(distDir, file)
     const html = readFileSync(file, "utf8")
     const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1]
     expect(head !== undefined, `${label} must render a document head`)
     expect(!/<style\b/i.test(html), `${label} must not render any inline <style> block`)
     expect(head.includes("/lo.svg") && head.includes("/lo-white.svg"), `${label} must declare light and dark SVG favicons`)
+    expect(!/ui-sdk/i.test(html), `${label} must contain zero ui-sdk references in Phase 2`)
+    if (relFromDist !== "fonts.html")
+      expect(!cjkPattern.test(html), `${label} must contain zero CJK characters so WenKai is never downloaded`)
   }
 }
 
@@ -227,12 +231,14 @@ async function verifyBrowserBehavior() {
     expect(wenkaiRequests.length === 0, `Latin docs routes must not request WenKai fonts; requested: ${wenkaiRequests.join(", ")}`)
 
     await page.setViewportSize({ height: 844, width: 320 })
-    await page.goto(`${origin}/`)
-    const layout320 = await page.evaluate(() => ({
-      client: document.documentElement.clientWidth,
-      scroll: document.documentElement.scrollWidth,
-    }))
-    expect(layout320.scroll <= layout320.client, `Homepage overflowed at 320px (${layout320.scroll}px > ${layout320.client}px)`)
+    for (const narrowRoute of ["/", "/tokens/semantic", "/guide/package-contract", "/tokens/motion", "/tokens/typography"]) {
+      await page.goto(`${origin}${narrowRoute}`)
+      const layout320 = await page.evaluate(() => ({
+        client: document.documentElement.clientWidth,
+        scroll: document.documentElement.scrollWidth,
+      }))
+      expect(layout320.scroll <= layout320.client, `${narrowRoute} overflowed at 320px (${layout320.scroll}px > ${layout320.client}px)`)
+    }
 
     await page.setViewportSize({ height: 844, width: 375 })
     await page.locator("[data-drawer-trigger]").click()
@@ -293,6 +299,9 @@ async function verifyBrowserBehavior() {
     await page.locator("[data-appearance-toggle]").click()
     expect(await page.locator('[data-mode-card="ink"]').getAttribute("data-active") === "true", "Theme overview must highlight Ink in dark mode")
     await page.locator("[data-appearance-toggle]").click()
+
+    // Re-verify zero WenKai requests after all interactive tabs, drawers, and Latin doc pages
+    expect(wenkaiRequests.length === 0, `Interactive Latin routes must not request WenKai before /fonts; requested: ${wenkaiRequests.join(", ")}`)
 
     // 6. Bundled fonts (/fonts): loads real WenKai 400 & 500 only on CJK routes + responsive 375px check
     await page.goto(`${origin}/fonts`)

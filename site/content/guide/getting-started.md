@@ -84,13 +84,5 @@ The package intentionally does not add a global `prefers-reduced-motion` overrid
 }
 ```
 
-<div class="next-grid">
-  <a href="/guide/theme-overview" class="next-card">
-    <span class="next-card__kicker">Next · Guide</span>
-    <span class="next-card__title">Theme overview →</span>
-  </a>
-  <a href="/tokens/semantic" class="next-card">
-    <span class="next-card__kicker">Reference · Tokens</span>
-    <span class="next-card__title">Semantic tokens →</span>
-  </a>
-</div>
+::next-links
+::
