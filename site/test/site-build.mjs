@@ -243,7 +243,19 @@ async function verifyBrowserBehavior() {
     await page.setViewportSize({ height: 844, width: 375 })
     await page.locator("[data-drawer-trigger]").click()
     await page.locator("[data-mobile-drawer][open]").waitFor({ state: "visible" })
+    const scrollLock = await page.evaluate(() => ({
+      htmlOverflow: getComputedStyle(document.documentElement).overflow,
+      bodyOverflow: getComputedStyle(document.body).overflow,
+      scrollBefore: window.scrollY,
+    }))
+    await page.mouse.move(340, 420)
+    await page.mouse.wheel(0, 600)
+    const scrollAfter = await page.evaluate(() => window.scrollY)
+    expect(scrollLock.htmlOverflow === "hidden" && scrollLock.bodyOverflow === "hidden", `Opening mobile drawer must lock background scroll; got ${JSON.stringify(scrollLock)}`)
+    expect(scrollAfter === scrollLock.scrollBefore, `Background page scrolled while mobile drawer was open (${scrollLock.scrollBefore} -> ${scrollAfter})`)
     await page.keyboard.press("Escape")
+    const overflowRestored = await page.evaluate(() => getComputedStyle(document.documentElement).overflow)
+    expect(overflowRestored !== "hidden", `Closing mobile drawer must restore document scroll; got ${overflowRestored}`)
     await page.setViewportSize({ height: 844, width: 1280 })
 
     // 2. Semantic tokens & Colors (verifies MDC block rendering, live Paper/Ink values, and all 105 foundation colors)

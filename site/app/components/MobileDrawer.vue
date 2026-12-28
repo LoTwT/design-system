@@ -110,6 +110,8 @@ function handleBackdropClick(event: MouseEvent) {
   max-height: 100dvh;
   max-width: none;
   color: var(--text-primary);
+  overscroll-behavior: contain;
+  touch-action: none;
 }
 
 .drawer-dialog::backdrop {
@@ -136,6 +138,8 @@ function handleBackdropClick(event: MouseEvent) {
 .drawer-body {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   padding: 16px 16px 24px;
 }
 

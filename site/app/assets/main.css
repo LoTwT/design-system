@@ -84,6 +84,12 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+html:has(dialog[open]),
+html:has(dialog[open]) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 h1,
 h2,
 h3 {

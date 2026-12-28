@@ -234,6 +234,8 @@ onBeforeUnmount(() => {
   max-width: none;
   color: var(--text-primary);
   overflow: visible;
+  overscroll-behavior: contain;
+  touch-action: none;
 }
 
 .cmdk-dialog::backdrop {
@@ -312,6 +314,8 @@ onBeforeUnmount(() => {
   padding: 12px;
   max-height: min(440px, 60vh);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 .cmdk-group + .cmdk-group {
