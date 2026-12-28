@@ -127,6 +127,8 @@ p {
   border-radius: var(--radius-sm);
   background: var(--surface-subtle);
   color: var(--text-primary);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Primary & secondary actions (44px hit target, 8px radius) */
@@ -461,8 +463,8 @@ p {
 }
 
 .doc-prose h2 {
-  margin: 36px 0 16px;
-  padding-top: 32px;
+  margin: 36px -48px 16px;
+  padding: 32px 48px 0;
   border-top: 1px solid var(--border-subtle);
   font-family: var(--font-display);
   font-size: var(--text-xl);
@@ -510,13 +512,13 @@ p {
   font-weight: var(--font-weight-semibold);
 }
 
-.doc-prose a:not(.btn-primary, .btn-secondary, .emc-link, .demo-control) {
+.doc-prose a:not(.btn-primary, .btn-secondary, .emc-link, .demo-control, .hit-box--inline) {
   color: var(--text-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.doc-prose a:not(.btn-primary, .btn-secondary, .emc-link, .demo-control):hover {
+.doc-prose a:not(.btn-primary, .btn-secondary, .emc-link, .demo-control, .hit-box--inline):hover {
   color: var(--text-accent-hover);
 }
 
@@ -544,6 +546,8 @@ p {
   border-radius: var(--radius-sm);
   background: var(--surface-subtle);
   color: var(--text-primary);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .doc-prose table {
@@ -587,7 +591,6 @@ p {
   font-size: var(--text-sm);
   line-height: 1.6;
   color: var(--text-secondary);
-  max-inline-size: min(100%, 68ch);
 }
 
 .doc-callout strong {
@@ -783,6 +786,7 @@ p {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 16px;
 }
 
@@ -828,7 +832,8 @@ p {
 }
 
 .focus-ring-preview--inset {
-  outline-offset: -4px;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 1px var(--focus-ring-color);
 }
 
 .focus-ring-preview--on-accent {
@@ -1247,11 +1252,41 @@ p {
   .doc-prose > div {
     padding: 32px 20px 0;
   }
+
+  .doc-prose h2 {
+    margin: 32px -20px 16px;
+    padding: 28px 20px 0;
+  }
+}
+
+@media (max-width: 899px) {
+  .focus-demo-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 767px) {
   .doc-prose h1 {
     font-size: 30px;
+  }
+
+  .doc-prose table {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .doc-prose th,
+  .doc-prose td {
+    min-width: 110px;
+  }
+
+  .doc-prose table td:first-child code,
+  .doc-prose table td:nth-child(2) code {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
   }
 
   .next-grid,

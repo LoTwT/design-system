@@ -12,15 +12,15 @@ Three keyboard-only `:focus-visible` utilities calibrated across Paper, Ink, and
 
 <div class="focus-demo-grid">
   <div class="focus-demo-box">
-    <span class="focus-demo-label">.focus-ring (offset: 2px)</span>
+    <span class="focus-demo-label">.focus-ring · +2px</span>
     <input class="theme-input focus-ring-preview" type="text" value="Neutral surface focus" readonly>
   </div>
   <div class="focus-demo-box">
-    <span class="focus-demo-label">.focus-ring-inset (offset: -4px)</span>
+    <span class="focus-demo-label">.focus-ring-inset · -2px</span>
     <button type="button" class="theme-action focus-ring-preview focus-ring-preview--inset w-full">Clipped list item</button>
   </div>
   <div class="focus-demo-box">
-    <span class="focus-demo-label">.focus-ring-on-accent (offset: -4px)</span>
+    <span class="focus-demo-label">.focus-ring-on-accent · -4px</span>
     <button type="button" class="theme-action theme-action--primary focus-ring-preview--on-accent">Save changes</button>
   </div>
 </div>

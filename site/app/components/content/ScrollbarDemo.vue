@@ -1,59 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 
-interface VerticalRow {
-  index: string
-  token: string
-  role: string
-}
-
-interface HorizontalCard {
-  name: string
-  category: string
-  usage: string
-}
-
-const verticalRows: VerticalRow[] = [
-  { index: "01", token: "--surface-canvas", role: "Primary page background" },
-  { index: "02", token: "--surface-panel", role: "Sidebar and secondary panels" },
-  { index: "03", token: "--surface-elevated", role: "Cards and floating layers" },
-  { index: "04", token: "--surface-subtle", role: "Code blocks and recessed wells" },
-  { index: "05", token: "--surface-muted", role: "Disabled surface fill" },
-  { index: "06", token: "--text-primary", role: "Headings and primary body copy" },
-  { index: "07", token: "--text-secondary", role: "Supporting prose and captions" },
-  { index: "08", token: "--text-muted", role: "Metadata and helper text" },
-  { index: "09", token: "--text-accent", role: "Links and standalone indicators" },
-  { index: "10", token: "--border-subtle", role: "Hairline dividers and row rules" },
-  { index: "11", token: "--border-default", role: "Card and container outlines" },
-  { index: "12", token: "--border-strong", role: "Control boundaries (≥ 3:1)" },
-  { index: "13", token: "--scrollbar-thumb", role: "Opt-in thin scrollbar thumb" },
-  { index: "14", token: "--scrollbar-track", role: "Transparent scrollbar track" },
-]
-
-const horizontalCards: HorizontalCard[] = [
-  { name: "--scrollbar-thumb", category: "Scrollbar", usage: "Thumb color in standard and fallback tracks" },
-  { name: "--scrollbar-thumb-hover", category: "Scrollbar", usage: "Hover thumb color in WebKit fallback" },
-  { name: "--scrollbar-track", category: "Scrollbar", usage: "Transparent track keeps layout calm" },
-  { name: "--border-strong", category: "Contrast", usage: "Substituted under prefers-contrast: more" },
-  { name: "--radius-full", category: "Geometry", usage: "Pill thumb radius in WebKit fallback" },
-  { name: "--focus-ring-color", category: "Focus", usage: "Keyboard scroll focus outline" },
-]
-
-const filterTags = [
-  "All",
-  "Surface",
-  "Text",
-  "Border",
-  "Accent",
-  "Focus",
-  "Status",
-  "Reading",
-  "Scrollbar",
-] as const
-
-const activeTag = ref<(typeof filterTags)[number]>("All")
 const { isDark } = useAppearance()
-const domDark = ref(false)
 const probeEl = ref<HTMLSpanElement | null>(null)
 const resolvedTokens = ref<Record<string, string>>({
   "scrollbar-thumb": "rgb(22 22 21 / 22%)",
@@ -61,7 +9,11 @@ const resolvedTokens = ref<Record<string, string>>({
   "scrollbar-track": "transparent",
 })
 
-const activeModeLabel = computed(() => (domDark.value ? "Ink (Dark)" : "Paper (Light)"))
+const tokenMeta = [
+  { name: "scrollbar-thumb", desc: "Resting thumb opacity" },
+  { name: "scrollbar-thumb-hover", desc: "Hover state contrast" },
+  { name: "scrollbar-track", desc: "Transparent by default" },
+] as const
 
 let observer: MutationObserver | undefined
 
@@ -71,7 +23,7 @@ function formatComputedColor(raw: string): string {
   const spaceMatch = trimmed.match(/^rgba?\(\s*(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)(?:\s*\/\s*(\d*\.?\d+%?))?\s*\)$/i)
   const match = commaMatch ?? spaceMatch
   if (!match)
-    return trimmed || "—"
+    return trimmed || "-"
 
   const r = Math.round(Number(match[1]))
   const g = Math.round(Number(match[2]))
@@ -98,15 +50,14 @@ function formatComputedColor(raw: string): string {
 function measureScrollbarTokens() {
   if (typeof window === "undefined")
     return
-  domDark.value = document.documentElement.classList.contains("dark")
   const probe = probeEl.value
   if (!probe)
     return
 
   const next: Record<string, string> = {}
-  for (const name of ["scrollbar-thumb", "scrollbar-thumb-hover", "scrollbar-track"]) {
-    probe.style.color = `var(--${name})`
-    next[name] = formatComputedColor(window.getComputedStyle(probe).color)
+  for (const item of tokenMeta) {
+    probe.style.color = `var(--${item.name})`
+    next[item.name] = formatComputedColor(window.getComputedStyle(probe).color)
   }
   probe.style.color = ""
   resolvedTokens.value = next
@@ -137,194 +88,86 @@ onBeforeUnmount(() => {
   <div class="sbd-root" data-scrollbar-demo>
     <span ref="probeEl" class="sbd-probe" aria-hidden="true" />
 
-    <!-- Live semantic readout synced with Paper / Ink appearance switch -->
-    <section class="sbd-status-bar" aria-label="Active scrollbar semantic tokens">
-      <div class="sbd-mode-meta">
-        <span class="sbd-mode-kicker">Active mode</span>
-        <span class="sbd-mode-name" data-scrollbar-mode>{{ activeModeLabel }}</span>
-      </div>
-      <div class="sbd-token-strip">
+    <div class="sb-grid">
+      <article class="sb-card">
+        <div class="sb-card__head" translate="no">.scrollbar-thin</div>
         <div
-          v-for="name in ['scrollbar-thumb', 'scrollbar-thumb-hover', 'scrollbar-track']"
-          :key="name"
-          class="sbd-token-pill"
-          :data-scrollbar-token="name"
+          class="sb-pane scrollbar-thin focus-ring-inset"
+          data-scrollbar-pane="thin"
+          tabindex="0"
+          role="region"
+          aria-label="scrollbar-thin scroll pane"
         >
-          <span class="sbd-swatch-frame">
-            <span class="sbd-swatch" :style="{ background: `var(--${name})` }" />
-          </span>
-          <span class="sbd-token-key" translate="no">--{{ name }}</span>
-          <span class="sbd-token-val" data-scrollbar-value translate="no">{{ resolvedTokens[name] }}</span>
+          <p>Thin calibrated thumb for sidebars, drawers, and compact code panels.</p>
+          <p>Paper thumb: <code class="inline-code">rgb(22 22 21 / 0.22)</code>. Ink thumb: <code class="inline-code">rgb(232 231 236 / 0.24)</code>.</p>
+          <p>Keeps native platform scrolling physics intact while reducing visual noise on quiet surfaces.</p>
+          <p>Hover increases thumb contrast via <code class="inline-code">--scrollbar-thumb-hover</code> for clear drag feedback.</p>
+          <p>Under <code class="inline-code">prefers-contrast: more</code>, the thumb switches to <code class="inline-code">--border-strong</code>.</p>
         </div>
+      </article>
+
+      <article class="sb-card">
+        <div class="sb-card__head">Native default (CSS recipe)</div>
+        <div
+          class="sb-pane focus-ring-inset"
+          data-scrollbar-pane="native"
+          tabindex="0"
+          role="region"
+          aria-label="Native default scroll pane"
+        >
+          <p>Baseline control with untouched native browser and operating-system scrollbar defaults.</p>
+          <p>Apply globally in consumer CSS with <code class="inline-code">scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track)</code> if desired.</p>
+          <p>Preserves full operating-system scrollbar width for long documents and primary viewports.</p>
+          <p>Automatically yields to system colors whenever <code class="inline-code">forced-colors: active</code> is enabled.</p>
+          <p>Keyboard scrolling and screen-reader navigation remain completely unaffected.</p>
+        </div>
+      </article>
+
+      <article class="sb-card">
+        <div class="sb-card__head" translate="no">.scrollbar-none</div>
+        <div
+          class="sb-pane scrollbar-none focus-ring-inset"
+          data-scrollbar-pane="none"
+          tabindex="0"
+          role="region"
+          aria-label="scrollbar-none scroll pane"
+        >
+          <p>Hides visual scrollbar chrome while preserving wheel, trackpad, and touch scrolling.</p>
+          <p>WebKit fallback is isolated inside <code class="inline-code">@supports not (scrollbar-width: none)</code> so modern browsers obey standard CSS.</p>
+          <p>Reserve for horizontal tab strips or compact carousels where scroll affordance is visible via edge fade or clipping.</p>
+          <p>Avoid hiding scrollbars on primary reading panes without another explicit overflow cue.</p>
+          <p>Keyboard scrolling and screen-reader navigation remain unaffected.</p>
+        </div>
+      </article>
+    </div>
+
+    <div class="tok-head">
+      <h3 class="tok-title">Semantic scrollbar tokens</h3>
+      <span class="tok-sub" translate="no">@layer theme</span>
+    </div>
+
+    <div class="tok-row">
+      <div
+        v-for="item in tokenMeta"
+        :key="item.name"
+        class="tok-pill"
+        :data-scrollbar-token="item.name"
+      >
+        <div class="tok-pill__top">
+          <span class="tok-dot" :style="{ background: `var(--${item.name})` }" aria-hidden="true" />
+          <code translate="no">--{{ item.name }}</code>
+        </div>
+        <span class="tok-pill__desc">{{ item.desc }}</span>
+        <span class="tok-pill__val" data-scrollbar-value translate="no">{{ resolvedTokens[item.name] }}</span>
       </div>
-    </section>
-
-    <!-- Vertical scroll comparison -->
-    <section class="sbd-section" aria-labelledby="sbd-vertical-heading">
-      <div class="sbd-section-head">
-        <h3 id="sbd-vertical-heading" class="sbd-heading">Vertical scroll containers</h3>
-        <p class="sbd-lead">
-          Scroll each pane with wheel, touch, or keyboard (<code class="sbd-code">Tab</code> then arrow keys). Switch between Paper and Ink in the navigation bar to see <code class="sbd-code">--scrollbar-thumb</code> adapt live.
-        </p>
-      </div>
-
-      <div class="sbd-v-grid">
-        <article class="sbd-card">
-          <header class="sbd-card-head">
-            <span class="sbd-card-title" translate="no">Native default</span>
-            <span class="sbd-card-tag">no class</span>
-          </header>
-          <div
-            class="sbd-v-pane focus-ring-inset"
-            data-scrollbar-pane="native"
-            tabindex="0"
-            role="region"
-            aria-label="Native default vertical scroll list"
-          >
-            <ul class="sbd-list">
-              <li v-for="row in verticalRows" :key="`native-${row.index}`" class="sbd-row">
-                <span class="sbd-row-idx" translate="no">{{ row.index }}</span>
-                <span class="sbd-row-body">
-                  <span class="sbd-row-tok" translate="no">{{ row.token }}</span>
-                  <span class="sbd-row-role">{{ row.role }}</span>
-                </span>
-              </li>
-            </ul>
-          </div>
-          <p class="sbd-card-note">
-            Untouched by <code class="sbd-code">@ayingott/theme</code>. Keeps browser and OS defaults.
-          </p>
-        </article>
-
-        <article class="sbd-card">
-          <header class="sbd-card-head">
-            <span class="sbd-card-title" translate="no">scrollbar-thin</span>
-            <span class="sbd-card-tag">opt-in</span>
-          </header>
-          <div
-            class="sbd-v-pane focus-ring-inset scrollbar-thin"
-            data-scrollbar-pane="thin"
-            tabindex="0"
-            role="region"
-            aria-label="scrollbar-thin vertical scroll list"
-          >
-            <ul class="sbd-list">
-              <li v-for="row in verticalRows" :key="`thin-${row.index}`" class="sbd-row">
-                <span class="sbd-row-idx" translate="no">{{ row.index }}</span>
-                <span class="sbd-row-body">
-                  <span class="sbd-row-tok" translate="no">{{ row.token }}</span>
-                  <span class="sbd-row-role">{{ row.role }}</span>
-                </span>
-              </li>
-            </ul>
-          </div>
-          <p class="sbd-card-note">
-            Applies <code class="sbd-code">scrollbar-width: thin</code> and <code class="sbd-code">scrollbar-color</code>; preserves macOS overlay behavior.
-          </p>
-        </article>
-
-        <article class="sbd-card">
-          <header class="sbd-card-head">
-            <span class="sbd-card-title" translate="no">scrollbar-none</span>
-            <span class="sbd-card-tag">hidden bar</span>
-          </header>
-          <div
-            class="sbd-v-pane focus-ring-inset scrollbar-none"
-            data-scrollbar-pane="none"
-            tabindex="0"
-            role="region"
-            aria-label="scrollbar-none vertical scroll list"
-          >
-            <ul class="sbd-list">
-              <li v-for="row in verticalRows" :key="`none-${row.index}`" class="sbd-row">
-                <span class="sbd-row-idx" translate="no">{{ row.index }}</span>
-                <span class="sbd-row-body">
-                  <span class="sbd-row-tok" translate="no">{{ row.token }}</span>
-                  <span class="sbd-row-role">{{ row.role }}</span>
-                </span>
-              </li>
-            </ul>
-          </div>
-          <p class="sbd-card-note">
-            Bar hidden; wheel, touch, and keyboard scroll remain active. Avoid on primary reading panes without another overflow cue.
-          </p>
-        </article>
-      </div>
-    </section>
-
-    <!-- Horizontal scroll tracks -->
-    <section class="sbd-section" aria-labelledby="sbd-horizontal-heading">
-      <div class="sbd-section-head">
-        <h3 id="sbd-horizontal-heading" class="sbd-heading">Horizontal scroll tracks</h3>
-        <p class="sbd-lead">
-          Use <code class="sbd-code">scrollbar-thin</code> when users benefit from a visible position indicator, and <code class="sbd-code">scrollbar-none</code> for compact rails where edge clipping already signals overflow.
-        </p>
-      </div>
-
-      <div class="sbd-h-grid">
-        <article class="sbd-card">
-          <header class="sbd-card-head">
-            <span class="sbd-card-title" translate="no">scrollbar-thin</span>
-            <span class="sbd-card-tag">card strip</span>
-          </header>
-          <div
-            class="sbd-h-cards focus-ring-inset scrollbar-thin"
-            data-scrollbar-track="thin"
-            tabindex="0"
-            role="region"
-            aria-label="Horizontal card strip with scrollbar-thin"
-          >
-            <div v-for="card in horizontalCards" :key="card.name" class="sbd-mini-card">
-              <span class="sbd-mini-cat">{{ card.category }}</span>
-              <span class="sbd-mini-name" translate="no">{{ card.name }}</span>
-              <span class="sbd-mini-usage">{{ card.usage }}</span>
-            </div>
-          </div>
-          <p class="sbd-card-note">
-            Thin horizontal track suited for code rows, wide tables, and card shelves.
-          </p>
-        </article>
-
-        <article class="sbd-card">
-          <header class="sbd-card-head">
-            <span class="sbd-card-title" translate="no">scrollbar-none</span>
-            <span class="sbd-card-tag">filter rail</span>
-          </header>
-          <div
-            class="sbd-h-chips focus-ring-inset scrollbar-none"
-            data-scrollbar-track="none"
-            tabindex="0"
-            role="region"
-            aria-label="Horizontal filter bar with scrollbar-none"
-          >
-            <button
-              v-for="tag in filterTags"
-              :key="tag"
-              type="button"
-              class="sbd-chip focus-ring"
-              :aria-pressed="activeTag === tag"
-              :data-active="activeTag === tag ? 'true' : 'false'"
-              @click="activeTag = tag"
-            >
-              {{ tag }}
-            </button>
-          </div>
-          <p class="sbd-card-note">
-            Active filter: <code class="sbd-code">{{ activeTag }}</code>. Edge-clipped buttons remain reachable by horizontal scroll and <code class="sbd-code">Tab</code>.
-          </p>
-        </article>
-      </div>
-    </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .sbd-root {
-  display: grid;
-  gap: var(--spacing-6);
-  min-width: 0;
-  max-width: 100%;
-  margin-block: var(--spacing-4) var(--spacing-6);
+  position: relative;
+  margin-block: 16px 28px;
 }
 
 .sbd-probe {
@@ -332,359 +175,134 @@ onBeforeUnmount(() => {
   width: 0;
   height: 0;
   overflow: hidden;
-  visibility: hidden;
-  opacity: 0;
   pointer-events: none;
 }
 
-.sbd-status-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-  min-width: 0;
-  padding: var(--spacing-3) var(--spacing-4);
-  border: var(--border-width-surface) solid var(--border-default);
-  border-radius: var(--radius-card);
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-card);
-}
-
-.sbd-mode-meta {
-  display: flex;
-  align-items: baseline;
-  gap: var(--spacing-2);
-  min-width: 0;
-}
-
-.sbd-mode-kicker {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-  color: var(--text-muted);
-}
-
-.sbd-mode-name {
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-
-.sbd-token-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-2);
-  min-width: 0;
-}
-
-.sbd-token-pill {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-2);
-  max-width: 100%;
-  padding: 0.25rem var(--spacing-2);
-  border: var(--border-width-surface) solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--surface-canvas);
-}
-
-.sbd-swatch-frame {
-  display: inline-flex;
-  flex: none;
-  padding: 1px;
-  border: var(--border-width-surface) solid var(--border-default);
-  border-radius: var(--radius-xs);
-  background: var(--surface-canvas);
-}
-
-.sbd-swatch {
-  display: block;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: var(--radius-xs);
-}
-
-.sbd-token-key {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-
-.sbd-token-val {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-}
-
-.sbd-section {
-  display: grid;
-  gap: var(--spacing-3);
-  min-width: 0;
-}
-
-.sbd-section-head {
-  display: grid;
-  gap: var(--spacing-1);
-  min-width: 0;
-}
-
-.sbd-heading {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  line-height: var(--text-lg--line-height);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-
-.sbd-lead {
-  margin: 0;
-  max-inline-size: min(100%, var(--reading-measure));
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-  color: var(--text-secondary);
-}
-
-.sbd-code {
-  padding: 0.1rem 0.35rem;
-  border-radius: var(--radius-xs);
-  background: var(--surface-subtle);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-  color: var(--text-primary);
-  transition: none;
-}
-
-.sbd-v-grid {
+.sb-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-3);
-  min-width: 0;
+  gap: 16px;
 }
 
-.sbd-h-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-3);
-  min-width: 0;
-}
-
-.sbd-card {
+.sb-card {
+  border-radius: var(--radius-card);
+  border: var(--border-width-surface) solid var(--border-subtle);
+  background: var(--surface-panel);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
-  min-width: 0;
-  padding: var(--spacing-3);
-  border: var(--border-width-surface) solid var(--border-default);
-  border-radius: var(--radius-card);
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-card);
-}
-
-.sbd-card-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-2);
   min-width: 0;
 }
 
-.sbd-card-title {
+.sb-card__head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
-  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
-  overflow-wrap: anywhere;
+  background: var(--surface-elevated);
 }
 
-.sbd-card-tag {
-  padding: 0.125rem var(--spacing-2);
-  border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-  color: var(--text-secondary);
-}
-
-.sbd-v-pane {
-  height: 15rem;
+.sb-pane {
+  height: 180px;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  border: var(--border-width-surface) solid var(--border-subtle);
-  border-radius: var(--radius-control);
-  background: var(--surface-canvas);
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.sbd-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.sb-pane p {
+  margin: 0 !important;
+  max-inline-size: none !important;
+  font-size: 13px !important;
+  line-height: 1.65 !important;
+  color: var(--text-secondary) !important;
 }
 
-.sbd-row {
+.tok-head {
   display: flex;
   align-items: baseline;
-  gap: var(--spacing-2);
-  margin: 0;
-  padding: var(--spacing-2) var(--spacing-3);
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 28px 0 14px;
 }
 
-.sbd-row + .sbd-row {
-  border-top: var(--border-width-surface) solid var(--border-subtle);
-}
-
-.sbd-row-idx {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-}
-
-.sbd-row-body {
-  display: grid;
-  gap: 0.125rem;
-  min-width: 0;
-}
-
-.sbd-row-tok {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-
-.sbd-row-role {
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-  color: var(--text-secondary);
-}
-
-.sbd-h-cards {
-  display: flex;
-  gap: var(--spacing-3);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  min-width: 0;
-  padding: var(--spacing-3);
-  border: var(--border-width-surface) solid var(--border-subtle);
-  border-radius: var(--radius-control);
-  background: var(--surface-canvas);
-}
-
-.sbd-mini-card {
-  display: flex;
-  flex: 0 0 13.5rem;
-  flex-direction: column;
-  gap: var(--spacing-1);
-  padding: var(--spacing-3);
-  border: var(--border-width-surface) solid var(--border-default);
-  border-radius: var(--radius-control);
-  background: var(--surface-elevated);
-}
-
-.sbd-mini-cat {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-  color: var(--text-muted);
-}
-
-.sbd-mini-name {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
+.tok-title {
+  margin: 0 !important;
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
   font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
-  overflow-wrap: anywhere;
 }
 
-.sbd-mini-usage {
+.tok-sub {
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
-.sbd-h-chips {
+.tok-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tok-pill {
+  border-radius: var(--radius-card);
+  border: var(--border-width-surface) solid var(--border-subtle);
+  background: var(--surface-panel);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tok-pill__top {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  min-width: 0;
-  padding: var(--spacing-3);
-  border: var(--border-width-surface) solid var(--border-subtle);
-  border-radius: var(--radius-control);
-  background: var(--surface-canvas);
+  gap: 8px;
 }
 
-.sbd-chip {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--touch-target-min);
-  min-height: var(--touch-target-min);
-  padding: 0 var(--spacing-3);
-  border: var(--border-width-control) solid var(--border-default);
-  border-radius: var(--radius-control);
-  background: var(--surface-elevated);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: var(--transition-interactive);
+.tok-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--border-default);
+  flex: none;
 }
 
-.sbd-chip:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-subtle);
-}
-
-.sbd-chip[data-active="true"] {
-  border-color: var(--text-accent);
-  background: var(--accent-soft);
-  color: var(--text-primary);
-}
-
-.sbd-card-note {
-  margin: 0;
+.tok-pill code {
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
+  color: var(--text-primary);
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+.tok-pill__desc {
+  font-size: var(--text-xs);
   color: var(--text-secondary);
+}
+
+.tok-pill__val {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 899px) {
-  .sbd-v-grid,
-  .sbd-h-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sbd-chip {
-    transition-duration: var(--duration-instant);
+  .sb-grid,
+  .tok-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

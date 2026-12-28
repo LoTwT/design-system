@@ -6,38 +6,31 @@ section: Utilities
 
 # Scrollbar
 
-Scrollbar styling in `@ayingott/theme` is strictly opt-in. `base.css` does not alter native browser scrollbars; consumers choose where to apply `scrollbar-thin`, `scrollbar-none`, or the `--scrollbar-*` semantic variables.
+Opt-in scrollbar utilities (`scrollbar-thin` and `scrollbar-none`) using standard `scrollbar-width` / `scrollbar-color` first, with `@supports`-isolated WebKit fallbacks and automatic `forced-colors` preservation. `base.css` never alters native browser scrollbars globally.
 
-```txt
-scrollbar-thin
-scrollbar-none
-```
+## Interactive scroll panes
 
-## Preview
+Scroll each container with wheel, touch, or keyboard (`Tab` then arrow keys), and toggle Paper / Ink in the header to inspect live `--scrollbar-*` adaptation.
 
 ::scrollbar-demo
 ::
 
 ## How it works
 
-`scrollbar-thin` uses standard CSS properties first (`scrollbar-width: thin` and `scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track)`), so macOS overlay scrollbars remain non-intrusive without reserving a permanent gutter. Legacy engines that do not support `scrollbar-color` receive a `::-webkit-scrollbar` fallback gated by `@supports not (scrollbar-color: auto)` (`6px × 6px`, `--radius-full`, `--scrollbar-thumb`, `--scrollbar-thumb-hover`, and `--scrollbar-track`).
-
-- Under `prefers-contrast: more`, `scrollbar-thin` switches the thumb color to `var(--border-strong)`.
-- Under `forced-colors: active`, `scrollbar-thin` resets `scrollbar-color: auto` so system colors take over.
-- `scrollbar-none` sets `scrollbar-width: none` and hides `::-webkit-scrollbar` while preserving wheel, touch, and keyboard scrolling. Use it only when overflow is clearly communicated by another visual cue such as edge-clipped items or explicit scroll controls.
+- `scrollbar-thin` uses standard CSS properties first (`scrollbar-width: thin` and `scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track)`), so macOS overlay scrollbars stay non-intrusive without reserving a permanent gutter.
+- Legacy engines without `scrollbar-color` receive a `::-webkit-scrollbar` fallback gated by `@supports not (scrollbar-color: auto)` (`6px × 6px`, `--radius-full`, `--scrollbar-thumb`, `--scrollbar-thumb-hover`, and `--scrollbar-track`).
+- Under `prefers-contrast: more`, `scrollbar-thin` switches the thumb color to `var(--border-strong)`. Under `forced-colors: active`, it resets `scrollbar-color: auto` so system colors take over.
+- `scrollbar-none` sets `scrollbar-width: none` and hides `::-webkit-scrollbar` while preserving wheel, touch, and keyboard scrolling.
 
 ## Usage
 
-Scoped container utilities:
-
 ```html
-<div class="overflow-y-auto scrollbar-thin">...</div>
-<nav class="overflow-x-auto scrollbar-none">...</nav>
+<nav class="overflow-y-auto scrollbar-thin">...</nav>
+<div class="overflow-x-auto scrollbar-none">...</div>
 ```
 
-Optional global opt-in in consumer CSS (keeps native width while applying Paper and Ink semantic scrollbar colors):
-
 ```css
+/* Opt in on the document root if you want Paper & Ink scrollbar colors globally */
 html {
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }

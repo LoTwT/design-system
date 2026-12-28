@@ -148,7 +148,8 @@ const surfaceSteps = [
 }
 
 .ov-section {
-  padding: 32px 0 36px;
+  margin-inline: -48px;
+  padding: 32px 48px 36px;
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -304,6 +305,13 @@ const surfaceSteps = [
   font-size: var(--text-sm) !important;
   line-height: 1.6 !important;
   color: var(--text-secondary);
+}
+
+@media (max-width: 1023px) {
+  .ov-section {
+    margin-inline: -20px;
+    padding: 28px 20px 32px;
+  }
 }
 
 @media (max-width: 899px) {

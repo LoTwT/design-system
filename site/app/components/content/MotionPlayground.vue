@@ -730,9 +730,14 @@ onBeforeUnmount(() => {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0;
+  gap: 4px;
   min-width: 0;
   max-width: 100%;
+  scrollbar-width: none;
+}
+
+.pi-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .pi-tabs-thumb {
@@ -759,6 +764,7 @@ onBeforeUnmount(() => {
 .pi-tab {
   position: relative;
   z-index: 1;
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;

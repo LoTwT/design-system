@@ -194,15 +194,46 @@ async function verifyBrowserBehavior() {
     await page.locator("[data-appearance-toggle]").click()
     await page.waitForFunction(() => !document.documentElement.classList.contains("dark"))
 
-    // Responsive overflow + mobile drawer on 375px and 320px
-    for (const width of [1280, 768, 375, 320]) {
+    // Responsive overflow across all routes (1280px, 768px, 375px) + 320px homepage + mobile drawer
+    const allLiveRoutes = [
+      "/",
+      "/guide/getting-started",
+      "/guide/theme-overview",
+      "/guide/package-contract",
+      "/tokens/semantic",
+      "/tokens/colors",
+      "/tokens/typography",
+      "/tokens/spacing",
+      "/tokens/effects",
+      "/tokens/motion",
+      "/utilities/focus-ring",
+      "/utilities/scrollbar",
+      "/utilities/touch-target",
+      "/fonts",
+    ]
+    for (const width of [1280, 768, 375]) {
       await page.setViewportSize({ height: 844, width })
-      const layout = await page.evaluate(() => ({
-        client: document.documentElement.clientWidth,
-        scroll: document.documentElement.scrollWidth,
-      }))
-      expect(layout.scroll <= layout.client, `Homepage overflowed at ${width}px (${layout.scroll}px > ${layout.client}px)`)
+      for (const route of allLiveRoutes) {
+        if (route === "/fonts")
+          continue // Tested below after verifying zero WenKai on Latin routes
+        await page.goto(`${origin}${route}`)
+        const layout = await page.evaluate(() => ({
+          client: document.documentElement.clientWidth,
+          scroll: document.documentElement.scrollWidth,
+        }))
+        expect(layout.scroll <= layout.client, `${route} overflowed at ${width}px (${layout.scroll}px > ${layout.client}px)`)
+      }
     }
+    expect(wenkaiRequests.length === 0, `Latin docs routes must not request WenKai fonts; requested: ${wenkaiRequests.join(", ")}`)
+
+    await page.setViewportSize({ height: 844, width: 320 })
+    await page.goto(`${origin}/`)
+    const layout320 = await page.evaluate(() => ({
+      client: document.documentElement.clientWidth,
+      scroll: document.documentElement.scrollWidth,
+    }))
+    expect(layout320.scroll <= layout320.client, `Homepage overflowed at 320px (${layout320.scroll}px > ${layout320.client}px)`)
+
     await page.setViewportSize({ height: 844, width: 375 })
     await page.locator("[data-drawer-trigger]").click()
     await page.locator("[data-mobile-drawer][open]").waitFor({ state: "visible" })
@@ -263,11 +294,18 @@ async function verifyBrowserBehavior() {
     expect(await page.locator('[data-mode-card="ink"]').getAttribute("data-active") === "true", "Theme overview must highlight Ink in dark mode")
     await page.locator("[data-appearance-toggle]").click()
 
-    // 6. Bundled fonts (/fonts): loads real WenKai 400 & 500 only on CJK routes
+    // 6. Bundled fonts (/fonts): loads real WenKai 400 & 500 only on CJK routes + responsive 375px check
     await page.goto(`${origin}/fonts`)
     await page.evaluate(() => document.fonts.ready)
     expect(wenkaiRequests.some(url => url.includes("lxgw-wenkai-400")), "Fonts page must load LXGW WenKai 400")
     expect(wenkaiRequests.some(url => url.includes("lxgw-wenkai-500")), "Fonts page must load LXGW WenKai 500")
+    await page.setViewportSize({ height: 844, width: 375 })
+    const fonts375 = await page.evaluate(() => ({
+      client: document.documentElement.clientWidth,
+      scroll: document.documentElement.scrollWidth,
+    }))
+    expect(fonts375.scroll <= fonts375.client, `/fonts overflowed at 375px (${fonts375.scroll}px > ${fonts375.client}px)`)
+    await page.setViewportSize({ height: 844, width: 1280 })
 
     // 7. Static 404 page
     await page.goto(`${origin}/does-not-exist`)

@@ -6,7 +6,7 @@ section: Tokens
 
 # Motion
 
-Paper & Ink motion uses six physical durations, five `:root` semantic duration roles, and four spring-free easing curves governed by an explicit `≤ 520ms` choreography cap. Tokens come from `packages/theme/src/foundation/motion.css` and `packages/theme/src/layers/transitions.css`. Use the sticky bar below to switch views and compare shipped `1×` timing against a brisk `0.75×` site-only preview or non-persistent `2×` / `4×` debug slow-motion; `@ayingott/theme` does not ship a global scale multiplier, so consumers tune tempo by remapping semantic duration roles to other physical duration steps.
+Duration and easing tokens from `foundation/motion.css` and `layers/transitions.css`: six physical durations, five `:root` semantic duration roles, and four spring-free easing curves capped at `≤ 520ms`. Switch views or compare shipped `1×` timing against `0.75×` preview and `2×` / `4×` debug slow-motion below.
 
 ::motion-playground{section="controls"}
 ::
