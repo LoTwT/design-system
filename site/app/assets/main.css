@@ -127,8 +127,8 @@ p {
   border-radius: var(--radius-sm);
   background: var(--surface-subtle);
   color: var(--text-primary);
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 /* Primary & secondary actions (44px hit target, 8px radius) */
@@ -549,8 +549,15 @@ p {
   border-radius: var(--radius-sm);
   background: var(--surface-subtle);
   color: var(--text-primary);
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.doc-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 16px 0 28px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .doc-prose table {
@@ -558,15 +565,24 @@ p {
   border-collapse: collapse;
   margin: 16px 0 24px;
   font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
+  line-height: 1.55;
+}
+
+.doc-table-wrap table {
+  margin: 0;
 }
 
 .doc-prose th,
 .doc-prose td {
-  padding: 10px 12px;
+  padding: 12px 20px 12px 0;
   text-align: left;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: top;
+}
+
+.doc-prose th:last-child,
+.doc-prose td:last-child {
+  padding-right: 0;
 }
 
 .doc-prose th {
@@ -578,10 +594,28 @@ p {
   letter-spacing: 0.04em;
   color: var(--text-muted);
   border-bottom-color: var(--border-default);
+  white-space: nowrap;
 }
 
 .doc-prose td {
   color: var(--text-secondary);
+}
+
+.doc-prose td:first-child {
+  white-space: nowrap;
+}
+
+.doc-prose td:not(:last-child) code,
+.doc-prose td:not(:last-child) strong {
+  white-space: nowrap;
+}
+
+.doc-prose td code {
+  white-space: nowrap;
+}
+
+.doc-prose td:nth-child(3) {
+  min-width: 240px;
 }
 
 /* Stage 0 shared doc helpers (callouts, pills, next cards, hitbox stage, font cards) */
@@ -1260,25 +1294,6 @@ p {
     font-size: 30px;
   }
 
-  .doc-prose table {
-    display: block;
-    overflow-x: auto;
-    max-width: 100%;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .doc-prose th,
-  .doc-prose td {
-    min-width: 110px;
-  }
-
-  .doc-prose table td:first-child code,
-  .doc-prose table td:nth-child(2) code {
-    white-space: nowrap;
-    overflow-wrap: normal;
-    word-break: normal;
-  }
-
   .next-grid,
   .font-grid,
   .focus-demo-grid,
@@ -1286,6 +1301,74 @@ p {
   .theme-form-row,
   .theme-status-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .doc-table-wrap {
+    overflow-x: visible;
+  }
+
+  .doc-prose table,
+  .doc-prose tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .doc-prose thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .doc-prose tbody tr {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .doc-prose tbody tr:first-child {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .doc-prose tbody td {
+    display: block;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .doc-prose tbody td:nth-child(3) {
+    min-width: 0;
+  }
+
+  .doc-prose tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    font-weight: var(--font-weight-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+
+  .doc-prose tbody td code,
+  .doc-prose tbody td strong {
+    white-space: normal;
+    overflow-wrap: break-word;
   }
 }
 
