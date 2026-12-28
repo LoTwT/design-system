@@ -22,7 +22,7 @@ CHROME_PATH=<chrome-binary> pnpm site:browser
 
 - `pnpm check` 包括：字体 vendoring 失败用例测试、源码 smoke、包 dry-run、用真实 tarball 分别在 Tailwind peer 下限（`4.0.0`）与 workspace 版本下安装并编译的消费方测试，以及根 `test/` 下的仓库合约检查（Paper & Ink 主题合约、Skill CTA 对比度、living docs token 校验、发布流程与 `release:bump` 合约）。
 - `pnpm theme:browser` 独立于展示站运行 `@ayingott/theme` 的真实 Chrome utility 组合与 `@layer theme` 覆写合约（`packages/theme/test/utility-browser.mjs`）。
-- `pnpm site:typecheck` 与 `pnpm site:build` 校验 `site/` 私有 workspace 包。`site:build` 同时是可移植的静态构建与产物检查。
+- `pnpm site:typecheck` 与 `pnpm site:build` 校验 `site/` 私有 workspace 包。`site:typecheck` 同时会对 `site/app/recipes/` 运行独立 `vue-tsc`（`tsconfig.recipes.json`），确保 recipes 不依赖 Nuxt auto-imports；`site:build` 同时是可移植的静态构建与产物检查。
 - `pnpm site:browser` 在构建产物上运行 Playwright 站点浏览器合约（Paper & Ink 切换、焦点/动效/字体合约与真实 Chrome 中的行为）。它与 `pnpm theme:browser` 都会在 CI 的 `site` job 和 release workflow 中运行，因此推送影响浏览器表现的改动前要先在本地跑过。
 
 PR 会运行 CI 的 `check` 与 `site` 两个 job，但目前没有 `main` ruleset 强制要求它们通过。

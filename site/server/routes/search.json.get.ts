@@ -22,6 +22,8 @@ function groupForPath(path: string): string {
     return "Tokens"
   if (path.startsWith("/utilities"))
     return "Utilities"
+  if (path.startsWith("/recipes"))
+    return "Recipes"
   return "Guide"
 }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Moon, Sun, X } from "@lucide/vue"
 import { nextTick, ref, watch } from "vue"
-import { docsSidebarGroups } from "~/utils/navigation"
+import { mobileDrawerGroups } from "~/utils/navigation"
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -68,7 +68,7 @@ function handleBackdropClick(event: MouseEvent) {
       </div>
 
       <div ref="bodyEl" class="drawer-body scrollbar-thin">
-        <div v-for="group in docsSidebarGroups" :key="group.label" class="nav-group">
+        <div v-for="group in mobileDrawerGroups" :key="group.label" class="nav-group">
           <div class="nav-group__label">{{ group.label }}</div>
           <ul class="nav-list">
             <li v-for="item in group.items" :key="item.to">

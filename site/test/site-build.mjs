@@ -24,7 +24,29 @@ const expectedRoutes = [
   "utilities/focus-ring.html",
   "utilities/scrollbar.html",
   "utilities/touch-target.html",
+  "recipes.html",
+  "recipes/other-frameworks.html",
+  "recipes/card.html",
+  "recipes/badge.html",
+  "recipes/button.html",
+  "recipes/field.html",
+  "recipes/selection.html",
+  "recipes/dialog.html",
+  "recipes/drawer.html",
+  "recipes/popover.html",
+  "recipes/tabs.html",
 ]
+
+const interactiveRecipeHtmlFiles = new Set([
+  "recipes.html",
+  "recipes/button.html",
+  "recipes/field.html",
+  "recipes/selection.html",
+  "recipes/dialog.html",
+  "recipes/drawer.html",
+  "recipes/popover.html",
+  "recipes/tabs.html",
+])
 
 const cjkPattern = /[\u2E80-\u9FFF\uF900-\uFAFF]/
 
@@ -114,13 +136,22 @@ function verifyStaticOutput() {
     expect(existsSync(fullPath), `Expected prerendered route file missing: ${routeFile}`)
   }
 
+  const siteManifest = JSON.parse(readFileSync(join(rootDir, "site/package.json"), "utf8"))
+  const themeManifest = JSON.parse(readFileSync(join(rootDir, "packages/theme/package.json"), "utf8"))
+  const exactVersionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+  const uiSdkVueVersion = siteManifest.dependencies?.["@ui-sdk/vue"]
+  const uiSdkCoreVersion = siteManifest.dependencies?.["@ui-sdk/core"]
+  expect(typeof uiSdkVueVersion === "string" && exactVersionPattern.test(uiSdkVueVersion), `site/package.json must pin @ui-sdk/vue to an exact version; got ${uiSdkVueVersion}`)
+  expect(typeof uiSdkCoreVersion === "string" && exactVersionPattern.test(uiSdkCoreVersion), `site/package.json must pin @ui-sdk/core to an exact version; got ${uiSdkCoreVersion}`)
+  expect(!JSON.stringify(themeManifest).includes("ui-sdk"), "packages/theme/package.json must never depend on or reference ui-sdk")
+
   const searchPath = join(distDir, "search.json")
   expect(existsSync(searchPath), "Expected prerendered search.json missing")
   const searchRaw = readFileSync(searchPath, "utf8")
   expect(!cjkPattern.test(searchRaw), "search.json must not contain CJK glyphs so opening ⌘K never downloads WenKai")
   expect(!/ui-sdk/i.test(searchRaw), "search.json must not mention ui-sdk")
   const searchEntries = JSON.parse(searchRaw)
-  expect(Array.isArray(searchEntries) && searchEntries.length >= 13, `search.json must index all 13 doc pages; found ${searchEntries.length}`)
+  expect(Array.isArray(searchEntries) && searchEntries.length >= 24, `search.json must index all 24 doc and recipe pages; found ${searchEntries.length}`)
 
   const indexHtml = readFileSync(join(distDir, "index.html"), "utf8")
   expect(!cjkPattern.test(indexHtml), "Homepage index.html must contain zero CJK characters")
@@ -130,13 +161,19 @@ function verifyStaticOutput() {
   expect(generatedFiles.length >= expectedRoutes.length, `Expected at least ${expectedRoutes.length} HTML files, found ${generatedFiles.length}`)
   for (const file of generatedFiles) {
     const label = relative(rootDir, file)
-    const relFromDist = relative(distDir, file)
+    const relFromDist = relative(distDir, file).replaceAll("\\", "/")
     const html = readFileSync(file, "utf8")
     const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1]
     expect(head !== undefined, `${label} must render a document head`)
     expect(!/<style\b/i.test(html), `${label} must not render any inline <style> block`)
     expect(head.includes("/lo.svg") && head.includes("/lo-white.svg"), `${label} must declare light and dark SVG favicons`)
-    expect(!/ui-sdk/i.test(html), `${label} must contain zero ui-sdk references in Phase 2`)
+    if (interactiveRecipeHtmlFiles.has(relFromDist)) {
+      expect(html.includes("data-recipe-boundary"), `${label} must render the RecipeBoundaryBanner`)
+      expect(html.includes(`@ui-sdk/vue@${uiSdkVueVersion}`), `${label} must declare exact @ui-sdk/vue@${uiSdkVueVersion}`)
+    }
+    else {
+      expect(!/ui-sdk/i.test(html), `${label} must contain zero ui-sdk references`)
+    }
     if (relFromDist !== "fonts.html")
       expect(!cjkPattern.test(html), `${label} must contain zero CJK characters so WenKai is never downloaded`)
   }
@@ -145,6 +182,7 @@ function verifyStaticOutput() {
 async function verifyBrowserBehavior() {
   const server = staticServer()
   let browser
+  let context
   let failure
   try {
     await deadline(new Promise((resolve, reject) => server.listen(0, "127.0.0.1").once("listening", resolve).once("error", reject)), "static server listen")
@@ -158,7 +196,7 @@ async function verifyBrowserBehavior() {
     if (process.env.EXPECTED_CHROME_VERSION)
       expect(version === process.env.EXPECTED_CHROME_VERSION, `expected Chrome ${process.env.EXPECTED_CHROME_VERSION}, received ${version}`)
 
-    const context = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce", viewport: { height: 844, width: 1280 } })
+    context = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce", viewport: { height: 844, width: 1280 } })
     const page = await context.newPage()
     page.setDefaultNavigationTimeout(deadlineMs)
     page.setDefaultTimeout(deadlineMs)
@@ -222,6 +260,17 @@ async function verifyBrowserBehavior() {
       "/utilities/focus-ring",
       "/utilities/scrollbar",
       "/utilities/touch-target",
+      "/recipes",
+      "/recipes/other-frameworks",
+      "/recipes/card",
+      "/recipes/badge",
+      "/recipes/button",
+      "/recipes/field",
+      "/recipes/selection",
+      "/recipes/dialog",
+      "/recipes/drawer",
+      "/recipes/popover",
+      "/recipes/tabs",
       "/fonts",
     ]
     for (const width of [1280, 768, 375]) {
@@ -240,7 +289,7 @@ async function verifyBrowserBehavior() {
     expect(wenkaiRequests.length === 0, `Latin docs routes must not request WenKai fonts; requested: ${wenkaiRequests.join(", ")}`)
 
     await page.setViewportSize({ height: 844, width: 320 })
-    for (const narrowRoute of ["/", "/tokens/semantic", "/guide/package-contract", "/tokens/motion", "/tokens/typography"]) {
+    for (const narrowRoute of ["/", "/tokens/semantic", "/guide/package-contract", "/tokens/motion", "/tokens/typography", "/recipes", "/recipes/dialog"]) {
       await page.goto(`${origin}${narrowRoute}`)
       const layout320 = await page.evaluate(() => ({
         client: document.documentElement.clientWidth,
@@ -321,7 +370,29 @@ async function verifyBrowserBehavior() {
     expect(await page.locator('[data-mode-card="ink"]').getAttribute("data-active") === "true", "Theme overview must highlight Ink in dark mode")
     await page.locator("[data-appearance-toggle]").click()
 
-    // Re-verify zero WenKai requests after all interactive tabs, drawers, and Latin doc pages
+    // 5b. Recipes interactive verification (dual-tab source view, Dialog, Drawer, Tabs)
+    await page.goto(`${origin}/recipes/dialog`)
+    await page.locator("[data-recipe-boundary]").waitFor({ state: "visible" })
+    await page.getByRole("tab", { name: /vue/i }).click()
+    const dialogCodeText = await page.locator(".rs-code-surface").innerText()
+    expect(dialogCodeText.includes("@ui-sdk/vue/dialog"), "Dialog recipe Vue tab must display verbatim @ui-sdk/vue/dialog source")
+    await page.getByRole("button", { name: "Open modal dialog" }).click()
+    await page.locator('[data-slot="dialog-content"]').waitFor({ state: "visible" })
+    await page.keyboard.press("Escape")
+    await page.locator('[data-slot="dialog-content"]').waitFor({ state: "hidden" })
+
+    await page.goto(`${origin}/recipes/drawer`)
+    await page.getByRole("button", { name: "Open side drawer" }).click()
+    await page.locator('[data-slot="drawer-content"]').waitFor({ state: "visible" })
+    await page.keyboard.press("Escape")
+    await page.locator('[data-slot="drawer-content"]').waitFor({ state: "hidden" })
+
+    await page.goto(`${origin}/recipes/tabs`)
+    await page.getByRole("tab", { name: "Reading layer" }).click()
+    const readingPanelText = await page.locator('[data-slot="tabs-panel"]:not([hidden])').innerText()
+    expect(readingPanelText.includes("65ch"), `Tabs recipe must switch to Reading layer panel; got ${readingPanelText}`)
+
+    // Re-verify zero WenKai requests after all interactive tabs, drawers, recipes, and Latin doc pages
     expect(wenkaiRequests.length === 0, `Interactive Latin routes must not request WenKai before /fonts; requested: ${wenkaiRequests.join(", ")}`)
 
     // 6. Bundled fonts (/fonts): loads real WenKai 400 & 500 only on CJK routes + responsive 375px check
@@ -352,9 +423,9 @@ async function verifyBrowserBehavior() {
   }
   finally {
     const cleanupErrors = []
-    for (const cleanup of [() => browser?.close(), () => closeServer(server)]) {
+    for (const cleanup of [() => context?.close(), () => browser?.close(), () => closeServer(server)]) {
       try {
-        await deadline(Promise.resolve(cleanup()), "browser resource cleanup", 3000)
+        await deadline(Promise.resolve(cleanup()), "browser resource cleanup", deadlineMs)
       }
       catch (error) {
         cleanupErrors.push(error)

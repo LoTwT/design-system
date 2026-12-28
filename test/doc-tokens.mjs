@@ -43,10 +43,16 @@ const livingDocs = [
   "docs/spec/paper-ink-motion.md",
   ...listFiles("skills", ".md"),
   ...listFiles("site", ".md"),
+  ...listFiles("site/app/recipes", ".vue"),
 ]
 for (const file of livingDocs) {
   const unknown = unknownTokens(readSource(file))
   expect(unknown.length === 0, `${file} mentions CSS variables missing from packages/theme/src: ${unknown.join(", ")}`)
+}
+
+// DS-D-12 containment: @ui-sdk/vue must never leak into package docs or AI skills.
+for (const file of ["packages/theme/README.md", ...listFiles("skills", ".md")]) {
+  expect(!/ui-sdk/i.test(readSource(file)), `${file} must not reference ui-sdk (DS-D-12)`)
 }
 
 expect(

@@ -242,7 +242,7 @@ function saveDemo() {
           <NuxtLink to="/guide/getting-started">Guide</NuxtLink>
           <NuxtLink to="/tokens/semantic">Tokens</NuxtLink>
           <NuxtLink to="/tokens/motion">Motion</NuxtLink>
-          <NuxtLink to="/utilities/focus-ring">Utilities</NuxtLink>
+          <NuxtLink to="/recipes">Recipes</NuxtLink>
           <a href="https://github.com/LoTwT/design-system" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
       </footer>
