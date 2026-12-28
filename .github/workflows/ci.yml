@@ -50,6 +50,10 @@ jobs:
         with:
           chrome-version: 150.0.7871.124
       - run: pnpm install --frozen-lockfile
+      - run: pnpm theme:browser
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+          EXPECTED_CHROME_VERSION: 150.0.7871.124
       - run: pnpm site:typecheck
       - run: pnpm site:build
       - run: pnpm site:browser

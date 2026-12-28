@@ -84,7 +84,7 @@
 
 ---
 
-## DS-D-05 Showcase site = `site/` 独立 VitePress 展示站
+## DS-D-05 Showcase site = `site/` 独立 VitePress 展示站（演进见 DS-D-12）
 
 **决策**：启用独立 `site/` VitePress showcase，纯展示 design-system token / 视觉规则 / 字体 / utilities，不复用 `docs/` 作为站点根。
 
@@ -197,6 +197,32 @@
 - lo-user 2026-05-20 在 V3 org migration 后锁定 MIRU OQ-miru-1：reading tokens 归 design-system
 - UX-Sunna RFC task #54：MIRU first consumer，未来 ayingott.me / docs 复用
 - TL-Anby + QA-Dialyn cross-review：`--reading-link` 不得用 `--accent-primary`，需走 `--text-accent` 以满足正文小字号 AA
+
+---
+
+## DS-D-12 Showcase site 重构为 Nuxt 4 私有 workspace，并在 `/recipes/*` 引入 `@ui-sdk/vue` 参考集成
+
+**决策**：将 `site/` 拆分为仓库内独立的私有 pnpm workspace 包（`@ayingott/site`，`"private": true`、无 `version` 字段、不参与 `bumpp` 版本同步），并由 VitePress 分阶段重构为 Nuxt 4 + `@nuxt/content` v3 静态展示站；同时允许 `site/` 在 `/recipes/*` 页面中引入 `@ui-sdk/vue` 作为 headless 行为层的复制即用参考实现。
+
+**迁离 VitePress 的直接收益**：
+
+- 消除 VitePress 默认 `.vp-doc` / `--vp-*` 覆写层，让 `site/` 以真实第一方消费方身份直接消费 `@ayingott/theme`，不再与文档壳层样式对抗；
+- 支持按 `ui-baseline` / `ui-typography` 从零设计的无侧栏开放编辑态首页与统一侧栏文档壳；
+- 构建期生成静态 JSON 搜索索引驱动 `⌘K`（零客户端 WASM SQLite，且空态与英文结果态零 CJK 字体下载），并将 Shiki 代码高亮统一映射到 `--color-syntax-*` 语义变量；
+- 站点依赖完全隔离在 `site/package.json` 内，不再污染根仓库工具链或 `@ayingott/theme` 的依赖图。
+
+**严格边界（维持 DS-D-01 与 DS-D-04）**：
+
+- `@ayingott/theme` 仍严格保持 V0 theme-only、框架无关、Tailwind CSS v4 CSS-first、仅四个公开导出（`.`、`./index.css`、`./fonts.css`、`./fonts/*`）、零运行时 JS、零 component primitives、零 Vue 或 `@ui-sdk/vue` 依赖；
+- `@ui-sdk/vue`（beta 期间锁定精确版本）仅属于 `site/` 的参考集成依赖，不进入 `@ayingott/theme` 包契约、`packages/theme/README.md`、`skills/ayingott-design-system/`、首页及公共导航壳；
+- 每个 recipe 页面需明确标示 `@ayingott/theme` 只交付 CSS tokens，交互行为来自 `@ui-sdk/vue`（并注明 beta API 风险）；同时提供框架中立指南页 `/recipes/other-frameworks`（React / Solid / Svelte / Vanilla HTML）；
+- 复制源码通过独立目录（`site/app/recipes/`）隔离并单独类型检查，不混入 Nuxt 自动导入或站点私有样式。
+
+**可逆性与退出条件**：高。`@ui-sdk/vue` 从未进入 `@ayingott/theme` 公共 API 或消费方依赖；若后续需要替换或移除 headless 行为库，只需替换 `site/app/recipes/` 下的参考页面与 `site/package.json` 依赖，对已发布的 `@ayingott/theme` 消费方零破坏。
+
+**来源**：
+
+- lo-user 2026-12-26 拍板确认 Nuxt 4 重构方向与 `/recipes/*` 参考实现策略，并于 2026-12-28 签收 Stage 0 全站 Artideck 设计稿，批准按 Phase 1（架构决策 + 测试拆迁瘦身 + `site/` workspace 拆分 + release CI 锚定）→ Phase 2（Nuxt 4 迁移）→ Phase 3（Recipes 落地）分阶段推进。
 
 ---
 

@@ -112,7 +112,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TAILWIND_VERSION="$(node -p "require('./node_modules/tailwindcss/package.json').version")"
+          TAILWIND_VERSION="$(node -e "const { createRequire } = require('node:module'); const { resolve } = require('node:path'); console.log(createRequire(resolve('packages/theme/package.json'))('tailwindcss/package.json').version)")"
           if [[ ! "$TAILWIND_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Expected exact semver for workspace tailwindcss, got $TAILWIND_VERSION" >&2
             exit 1
@@ -120,6 +120,10 @@ jobs:
           echo "version=$TAILWIND_VERSION" >> "$GITHUB_OUTPUT"
 
       - run: pnpm check
+      - run: pnpm theme:browser
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+          EXPECTED_CHROME_VERSION: 150.0.7871.124
       - run: pnpm site:typecheck
       - run: pnpm site:build
       - run: pnpm site:browser

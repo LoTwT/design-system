@@ -1,11 +1,28 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { chromium } from "playwright-core"
 
 const packageDir = dirname(dirname(fileURLToPath(import.meta.url)))
+const deadlineMs = Number(process.env.THEME_BROWSER_DEADLINE_MS ?? 10000)
+
+function chromeBinary() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ]
+  const binary = candidates.find(candidate => candidate && existsSync(candidate))
+  if (!binary)
+    throw new Error("Theme browser verification requires Chrome/Chromium; set CHROME_PATH when it is not installed in a standard location")
+  return binary
+}
 
 // Compile independent consumers: showcase CSS must not mask package fallbacks.
 export async function verifyUtilityComposition(context) {
@@ -221,3 +238,26 @@ export async function verifyUtilityComposition(context) {
     rmSync(temporary, { recursive: true, force: true })
   }
 }
+
+async function runStandalone() {
+  const browser = await chromium.launch({
+    args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking"],
+    executablePath: chromeBinary(),
+    headless: true,
+    timeout: deadlineMs,
+  })
+  try {
+    const version = browser.version()
+    if (process.env.EXPECTED_CHROME_VERSION)
+      assert.equal(version, process.env.EXPECTED_CHROME_VERSION, `expected Chrome ${process.env.EXPECTED_CHROME_VERSION}, received ${version}`)
+    const context = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce", viewport: { height: 844, width: 1280 } })
+    await verifyUtilityComposition(context)
+    console.log(`theme browser contract passed with Chrome ${version}`)
+  }
+  finally {
+    await browser.close()
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+  await runStandalone()

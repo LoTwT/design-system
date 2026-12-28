@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 
-const rootDir = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
+const rootDir = dirname(dirname(fileURLToPath(import.meta.url)))
 const nodeVersion = readFileSync(join(rootDir, ".node-version"), "utf8").trim()
 const ciWorkflow = readFileSync(join(rootDir, ".github/workflows/ci.yml"), "utf8")
 const releaseWorkflow = readFileSync(join(rootDir, ".github/workflows/release.yml"), "utf8")
@@ -42,6 +43,8 @@ for (const [name, content] of [
       `${name} node-version (${version}) must match .node-version (${nodeVersion})`,
     )
   }
+
+  expect(content.includes("run: pnpm theme:browser"), `${name} must run pnpm theme:browser`)
 }
 
 const ciChromeVersions = [
@@ -67,6 +70,20 @@ expect(downloadArtifactMatches.length === 2, `release.yml must pin 2 download-ar
 expect(
   new Set(downloadArtifactMatches.map(([, sha]) => sha)).size === 1,
   "release.yml download-artifact steps must share the same pinned SHA",
+)
+
+expect(
+  !releaseWorkflow.includes("require('./node_modules/tailwindcss/package.json')"),
+  "release.yml must resolve tailwindcss from packages/theme/package.json instead of root node_modules",
+)
+expect(
+  releaseWorkflow.includes("createRequire(resolve('packages/theme/package.json'))('tailwindcss/package.json').version"),
+  "release.yml must anchor Tailwind version resolution to packages/theme/package.json",
+)
+const resolvedTailwindVersion = createRequire(resolve(rootDir, "packages/theme/package.json"))("tailwindcss/package.json").version
+expect(
+  /^\d+\.\d+\.\d+$/.test(resolvedTailwindVersion),
+  `Resolved theme tailwindcss version must be exact semver, got: ${resolvedTailwindVersion}`,
 )
 
 const registrySmokeSource = releaseWorkflow.split("\n  registry-smoke:\n")[1]

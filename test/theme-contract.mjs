@@ -13,26 +13,12 @@ import {
   variableMap as variableMapFromRoot,
   variableMapFromSource,
   verifyPair,
-  verifyStateMappings as verifyStateMappingsFromSource,
 } from "./theme-contract-helpers.mjs"
 
-const rootDir = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
+const rootDir = dirname(dirname(fileURLToPath(import.meta.url)))
 const contractFile = "docs/spec/paper-ink-theme-contract.json"
 const contract = JSON.parse(readFileSync(join(rootDir, contractFile), "utf8"))
 
-const requiredStateMappingIds = [
-  "primary-default",
-  "primary-hover",
-  "primary-active",
-  "disabled",
-  "focus-neutral",
-  "focus-accent",
-  "input",
-  "status-success",
-  "status-warning",
-  "status-danger",
-  "status-info",
-]
 const requiredLegalPairIds = [
   "paper-primary-canvas",
   "paper-secondary-canvas",
@@ -106,23 +92,20 @@ const requiredTargetPairIds = [
   "ink-muted-elevated",
 ]
 const requiredContrastExemptionIds = ["disabled-action"]
-const requiredStateMappingsSha256 = "0e9b6ab9fa9bd7291b8fffaade046aecf74bffff8c2136ef055d5fbcfe75d5c8"
 const requiredLegalPairsSha256 = "14f964c391aaaf54fd06b90c119505a3b9c57dca2b187e8cadb61406d5c72832"
-const requiredContrastExemptionsSha256 = "20d9abd4f87114673b955184bcee2534d0bd2d1f39f66b2feb3188315c2324a7"
+const requiredContrastExemptionsSha256 = "a3e1ee116c1fae8a0da6df0cc18d112dc391fff8d03dd03cf3df0e826d65253a"
 
 const readSource = file => readSourceFromRoot(rootDir, file)
 const variableMap = (file, selector) => variableMapFromRoot(rootDir, file, selector)
-const verifyStateMappings = (source, value) => verifyStateMappingsFromSource(source, value, contract.sources.showcase)
 
 function validateContractShape(value) {
   expect(value.version === 1, "Theme contract version must be 1")
   expect(value.defaultMode === "paper", "Paper must remain the default mode")
   expect(value.selectors.paper === ":root", "Paper selector must remain :root")
   expect(value.selectors.ink === ".dark", "Ink selector must remain .dark")
+  expect(value.sources.showcase === undefined, "Theme contract must stay decoupled from showcase site CSS")
+  expect(value.stateMappings === undefined, "Theme contract must not carry showcase-specific stateMappings")
   expect(value.readingModeOverrides === undefined, "readingModeOverrides must be removed now that reading.css inherits Ink semantics")
-  const stateMappingIds = Object.keys(value.stateMappings)
-  expect(sameStringSet(stateMappingIds, requiredStateMappingIds), "State mapping id set drifted")
-  expect(sha256Json(value.stateMappings) === requiredStateMappingsSha256, "State mapping values drifted")
   const ids = value.legalPairs.map(pair => pair.id)
   expect(new Set(ids).size === ids.length, "Duplicate legal pair id")
   expect(sameStringSet(ids, requiredLegalPairIds), "Legal pair id set drifted")
@@ -152,40 +135,15 @@ function validateContractShape(value) {
     expect(typeof exemption.reason === "string" && exemption.reason.length > 0, `Missing reason in ${exemption.id}`)
     expect(Array.isArray(exemption.standardRefs) && exemption.standardRefs.length > 0, `Missing standard refs in ${exemption.id}`)
     expect(exemption.standardRefs.every(ref => /^https:\/\/www\.w3\.org\//.test(ref)), `Unsupported standard ref in ${exemption.id}`)
-    const mapping = value.stateMappings[exemption.stateMapping]
-    expect(mapping !== undefined, `Missing state mapping for ${exemption.id}`)
-    expect(mapping.selector === exemption.selector, `Selector mismatch in ${exemption.id}`)
-    expect(mapping.declarations.color === `var(--${exemption.foreground})`, `Foreground mismatch in ${exemption.id}`)
-    expect(mapping.declarations.background === `var(--${exemption.background})`, `Background mismatch in ${exemption.id}`)
+    for (const mode of exemption.modes) {
+      expect(Object.hasOwn(value.modeDeclarations[mode], exemption.foreground), `Missing exempt foreground --${exemption.foreground} in ${mode}`)
+      expect(Object.hasOwn(value.modeDeclarations[mode], exemption.background), `Missing exempt background --${exemption.background} in ${mode}`)
+    }
   }
   expect(sha256Json(value.contrastExemptions) === requiredContrastExemptionsSha256, "Contrast exemption values drifted")
 }
 
 validateContractShape(contract)
-const stateMappingsWithoutPrimary = { ...contract.stateMappings }
-delete stateMappingsWithoutPrimary["primary-default"]
-expectFailure(
-  "deleted required state mapping",
-  () => validateContractShape({ ...contract, stateMappings: stateMappingsWithoutPrimary }),
-  "State mapping id set drifted",
-)
-expectFailure(
-  "wrong required state mapping value",
-  () => validateContractShape({
-    ...contract,
-    stateMappings: {
-      ...contract.stateMappings,
-      "primary-default": {
-        ...contract.stateMappings["primary-default"],
-        declarations: {
-          ...contract.stateMappings["primary-default"].declarations,
-          background: "var(--surface-panel)",
-        },
-      },
-    },
-  }),
-  "State mapping values drifted",
-)
 expectFailure(
   "duplicate pair id",
   () => validateContractShape({ ...contract, legalPairs: [contract.legalPairs[0], contract.legalPairs[0]] }),
@@ -266,12 +224,6 @@ expectFailure(
   "under-target-pair contrast #737373 on #ffffff = 4.74:1 below target 5:1",
 )
 expectFailure(
-  "missing mapped selector",
-  () => verifyStateMappings(".other { color: red; }", { stateMappings: { missing: { selector: ".missing", declarations: { color: "red" } } } }),
-  "Expected exactly one showcase rule",
-)
-
-expectFailure(
   "unlayered paper selector",
   () => variableMapFromSource(":root { --surface-canvas: #ffffff; }", "<unlayered-paper-fixture>", ":root"),
   "to be wrapped in @layer theme, not unlayered",
@@ -303,7 +255,6 @@ for (const [name, value] of Object.entries(contract.borderDeclarations))
 exactDeclarations("Paper", paper, contract.modeDeclarations.paper)
 exactDeclarations("Ink", ink, contract.modeDeclarations.ink)
 exactDeclarations("reading", reading, contract.readingDeclarations)
-verifyStateMappings(readSource(contract.sources.showcase), contract)
 
 const modeMaps = {
   paper: [foundation, paper, reading],

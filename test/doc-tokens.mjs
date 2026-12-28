@@ -3,13 +3,13 @@ import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect } from "./theme-contract-helpers.mjs"
 
-const rootDir = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
+const rootDir = dirname(dirname(fileURLToPath(import.meta.url)))
 
 function listFiles(dir, extension) {
   return readdirSync(join(rootDir, dir), { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile() && entry.name.endsWith(extension))
     .map(entry => relative(rootDir, join(entry.parentPath, entry.name)))
-    .filter(file => !/(^|\/)(node_modules|dist|cache)\//.test(file))
+    .filter(file => !/(^|\/)(node_modules|dist|cache|\.nuxt|\.output|\.data)\//.test(file))
 }
 
 const readSource = file => readFileSync(join(rootDir, file), "utf8")

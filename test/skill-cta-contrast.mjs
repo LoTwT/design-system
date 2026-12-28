@@ -3,7 +3,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import postcss from "postcss"
 
-const rootDir = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
+const rootDir = dirname(dirname(fileURLToPath(import.meta.url)))
 
 function readSource(file) {
   return readFileSync(join(rootDir, file), "utf8")
@@ -133,17 +133,10 @@ expectResolutionFailure(
 const foundation = readVariables("packages/theme/src/foundation/colors.css")
 const lightSemantic = readVariables("packages/theme/src/semantic/light.css", ":root")
 const darkSemantic = readVariables("packages/theme/src/semantic/dark.css", ".dark")
-const siteLight = readVariables("site/.vitepress/theme/style.css", ":root")
-const siteDark = readVariables("site/.vitepress/theme/style.css", ".dark")
 
 const modes = [
-  ["paper", [foundation, lightSemantic, siteLight]],
-  ["ink", [foundation, lightSemantic, darkSemantic, siteLight, siteDark]],
-]
-const states = [
-  ["default", "vp-button-brand-text", "vp-button-brand-bg", "vp-button-brand-border", "accent-contrast", "accent-primary"],
-  ["hover", "vp-button-brand-hover-text", "vp-button-brand-hover-bg", "vp-button-brand-hover-border", "accent-contrast-hover", "accent-primary-hover"],
-  ["active", "vp-button-brand-active-text", "vp-button-brand-active-bg", "vp-button-brand-active-border", "accent-contrast-active", "accent-primary-active"],
+  ["paper", [foundation, lightSemantic]],
+  ["ink", [foundation, lightSemantic, darkSemantic]],
 ]
 
 const failures = []
@@ -167,39 +160,10 @@ for (const [label, recipe] of recipes) {
   }
 }
 
-for (const [state, textVariable, backgroundVariable, borderVariable, textToken, colorToken] of states) {
-  const expectedText = `var(--${textToken})`
-  const expectedColor = `var(--${colorToken})`
-  if (siteLight[textVariable] !== expectedText)
-    failures.push(`${state} text must map to ${expectedText}`)
-  if (siteLight[backgroundVariable] !== expectedColor)
-    failures.push(`${state} background must map to ${expectedColor}`)
-  if (siteLight[borderVariable] !== expectedColor)
-    failures.push(`${state} border must map to ${expectedColor}`)
-  if (siteDark[textVariable] !== undefined || siteDark[backgroundVariable] !== undefined || siteDark[borderVariable] !== undefined)
-    failures.push(`${state} must inherit the same semantic mapping in Ink without a site-specific override`)
-}
-
-for (const [mode, maps] of modes) {
-  for (const [state, textVariable, backgroundVariable, borderVariable] of states) {
-    const foreground = resolveVariable(textVariable, maps)
-    const background = resolveVariable(backgroundVariable, maps)
-    const border = resolveVariable(borderVariable, maps)
-    const ratio = contrastRatio(foreground, background)
-
-    if (border !== background)
-      failures.push(`${mode} ${state} border ${border} does not match background ${background}`)
-    if (ratio < 4.5)
-      failures.push(`${mode} ${state} contrast ${foreground} on ${background} = ${ratio.toFixed(2)}:1`)
-    else
-      console.log(`${mode} ${state}: ${ratio.toFixed(2)}:1`)
-  }
-}
-
 if (failures.length > 0) {
   for (const failure of failures)
     console.error(failure)
   process.exit(1)
 }
 
-console.log("site CTA contrast passed")
+console.log("skill CTA contrast passed")

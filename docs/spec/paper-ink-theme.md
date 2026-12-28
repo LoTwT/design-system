@@ -19,11 +19,10 @@ The exact executable mapping is [`paper-ink-theme-contract.json`](./paper-ink-th
 
 - foundation and mode declarations;
 - legal text, focus, status, and non-text contrast pairs, including separate conformance floors and release targets where required;
-- explicit contrast exemptions with their applicable state, modes, reason, and standards references;
-- showcase state selectors and their required semantic declarations; and
-- the source files checked by `pnpm site:check`.
+- explicit contrast exemptions with their applicable modes, semantic token pair, reason, and standards references; and
+- the source files checked by `pnpm check`.
 
-The verifier fails closed on an unknown mode, duplicate legal pair or exemption, missing or modified required exemption, missing or invalid required release target, unsupported color syntax, missing state selector, declaration drift, or contrast below the declared minimum or target.
+The verifier fails closed on an unknown mode, duplicate legal pair or exemption, missing or modified required exemption, missing or invalid required release target, unsupported color syntax, declaration drift, or contrast below the declared minimum or target.
 
 ## State model
 

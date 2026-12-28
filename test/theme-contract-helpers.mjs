@@ -132,36 +132,6 @@ export function expectFailure(label, callback, expectedMessage) {
   throw new Error(`${label} did not fail closed`)
 }
 
-export function findRule(root, selector, label) {
-  const matches = []
-  root.walkRules((rule) => {
-    if (rule.selector === selector)
-      matches.push(rule)
-  })
-  expect(matches.length === 1, `Expected exactly one showcase rule for ${label}: ${selector}`)
-  return matches[0]
-}
-
-export function verifyStateMappings(source, value, showcaseFile) {
-  const root = parseCss(source, showcaseFile)
-  for (const [label, mapping] of Object.entries(value.stateMappings)) {
-    const rule = findRule(root, mapping.selector, label)
-    const declarations = declarationMap(rule, `${label} ${mapping.selector}`)
-    for (const [property, expected] of Object.entries(mapping.declarations)) {
-      const actual = rule.nodes.find(node => node.type === "decl" && node.prop === property)
-      expect(actual?.value.trim() === expected, `${label} ${property} must be ${expected}; received ${actual?.value.trim()}`)
-    }
-    expect(Object.keys(declarations).length === 0, `${label} must use CSS properties, not declare custom properties`)
-  }
-
-  root.walkDecls((declaration) => {
-    if (!declaration.parent?.selector?.includes("theme-"))
-      return
-    expect(!["background-image", "backdrop-filter"].includes(declaration.prop), `No-AI-slop gate rejected ${declaration.prop}`)
-    expect(!/gradient\(|blur\(/i.test(declaration.value), `No-AI-slop gate rejected ${declaration.value}`)
-  })
-}
-
 export function verifyPair(pair, maps) {
   const foreground = resolveVariable(pair.foreground, maps)
   const background = resolveVariable(pair.background, maps)

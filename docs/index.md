@@ -14,7 +14,7 @@
 | [`spec/paper-ink-motion.md`](spec/paper-ink-motion.md) | Paper & Ink 动效体系：6 档物理时长、4 条曲线分工、5 个语义角色、覆写规则、全局护栏与 6 类组件动效模式。 |
 | [`rfc/0001-theme-v0.md`](rfc/0001-theme-v0.md) | `@ayingott/theme` 的包结构、CSS 分层与 smoke / pack gate 的来由。 |
 | [`rfc/0002-reading-token-layer-v0.1.md`](rfc/0002-reading-token-layer-v0.1.md) | 长文阅读 token 层（`--reading-*`）的设计。 |
-| [`decisions/index.md`](decisions/index.md) | DS-D-01~11 基础决策的背景与取舍：范围、Tailwind v4、仓库形态、showcase、skill、发布模型。 |
+| [`decisions/index.md`](decisions/index.md) | DS-D-01~12 基础决策的背景与取舍：范围、Tailwind v4、仓库形态、showcase 重构与 recipes 边界、skill、发布模型。 |
 
 ## 目录约定
 

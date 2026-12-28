@@ -22,10 +22,6 @@ overrides:
 importers:
 
   .:
-    dependencies:
-      '@ayingott/theme':
-        specifier: workspace:*
-        version: link:packages/theme
     devDependencies:
       '@commitlint/cli':
         specifier: 21.2.1
@@ -33,21 +29,12 @@ importers:
       '@commitlint/config-conventional':
         specifier: 21.2.0
         version: 21.2.0
-      '@tailwindcss/vite':
-        specifier: 'catalog:'
-        version: 4.3.2(vite@6.4.3(@types/node@24.12.4)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.4))
-      '@types/node':
-        specifier: ^24.12.4
-        version: 24.12.4
       bumpp:
         specifier: 11.1.0
         version: 11.1.0
       git-cliff:
         specifier: 2.13.1
         version: 2.13.1
-      lucide-static:
-        specifier: 1.24.0
-        version: 1.24.0
       playwright-core:
         specifier: 1.61.1
         version: 1.61.1
@@ -57,6 +44,37 @@ importers:
       simple-git-hooks:
         specifier: 2.13.1
         version: 2.13.1
+      wrangler:
+        specifier: 4.110.0
+        version: 4.110.0
+
+  packages/theme:
+    devDependencies:
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.3.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.2
+
+  site:
+    dependencies:
+      '@ayingott/theme':
+        specifier: workspace:*
+        version: link:../packages/theme
+    devDependencies:
+      '@tailwindcss/vite':
+        specifier: 'catalog:'
+        version: 4.3.2(vite@6.4.3(@types/node@24.12.4)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.8.4))
+      '@types/node':
+        specifier: ^24.12.4
+        version: 24.12.4
+      lucide-static:
+        specifier: 1.24.0
+        version: 1.24.0
+      playwright-core:
+        specifier: 1.61.1
+        version: 1.61.1
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.2
@@ -72,18 +90,6 @@ importers:
       vue-tsc:
         specifier: 3.3.7
         version: 3.3.7(typescript@6.0.3)
-      wrangler:
-        specifier: 4.110.0
-        version: 4.110.0
-
-  packages/theme:
-    devDependencies:
-      '@tailwindcss/cli':
-        specifier: 'catalog:'
-        version: 4.3.2
-      tailwindcss:
-        specifier: 'catalog:'
-        version: 4.3.2
 
 packages:
 
@@ -1243,6 +1249,7 @@ packages:
 
   '@ungap/structured-clone@1.3.0':
     resolution: {integrity: sha512-WmoN8qaIAo7WTYWbAZuG8PYEhn5fkz7dZrqTBZ7dtt//lL2Gwms1IcnQ5yHqjDfX8Ft5j4YzDM23f87zBfDe9g==}
+    deprecated: Potential CWE-502 - Update to 1.3.1 or higher
 
   '@vitejs/plugin-vue@5.2.4':
     resolution: {integrity: sha512-7Yx/SXSOcQq5HiiV3orevHUFn+pmMB4cgbEkDYgnkUWb0WfeQ/wa2yFv6D5ICiCQOVpjA7vYDXrC7AGO8yjDHA==}
