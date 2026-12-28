@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
+import { copyTextToClipboard } from "~/utils/clipboard"
 import colorsCss from "../../../../packages/theme/src/foundation/colors.css?raw"
 import darkCss from "../../../../packages/theme/src/semantic/dark.css?raw"
 import lightCss from "../../../../packages/theme/src/semantic/light.css?raw"
@@ -17,6 +18,7 @@ const props = withDefaults(defineProps<{
 })
 
 const copiedName = ref<string | null>(null)
+const copyStatus = ref<"idle" | "copied" | "unavailable">("idle")
 let resetTimer: ReturnType<typeof setTimeout> | undefined
 
 const tokens = computed(() => {
@@ -33,19 +35,14 @@ function shortLabel(name: string): string {
 }
 
 async function copyToken(name: string) {
-  if (typeof navigator !== "undefined" && navigator.clipboard) {
-    try {
-      await navigator.clipboard.writeText(`var(--${name})`)
-    }
-    catch {
-      // Ignore clipboard failures in restricted contexts.
-    }
-  }
+  const ok = await copyTextToClipboard(`var(--${name})`)
   copiedName.value = name
+  copyStatus.value = ok ? "copied" : "unavailable"
   if (resetTimer)
     clearTimeout(resetTimer)
   resetTimer = setTimeout(() => {
     copiedName.value = null
+    copyStatus.value = "idle"
   }, 1100)
 }
 </script>
@@ -56,6 +53,9 @@ async function copyToken(name: string) {
       <span class="ramp-label">{{ title }}</span>
       <span class="ramp-token" translate="no">--{{ prefix }}*</span>
     </div>
+    <span class="sr-only" aria-live="polite">
+      {{ copiedName ? (copyStatus === "copied" ? `Copied var(--${copiedName})` : "Copy unavailable") : "" }}
+    </span>
     <div class="chip-grid" :class="columns === '4' ? 'chip-grid--4' : 'chip-grid--6'">
       <button
         v-for="token in tokens"
@@ -63,10 +63,13 @@ async function copyToken(name: string) {
         type="button"
         class="chip"
         :title="`Copy var(--${token.name})`"
+        :aria-label="copiedName === token.name && copyStatus === 'copied' ? `Copied var(--${token.name})` : `Copy var(--${token.name}), ${token.value}`"
         @click="copyToken(token.name)"
       >
         <span class="chip__well" :style="{ background: token.value }" />
-        <span class="chip__name" translate="no">{{ copiedName === token.name ? "Copied" : shortLabel(token.name) }}</span>
+        <span class="chip__name" translate="no">
+          {{ copiedName === token.name ? (copyStatus === "copied" ? "Copied" : "Failed") : shortLabel(token.name) }}
+        </span>
         <span class="chip__hex" translate="no">{{ token.value }}</span>
       </button>
     </div>

@@ -186,6 +186,15 @@ async function verifyBrowserBehavior() {
     await page.locator("[data-search-dialog][open]").waitFor({ state: "visible" })
     const cmdkInputShadow = await page.locator(".cmdk-input-row").evaluate(el => getComputedStyle(el).boxShadow)
     expect(cmdkInputShadow === "none", `⌘K search input separator must stay subtle without purple focus bar; got ${cmdkInputShadow}`)
+    await page.locator("[data-search-dialog] input").fill("e")
+    await page.locator("[data-search-dialog] [role='option']").first().waitFor({ state: "visible" })
+    await page.keyboard.press("ArrowUp")
+    const cmdkScrolled = await page.locator(".cmdk-results").evaluate(el => ({
+      scrollTop: el.scrollTop,
+      scrollable: el.scrollHeight > el.clientHeight,
+    }))
+    if (cmdkScrolled.scrollable)
+      expect(cmdkScrolled.scrollTop > 0, `⌘K ArrowUp to last item must scroll results list into view; got scrollTop=${cmdkScrolled.scrollTop}`)
     await page.locator("[data-search-dialog] input").fill("semantic")
     await page.locator("[data-search-dialog] [role='option']").first().waitFor({ state: "visible" })
     expect(wenkaiRequests.length === 0, `Opening ⌘K search must not request WenKai fonts; requested: ${wenkaiRequests.join(", ")}`)

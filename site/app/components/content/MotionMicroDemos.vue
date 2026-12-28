@@ -285,6 +285,8 @@ function handleDocumentClick(event: MouseEvent) {
 
 function handleDocumentKeydown(event: KeyboardEvent) {
   if (event.key === "Escape") {
+    if (event.defaultPrevented)
+      return
     if (popoverState.value !== "closed")
       closePopover()
     if (modalOpen.value)

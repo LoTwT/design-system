@@ -16,6 +16,7 @@ const { isOpen, open, close } = useSearchModal()
 
 const dialogEl = ref<HTMLDialogElement | null>(null)
 const inputEl = ref<HTMLInputElement | null>(null)
+const resultsEl = ref<HTMLDivElement | null>(null)
 const query = ref("")
 const activeIndex = ref(0)
 const entries = ref<SearchEntry[]>([])
@@ -69,6 +70,14 @@ const groupedResults = computed(() => {
 
 watch(query, () => {
   activeIndex.value = 0
+})
+
+watch(activeIndex, async () => {
+  if (!isOpen.value)
+    return
+  await nextTick()
+  const activeOption = resultsEl.value?.querySelector<HTMLElement>("[data-active='true']")
+  activeOption?.scrollIntoView({ block: "nearest" })
 })
 
 watch(isOpen, async (val) => {
@@ -191,7 +200,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <div class="cmdk-results scrollbar-thin" role="listbox" aria-label="Search results">
+      <div ref="resultsEl" class="cmdk-results scrollbar-thin" role="listbox" aria-label="Search results">
         <template v-if="groupedResults.length > 0">
           <div v-for="[group, items] in groupedResults" :key="group" class="cmdk-group">
             <div class="cmdk-group-label">{{ group }}</div>
@@ -375,5 +384,11 @@ onBeforeUnmount(() => {
   text-align: center;
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+
+@media (max-width: 767px) {
+  .cmdk-input {
+    font-size: 16px;
+  }
 }
 </style>

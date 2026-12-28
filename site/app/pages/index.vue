@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight, Check, Copy } from "@lucide/vue"
 import { computed, ref } from "vue"
+import { copyTextToClipboard } from "~/utils/clipboard"
 
 useSeoMeta({
   title: "Ayingott Design System",
@@ -10,8 +11,8 @@ useSeoMeta({
 const config = useRuntimeConfig()
 const { isDark } = useAppearance()
 
-const installCopied = ref(false)
-const cssCopied = ref(false)
+const installStatus = ref<"idle" | "copied" | "unavailable">("idle")
+const cssStatus = ref<"idle" | "copied" | "unavailable">("idle")
 const saved = ref(false)
 const optInFonts = ref(true)
 const reducedMotion = ref(false)
@@ -43,18 +44,11 @@ const swatches = computed(() => isDark.value
     ])
 
 async function copyText(text: string, which: "install" | "css") {
-  if (typeof navigator !== "undefined" && navigator.clipboard) {
-    try {
-      await navigator.clipboard.writeText(text)
-    }
-    catch {
-      // Fallback to visual state feedback when clipboard API is blocked.
-    }
-  }
-  const flag = which === "install" ? installCopied : cssCopied
-  flag.value = true
+  const ok = await copyTextToClipboard(text)
+  const flag = which === "install" ? installStatus : cssStatus
+  flag.value = ok ? "copied" : "unavailable"
   setTimeout(() => {
-    flag.value = false
+    flag.value = "idle"
   }, 1400)
 }
 
@@ -105,11 +99,11 @@ function saveDemo() {
             <button
               type="button"
               class="install-cmd"
-              :aria-label="installCopied ? 'Install command copied' : 'Copy install command'"
+              :aria-label="installStatus === 'copied' ? 'Install command copied' : installStatus === 'unavailable' ? 'Copy unavailable' : 'Copy install command'"
               @click="copyText(installCommand, 'install')"
             >
-              <span translate="no">{{ installCopied ? "Copied" : installCommand }}</span>
-              <Check v-if="installCopied" :size="14" class="cmd-icon" aria-hidden="true" />
+              <span translate="no">{{ installStatus === "copied" ? "Copied" : installStatus === "unavailable" ? "Unavailable" : installCommand }}</span>
+              <Check v-if="installStatus === 'copied'" :size="14" class="cmd-icon" aria-hidden="true" />
               <Copy v-else :size="14" class="cmd-icon" aria-hidden="true" />
             </button>
             <span class="setup-card__meta" translate="no">@layer theme</span>
@@ -118,13 +112,13 @@ function saveDemo() {
             <button
               type="button"
               class="panel-copy"
-              :aria-label="cssCopied ? 'CSS snippet copied' : 'Copy CSS snippet'"
+              :aria-label="cssStatus === 'copied' ? 'CSS snippet copied' : cssStatus === 'unavailable' ? 'Copy unavailable' : 'Copy CSS snippet'"
               @click="copyText(cssSnippet, 'css')"
             >
-              {{ cssCopied ? "Copied" : "Copy" }}
+              {{ cssStatus === "copied" ? "Copied" : cssStatus === "unavailable" ? "Unavailable" : "Copy" }}
             </button>
             <span class="sr-only" aria-live="polite">
-              {{ installCopied || cssCopied ? "Copied to clipboard" : "" }}
+              {{ installStatus === "copied" || cssStatus === "copied" ? "Copied to clipboard" : installStatus === "unavailable" || cssStatus === "unavailable" ? "Copy unavailable" : "" }}
             </span>
             <pre class="panel-pre" translate="no"><code><span class="tk-kw">@import</span> <span class="tk-str">"tailwindcss"</span><span class="tk-op">;</span>
 <span class="tk-com">/* Optional bundled webfonts (opt-in) */</span>
@@ -427,6 +421,7 @@ function saveDemo() {
 
 .panel-pre {
   margin: 0;
+  padding-right: 76px;
   overflow-x: auto;
   font-family: var(--font-mono);
   font-size: 13px;

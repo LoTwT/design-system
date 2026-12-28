@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Moon, Sun, X } from "@lucide/vue"
-import { ref, watch } from "vue"
+import { nextTick, ref, watch } from "vue"
 import { docsSidebarGroups } from "~/utils/navigation"
 
 const route = useRoute()
@@ -9,19 +9,23 @@ const { isDark, toggle } = useAppearance()
 const { isOpen, close } = useMobileDrawer()
 
 const dialogEl = ref<HTMLDialogElement | null>(null)
+const bodyEl = ref<HTMLDivElement | null>(null)
 
 function isCurrent(path: string): boolean {
   const normalized = route.path.replace(/\/$/, "") || "/"
   return normalized === path
 }
 
-watch(isOpen, (val) => {
+watch(isOpen, async (val) => {
   const dialog = dialogEl.value
   if (!dialog)
     return
   if (val) {
     if (!dialog.open)
       dialog.showModal()
+    await nextTick()
+    const active = bodyEl.value?.querySelector<HTMLElement>("[data-active='true']")
+    active?.scrollIntoView({ block: "nearest" })
   }
   else if (dialog.open) {
     dialog.close()
@@ -63,7 +67,7 @@ function handleBackdropClick(event: MouseEvent) {
         </button>
       </div>
 
-      <div class="drawer-body scrollbar-thin">
+      <div ref="bodyEl" class="drawer-body scrollbar-thin">
         <div v-for="group in docsSidebarGroups" :key="group.label" class="nav-group">
           <div class="nav-group__label">{{ group.label }}</div>
           <ul class="nav-list">

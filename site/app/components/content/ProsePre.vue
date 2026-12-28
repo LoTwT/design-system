@@ -39,24 +39,21 @@ const { data: highlightedHtml } = await useAsyncData(
   },
 )
 
-const copied = ref(false)
+import { copyTextToClipboard } from "~/utils/clipboard"
+
+const copyState = ref<"idle" | "copied" | "unavailable">("idle")
 let resetTimer: ReturnType<typeof setTimeout> | undefined
 
 async function copyCode() {
-  if (!props.code || typeof navigator === "undefined" || !navigator.clipboard)
+  if (!props.code)
     return
-  try {
-    await navigator.clipboard.writeText(props.code.replace(/\n$/, ""))
-    copied.value = true
-    if (resetTimer)
-      clearTimeout(resetTimer)
-    resetTimer = setTimeout(() => {
-      copied.value = false
-    }, 1500)
-  }
-  catch {
-    // Ignore clipboard rejection in restricted contexts.
-  }
+  const ok = await copyTextToClipboard(props.code.replace(/\n$/, ""))
+  copyState.value = ok ? "copied" : "unavailable"
+  if (resetTimer)
+    clearTimeout(resetTimer)
+  resetTimer = setTimeout(() => {
+    copyState.value = "idle"
+  }, 1500)
 }
 </script>
 
@@ -66,12 +63,14 @@ async function copyCode() {
     <button
       type="button"
       class="code-copy"
-      :aria-label="copied ? 'Code copied' : 'Copy code'"
+      :aria-label="copyState === 'copied' ? 'Code copied' : copyState === 'unavailable' ? 'Copy unavailable' : 'Copy code'"
       @click="copyCode"
     >
-      {{ copied ? "Copied" : "Copy" }}
+      {{ copyState === "copied" ? "Copied" : copyState === "unavailable" ? "Unavailable" : "Copy" }}
     </button>
-    <span class="sr-only" aria-live="polite">{{ copied ? "Copied to clipboard" : "" }}</span>
+    <span class="sr-only" aria-live="polite">
+      {{ copyState === "copied" ? "Copied to clipboard" : copyState === "unavailable" ? "Copy unavailable" : "" }}
+    </span>
     <div
       v-if="highlightedHtml"
       class="code-shiki"
@@ -145,7 +144,7 @@ async function copyCode() {
 .code-pre,
 .code-shiki :deep(pre) {
   margin: 0;
-  padding: 18px 22px;
+  padding: 18px 76px 18px 22px;
   overflow-x: auto;
   background: transparent !important;
   font-family: var(--font-mono);
