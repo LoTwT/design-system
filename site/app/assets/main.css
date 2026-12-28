@@ -372,7 +372,6 @@ p {
   max-height: calc(100vh - var(--site-header-height) - 1px);
   overflow-y: auto;
   padding: 36px 20px 56px;
-  border-right: 1px solid var(--border-subtle);
 }
 
 .nav-group {
@@ -434,6 +433,7 @@ p {
 .docs-main {
   min-width: 0;
   padding: 0 0 64px;
+  border-left: 1px solid var(--border-subtle);
 }
 
 .doc-prose {
@@ -441,6 +441,7 @@ p {
 }
 
 .doc-prose > div {
+  max-width: 896px;
   padding: 44px 48px 0;
 }
 
@@ -455,17 +456,15 @@ p {
 }
 
 .doc-prose h1 + p {
-  max-inline-size: min(100%, 64ch);
-  margin: 0 0 36px;
+  margin: 0 0 40px;
   font-size: 16px;
   line-height: 1.65;
   color: var(--text-secondary);
 }
 
 .doc-prose h2 {
-  margin: 36px -48px 16px;
-  padding: 32px 48px 0;
-  border-top: 1px solid var(--border-subtle);
+  margin: 48px 0 16px;
+  padding: 0;
   font-family: var(--font-display);
   font-size: var(--text-xl);
   line-height: 26px;
@@ -473,6 +472,10 @@ p {
   font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
   scroll-margin-top: calc(var(--site-header-height) + 24px);
+}
+
+.doc-prose h1 + p + h2 {
+  margin-top: 0;
 }
 
 .doc-prose h3 {
@@ -487,7 +490,6 @@ p {
 
 .doc-prose p {
   margin: 0 0 14px;
-  max-inline-size: min(100%, 66ch);
   font-size: 15px;
   line-height: 1.65;
   color: var(--text-secondary);
@@ -497,7 +499,6 @@ p {
 .doc-prose ol {
   margin: 0 0 16px;
   padding-left: 20px;
-  max-inline-size: min(100%, 66ch);
   font-size: 15px;
   line-height: 1.65;
   color: var(--text-secondary);
@@ -852,8 +853,7 @@ p {
   position: relative;
   display: grid;
   gap: var(--spacing-3);
-  padding-block: var(--spacing-6);
-  border-top: 1px solid var(--border-subtle);
+  margin-top: 48px;
 }
 
 .theme-section__heading h2 {
@@ -869,7 +869,6 @@ p {
 .theme-prose {
   display: grid;
   gap: var(--spacing-3);
-  max-inline-size: 62ch;
 }
 
 .theme-prose p {
@@ -1247,15 +1246,21 @@ p {
 
   .docs-main {
     padding: 0 0 56px;
+    border-left: 0;
   }
 
   .doc-prose > div {
+    max-width: none;
     padding: 32px 20px 0;
   }
 
   .doc-prose h2 {
-    margin: 32px -20px 16px;
-    padding: 28px 20px 0;
+    margin: 40px 0 14px;
+    padding: 0;
+  }
+
+  .doc-prose h1 + p + h2 {
+    margin-top: 0;
   }
 }
 
