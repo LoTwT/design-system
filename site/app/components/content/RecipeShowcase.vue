@@ -1,79 +1,135 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
-import BadgeRecipe from "~/recipes/badge/BadgeRecipe.vue"
-import badgeRaw from "~/recipes/badge/BadgeRecipe.vue?raw"
-import ButtonRecipe from "~/recipes/button/ButtonRecipe.vue"
-import buttonRaw from "~/recipes/button/ButtonRecipe.vue?raw"
-import CardRecipe from "~/recipes/card/CardRecipe.vue"
-import cardRaw from "~/recipes/card/CardRecipe.vue?raw"
-import DialogRecipe from "~/recipes/dialog/DialogRecipe.vue"
-import dialogRaw from "~/recipes/dialog/DialogRecipe.vue?raw"
-import DrawerRecipe from "~/recipes/drawer/DrawerRecipe.vue"
-import drawerRaw from "~/recipes/drawer/DrawerRecipe.vue?raw"
-import FieldRecipe from "~/recipes/field/FieldRecipe.vue"
-import fieldRaw from "~/recipes/field/FieldRecipe.vue?raw"
-import PopoverRecipe from "~/recipes/popover/PopoverRecipe.vue"
-import popoverRaw from "~/recipes/popover/PopoverRecipe.vue?raw"
-import SelectionRecipe from "~/recipes/selection/SelectionRecipe.vue"
-import selectionRaw from "~/recipes/selection/SelectionRecipe.vue?raw"
-import TabsRecipe from "~/recipes/tabs/TabsRecipe.vue"
-import tabsRaw from "~/recipes/tabs/TabsRecipe.vue?raw"
+import type { Component } from "vue"
+import { computed, defineAsyncComponent, nextTick, ref } from "vue"
 import { copyTextToClipboard } from "~/utils/clipboard"
 
 type RecipeName = "card" | "badge" | "button" | "field" | "selection" | "dialog" | "drawer" | "popover" | "tabs"
+type SourceTab = "css" | "vue"
 
 const props = defineProps<{
   name: RecipeName
 }>()
 
-const recipeRegistry: Record<RecipeName, {
-  component: unknown
-  raw: string
+interface RecipeEntry {
+  component: Component
+  loadRaw: () => Promise<{ default: string }>
   pureCss: boolean
   usesPortal: boolean
+  usesLucide?: boolean
   stateHint?: string
-}> = {
-  card: { component: CardRecipe, raw: cardRaw, pureCss: true, usesPortal: false },
-  badge: { component: BadgeRecipe, raw: badgeRaw, pureCss: true, usesPortal: false },
-  button: { component: ButtonRecipe, raw: buttonRaw, pureCss: false, usesPortal: false, stateHint: "Maps [data-pending] / [data-disabled] to your headless library" },
-  field: { component: FieldRecipe, raw: fieldRaw, pureCss: false, usesPortal: false, stateHint: "Styles standard [aria-invalid='true'] and [data-invalid]" },
-  selection: { component: SelectionRecipe, raw: selectionRaw, pureCss: false, usesPortal: false, stateHint: "Maps [data-checked] (or [aria-checked='true']) to --text-accent" },
-  dialog: { component: DialogRecipe, raw: dialogRaw, pureCss: false, usesPortal: true, stateHint: "Uses --scrim + --border-default; [data-starting-style] / [data-ending-style] for transitions" },
-  drawer: { component: DrawerRecipe, raw: drawerRaw, pureCss: false, usesPortal: true, stateHint: "Anchors to right edge with --scrim, --border-default, and scrollbar-thin" },
-  popover: { component: PopoverRecipe, raw: popoverRaw, pureCss: false, usesPortal: true, stateHint: "Floating --surface-elevated over --border-default and --shadow-panel" },
-  tabs: { component: TabsRecipe, raw: tabsRaw, pureCss: false, usesPortal: false, stateHint: "Styles standard [aria-selected='true'] and [data-selected]" },
+}
+
+const recipeRegistry: Record<RecipeName, RecipeEntry> = {
+  card: {
+    component: defineAsyncComponent(() => import("~/recipes/card/CardRecipe.vue")),
+    loadRaw: () => import("~/recipes/card/CardRecipe.vue?raw"),
+    pureCss: true,
+    usesPortal: false,
+  },
+  badge: {
+    component: defineAsyncComponent(() => import("~/recipes/badge/BadgeRecipe.vue")),
+    loadRaw: () => import("~/recipes/badge/BadgeRecipe.vue?raw"),
+    pureCss: true,
+    usesPortal: false,
+  },
+  button: {
+    component: defineAsyncComponent(() => import("~/recipes/button/ButtonRecipe.vue")),
+    loadRaw: () => import("~/recipes/button/ButtonRecipe.vue?raw"),
+    pureCss: false,
+    usesPortal: false,
+    stateHint: "Maps [data-pending] / [data-disabled] to your headless library",
+  },
+  field: {
+    component: defineAsyncComponent(() => import("~/recipes/field/FieldRecipe.vue")),
+    loadRaw: () => import("~/recipes/field/FieldRecipe.vue?raw"),
+    pureCss: false,
+    usesPortal: false,
+    stateHint: "Styles standard [aria-invalid='true'] and [data-invalid]",
+  },
+  selection: {
+    component: defineAsyncComponent(() => import("~/recipes/selection/SelectionRecipe.vue")),
+    loadRaw: () => import("~/recipes/selection/SelectionRecipe.vue?raw"),
+    pureCss: false,
+    usesPortal: false,
+    usesLucide: true,
+    stateHint: "Maps [data-checked] (or [aria-checked='true']) to --text-accent",
+  },
+  dialog: {
+    component: defineAsyncComponent(() => import("~/recipes/dialog/DialogRecipe.vue")),
+    loadRaw: () => import("~/recipes/dialog/DialogRecipe.vue?raw"),
+    pureCss: false,
+    usesPortal: true,
+    stateHint: "Uses --scrim + --border-default; [data-starting-style] / [data-ending-style] for transitions",
+  },
+  drawer: {
+    component: defineAsyncComponent(() => import("~/recipes/drawer/DrawerRecipe.vue")),
+    loadRaw: () => import("~/recipes/drawer/DrawerRecipe.vue?raw"),
+    pureCss: false,
+    usesPortal: true,
+    usesLucide: true,
+    stateHint: "Anchors to right edge with --scrim, --border-default, and scrollbar-thin",
+  },
+  popover: {
+    component: defineAsyncComponent(() => import("~/recipes/popover/PopoverRecipe.vue")),
+    loadRaw: () => import("~/recipes/popover/PopoverRecipe.vue?raw"),
+    pureCss: false,
+    usesPortal: true,
+    usesLucide: true,
+    stateHint: "Floating --surface-elevated over --border-default and --shadow-panel",
+  },
+  tabs: {
+    component: defineAsyncComponent(() => import("~/recipes/tabs/TabsRecipe.vue")),
+    loadRaw: () => import("~/recipes/tabs/TabsRecipe.vue?raw"),
+    pureCss: false,
+    usesPortal: false,
+    stateHint: "Styles standard [aria-selected='true'] and [data-selected]",
+  },
 }
 
 const entry = computed(() => recipeRegistry[props.name])
-const activeTab = ref<"css" | "vue">("css")
+const activeTab = ref<SourceTab>("css")
 const stageMode = ref<"inherit" | "paper" | "ink">("inherit")
 const copyState = ref<"idle" | "copied" | "unavailable">("idle")
+const cssTabEl = ref<HTMLButtonElement | null>(null)
+const vueTabEl = ref<HTMLButtonElement | null>(null)
 let resetTimer: ReturnType<typeof setTimeout> | undefined
+
+const cssTabId = computed(() => `rs-tab-${props.name}-css`)
+const vueTabId = computed(() => `rs-tab-${props.name}-vue`)
+const panelId = computed(() => `rs-panel-${props.name}`)
+const activeTabId = computed(() => (activeTab.value === "css" ? cssTabId.value : vueTabId.value))
 
 function extractCssFromSfc(source: string): string {
   const match = source.match(/<style\b[^>]*>\n([\s\S]*?)\n<\/style>/)
   return match?.[1]?.trim() ?? source.trim()
 }
 
-const cssSource = computed(() => extractCssFromSfc(entry.value.raw))
-const vueSource = computed(() => entry.value.raw.trim())
-
 const { data: highlighted } = await useAsyncData(
   `recipe-code-${props.name}`,
   async () => {
     if (import.meta.server) {
-      const { highlightCode } = await import("~/utils/shiki")
-      const [cssHtml, vueHtml] = await Promise.all([
-        highlightCode(cssSource.value, "css"),
-        highlightCode(vueSource.value, "vue"),
+      const [{ default: raw }, { highlightCode }] = await Promise.all([
+        recipeRegistry[props.name].loadRaw(),
+        import("~/utils/shiki"),
       ])
-      return { cssHtml, vueHtml }
+      const cssSource = extractCssFromSfc(raw)
+      const vueSource = raw.trim()
+      const [cssHtml, vueHtml] = await Promise.all([
+        highlightCode(cssSource, "css"),
+        highlightCode(vueSource, "vue"),
+      ])
+      return { cssHtml, cssSource, vueHtml, vueSource }
     }
     return null
   },
 )
 
-const activeSource = computed(() => (activeTab.value === "css" ? cssSource.value : vueSource.value))
+const activeSource = computed(() => {
+  if (!highlighted.value)
+    return ""
+  return activeTab.value === "css" ? highlighted.value.cssSource : highlighted.value.vueSource
+})
+
 const activeHtml = computed(() => {
   if (!highlighted.value)
     return null
@@ -83,10 +139,35 @@ const activeHtml = computed(() => {
 const tabHint = computed(() => {
   if (activeTab.value === "css")
     return entry.value.stateHint ?? "Styling only · framework-agnostic"
-  return entry.value.pureCss
-    ? "Copy-paste Vue SFC · zero JS dependencies"
+  if (entry.value.pureCss)
+    return "Copy-paste Vue SFC · zero JS dependencies"
+  return entry.value.usesLucide
+    ? "Copy-paste Vue SFC · @ui-sdk/vue + @lucide/vue"
     : "Copy-paste Vue SFC · explicit @ui-sdk/vue imports"
 })
+
+async function selectTab(next: SourceTab, focusButton = false) {
+  activeTab.value = next
+  if (focusButton) {
+    await nextTick()
+    ;(next === "css" ? cssTabEl.value : vueTabEl.value)?.focus()
+  }
+}
+
+function handleTabKeydown(event: KeyboardEvent) {
+  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+    event.preventDefault()
+    selectTab(activeTab.value === "css" ? "vue" : "css", true)
+  }
+  else if (event.key === "Home") {
+    event.preventDefault()
+    selectTab("css", true)
+  }
+  else if (event.key === "End") {
+    event.preventDefault()
+    selectTab("vue", true)
+  }
+}
 
 async function handleCopy() {
   const ok = await copyTextToClipboard(activeSource.value)
@@ -146,43 +227,59 @@ async function handleCopy() {
     <!-- Dual-tab source viewer (build-time Shiki highlighted, zero client Shiki) -->
     <section class="rs-code" aria-label="Recipe source code">
       <div class="rs-tabs-bar">
-        <div class="rs-tablist" role="tablist" aria-label="Source view">
+        <div class="rs-tablist" role="tablist" aria-label="Source view" @keydown="handleTabKeydown">
           <button
+            :id="cssTabId"
+            ref="cssTabEl"
             type="button"
             role="tab"
             class="rs-tab"
+            :tabindex="activeTab === 'css' ? 0 : -1"
             :aria-selected="activeTab === 'css'"
+            :aria-controls="panelId"
             :data-active="activeTab === 'css' ? 'true' : 'false'"
-            @click="activeTab = 'css'"
+            @click="selectTab('css')"
           >
             Tokens &amp; CSS
           </button>
           <button
+            :id="vueTabId"
+            ref="vueTabEl"
             type="button"
             role="tab"
             class="rs-tab"
+            :tabindex="activeTab === 'vue' ? 0 : -1"
             :aria-selected="activeTab === 'vue'"
+            :aria-controls="panelId"
             :data-active="activeTab === 'vue' ? 'true' : 'false'"
-            @click="activeTab = 'vue'"
+            @click="selectTab('vue')"
           >
             {{ entry.pureCss ? "Vue SFC" : "Vue (@ui-sdk/vue)" }}
           </button>
         </div>
-        <span class="rs-hint">{{ tabHint }}</span>
       </div>
 
-      <div class="rs-code-surface">
-        <button
-          type="button"
-          class="rs-copy"
-          :aria-label="copyState === 'copied' ? 'Recipe code copied' : copyState === 'unavailable' ? 'Copy unavailable' : 'Copy recipe code'"
-          @click="handleCopy"
-        >
-          {{ copyState === "copied" ? "Copied" : copyState === "unavailable" ? "Unavailable" : "Copy" }}
-        </button>
-        <span class="sr-only" aria-live="polite">
-          {{ copyState === "copied" ? "Copied to clipboard" : copyState === "unavailable" ? "Copy unavailable" : "" }}
-        </span>
+      <div
+        :id="panelId"
+        role="tabpanel"
+        :aria-labelledby="activeTabId"
+        class="rs-code-surface"
+      >
+        <div class="rs-code-head">
+          <span class="rs-hint">{{ tabHint }}</span>
+          <button
+            type="button"
+            class="rs-copy"
+            :aria-label="copyState === 'copied' ? 'Recipe code copied' : copyState === 'unavailable' ? 'Copy unavailable' : 'Copy recipe code'"
+            @click="handleCopy"
+          >
+            {{ copyState === "copied" ? "Copied" : copyState === "unavailable" ? "Unavailable" : "Copy" }}
+          </button>
+          <span class="sr-only" aria-live="polite">
+            {{ copyState === "copied" ? "Copied to clipboard" : copyState === "unavailable" ? "Copy unavailable" : "" }}
+          </span>
+        </div>
+
         <div
           v-if="activeHtml"
           class="rs-shiki"
@@ -275,7 +372,6 @@ async function handleCopy() {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -315,26 +411,34 @@ async function handleCopy() {
   outline-offset: -2px;
 }
 
-.rs-hint {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-  padding-bottom: 6px;
-}
-
 .rs-code-surface {
-  position: relative;
   border-radius: var(--radius-control);
   border: var(--border-width-surface) solid var(--border-subtle);
   background: var(--surface-subtle);
   overflow: hidden;
 }
 
+.rs-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px 6px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-panel);
+}
+
+.rs-hint {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
 .rs-copy {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1;
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -348,15 +452,8 @@ async function handleCopy() {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   cursor: pointer;
-  opacity: 0;
   touch-action: manipulation;
-  transition: opacity var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
-}
-
-.rs-code-surface:hover .rs-copy,
-.rs-code-surface:focus-within .rs-copy,
-.rs-copy:focus-visible {
-  opacity: 1;
+  transition: color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
 
 .rs-copy:hover {
@@ -373,7 +470,7 @@ async function handleCopy() {
 .rs-pre,
 .rs-shiki :deep(pre) {
   margin: 0;
-  padding: 18px 76px 18px 22px;
+  padding: 18px 22px;
   overflow-x: auto;
   max-height: 440px;
   background: transparent !important;
@@ -391,15 +488,18 @@ async function handleCopy() {
   color: inherit;
 }
 
-@media (hover: none) {
-  .rs-copy {
-    opacity: 1;
-  }
-}
-
 @media (max-width: 639px) {
   .rs-stage__canvas {
     padding: 20px 16px;
+  }
+
+  .rs-code-head {
+    padding: 6px 8px 6px 12px;
+  }
+
+  .rs-pre,
+  .rs-shiki :deep(pre) {
+    padding: 16px;
   }
 }
 

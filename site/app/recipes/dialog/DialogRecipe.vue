@@ -105,7 +105,8 @@ const lastAction = ref("None")
 }
 
 .pi-dialog-backdrop[data-ending-style] {
-  transition-duration: var(--duration-normal);
+  transition-duration: var(--motion-duration-exit);
+  transition-timing-function: var(--ease-in-soft);
 }
 
 .pi-dialog-panel {
@@ -139,7 +140,8 @@ const lastAction = ref("None")
 }
 
 .pi-dialog-panel[data-ending-style] {
-  transition-duration: var(--duration-normal);
+  transform: translateY(4px) scale(0.98);
+  transition-duration: var(--motion-duration-exit);
   transition-timing-function: var(--ease-in-soft);
 }
 
@@ -237,6 +239,10 @@ const lastAction = ref("None")
 
   .pi-dialog-panel:is([data-starting-style], [data-ending-style]) {
     transform: none;
+  }
+
+  .pi-dlg-btn {
+    transition-duration: 0s;
   }
 }
 </style>

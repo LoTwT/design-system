@@ -31,7 +31,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/vue/tooltip"
       </PopoverContent>
     </Popover>
 
-    <Tooltip :delay="200">
+    <Tooltip :delay="500">
       <TooltipTrigger class="pi-icon-trigger touch-target focus-ring" aria-label="Font budget note">
         <Info :size="18" aria-hidden="true" />
       </TooltipTrigger>
@@ -76,6 +76,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/vue/tooltip"
 
 .pi-popover-panel[data-ending-style] {
   transition-duration: var(--motion-duration-exit);
+  transition-timing-function: var(--ease-in-soft);
 }
 
 .pi-popover-title {
@@ -195,6 +196,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/vue/tooltip"
   .pi-popover-panel:is([data-starting-style], [data-ending-style]),
   .pi-tooltip-panel:is([data-starting-style], [data-ending-style]) {
     transform: none;
+  }
+
+  .pi-pop-btn,
+  .pi-icon-trigger {
+    transition-duration: 0s;
   }
 }
 </style>

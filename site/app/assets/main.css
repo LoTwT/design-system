@@ -1310,12 +1310,12 @@ p {
     padding: 32px 20px 0;
   }
 
-  .doc-prose h2 {
+  :where(.doc-prose) h2 {
     margin: 40px 0 14px;
     padding: 0;
   }
 
-  .doc-prose h1 + p + h2 {
+  :where(.doc-prose) h1 + p + h2 {
     margin-top: 0;
   }
 }
@@ -1327,7 +1327,7 @@ p {
 }
 
 @media (max-width: 767px) {
-  .doc-prose h1 {
+  :where(.doc-prose) h1 {
     font-size: 30px;
   }
 

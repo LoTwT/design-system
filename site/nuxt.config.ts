@@ -61,7 +61,6 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       themeVersion: themeManifest.version,
-      uiSdkVersion,
     },
   },
   app: {
@@ -124,6 +123,9 @@ export default defineNuxtConfig({
     prerenderErrorPages: true,
   },
   vite: {
+    define: {
+      __UI_SDK_VERSION__: JSON.stringify(uiSdkVersion),
+    },
     plugins: [tailwindcss()],
   },
 })

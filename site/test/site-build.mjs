@@ -48,7 +48,7 @@ const interactiveRecipeHtmlFiles = new Set([
   "recipes/tabs.html",
 ])
 
-const cjkPattern = /[\u2E80-\u9FFF\uF900-\uFAFF]/
+const cjkPattern = /[\u2E80-\u9FFF\uF900-\uFAFF\u3000-\u303F\uFF00-\uFFEF]/
 
 function expect(condition, message) {
   if (!condition)
@@ -136,6 +136,7 @@ function verifyStaticOutput() {
     expect(existsSync(fullPath), `Expected prerendered route file missing: ${routeFile}`)
   }
 
+  const rootManifest = JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8"))
   const siteManifest = JSON.parse(readFileSync(join(rootDir, "site/package.json"), "utf8"))
   const themeManifest = JSON.parse(readFileSync(join(rootDir, "packages/theme/package.json"), "utf8"))
   const exactVersionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
@@ -143,6 +144,8 @@ function verifyStaticOutput() {
   const uiSdkCoreVersion = siteManifest.dependencies?.["@ui-sdk/core"]
   expect(typeof uiSdkVueVersion === "string" && exactVersionPattern.test(uiSdkVueVersion), `site/package.json must pin @ui-sdk/vue to an exact version; got ${uiSdkVueVersion}`)
   expect(typeof uiSdkCoreVersion === "string" && exactVersionPattern.test(uiSdkCoreVersion), `site/package.json must pin @ui-sdk/core to an exact version; got ${uiSdkCoreVersion}`)
+  expect(uiSdkVueVersion === uiSdkCoreVersion, `site/package.json must pin @ui-sdk/vue and @ui-sdk/core to the same version; got ${uiSdkVueVersion} vs ${uiSdkCoreVersion}`)
+  expect(!JSON.stringify(rootManifest).includes("ui-sdk"), "root package.json must never depend on or reference ui-sdk")
   expect(!JSON.stringify(themeManifest).includes("ui-sdk"), "packages/theme/package.json must never depend on or reference ui-sdk")
 
   const searchPath = join(distDir, "search.json")
@@ -156,6 +159,7 @@ function verifyStaticOutput() {
   const indexHtml = readFileSync(join(distDir, "index.html"), "utf8")
   expect(!cjkPattern.test(indexHtml), "Homepage index.html must contain zero CJK characters")
   expect(!/ui-sdk/i.test(indexHtml), "Homepage index.html must contain zero ui-sdk references")
+  expect(!indexHtml.includes("uiSdkVersion"), "Homepage index.html runtimeConfig must not serialize uiSdkVersion")
 
   const generatedFiles = htmlFiles(distDir)
   expect(generatedFiles.length >= expectedRoutes.length, `Expected at least ${expectedRoutes.length} HTML files, found ${generatedFiles.length}`)
@@ -289,7 +293,25 @@ async function verifyBrowserBehavior() {
     expect(wenkaiRequests.length === 0, `Latin docs routes must not request WenKai fonts; requested: ${wenkaiRequests.join(", ")}`)
 
     await page.setViewportSize({ height: 844, width: 320 })
-    for (const narrowRoute of ["/", "/tokens/semantic", "/guide/package-contract", "/tokens/motion", "/tokens/typography", "/recipes", "/recipes/dialog"]) {
+    const narrowRoutes = [
+      "/",
+      "/tokens/semantic",
+      "/guide/package-contract",
+      "/tokens/motion",
+      "/tokens/typography",
+      "/recipes",
+      "/recipes/other-frameworks",
+      "/recipes/card",
+      "/recipes/badge",
+      "/recipes/button",
+      "/recipes/field",
+      "/recipes/selection",
+      "/recipes/dialog",
+      "/recipes/drawer",
+      "/recipes/popover",
+      "/recipes/tabs",
+    ]
+    for (const narrowRoute of narrowRoutes) {
       await page.goto(`${origin}${narrowRoute}`)
       const layout320 = await page.evaluate(() => ({
         client: document.documentElement.clientWidth,
@@ -370,12 +392,30 @@ async function verifyBrowserBehavior() {
     expect(await page.locator('[data-mode-card="ink"]').getAttribute("data-active") === "true", "Theme overview must highlight Ink in dark mode")
     await page.locator("[data-appearance-toggle]").click()
 
-    // 5b. Recipes interactive verification (dual-tab source view, Dialog, Drawer, Tabs)
+    // 5b. Recipes interactive verification (dual-tab ARIA + keyboard + non-overlapping Copy, Dialog, Drawer, Tabs)
     await page.goto(`${origin}/recipes/dialog`)
     await page.locator("[data-recipe-boundary]").waitFor({ state: "visible" })
-    await page.getByRole("tab", { name: /vue/i }).click()
+    const cssTab = page.locator(".rs-tablist [role='tab']").first()
+    const vueTab = page.locator(".rs-tablist [role='tab']").nth(1)
+    expect(await cssTab.getAttribute("tabindex") === "0" && await vueTab.getAttribute("tabindex") === "-1", "RecipeShowcase tablist must use roving tabindex")
+    await cssTab.focus()
+    await page.keyboard.press("ArrowRight")
+    expect(await vueTab.getAttribute("aria-selected") === "true" && await vueTab.getAttribute("tabindex") === "0", "ArrowRight on RecipeShowcase tablist must activate and focus Vue tab")
+    const panelAria = await page.locator(".rs-code-surface").evaluate((el) => {
+      const copyRect = el.querySelector(".rs-copy")?.getBoundingClientRect()
+      const preRect = el.querySelector("pre")?.getBoundingClientRect()
+      return {
+        labelledBy: el.getAttribute("aria-labelledby"),
+        role: el.getAttribute("role"),
+        nonOverlapping: Boolean(copyRect && preRect && copyRect.bottom <= preRect.top + 1),
+      }
+    })
+    expect(panelAria.role === "tabpanel" && panelAria.labelledBy === "rs-tab-dialog-vue", `RecipeShowcase panel ARIA mismatch: ${JSON.stringify(panelAria)}`)
+    expect(panelAria.nonOverlapping, "RecipeShowcase Copy button must sit above <pre> without overlapping source code")
     const dialogCodeText = await page.locator(".rs-code-surface").innerText()
     expect(dialogCodeText.includes("@ui-sdk/vue/dialog"), "Dialog recipe Vue tab must display verbatim @ui-sdk/vue/dialog source")
+    await page.keyboard.press("Home")
+    expect(await cssTab.getAttribute("aria-selected") === "true", "Home on RecipeShowcase tablist must return to Tokens & CSS tab")
     await page.getByRole("button", { name: "Open modal dialog" }).click()
     await page.locator('[data-slot="dialog-content"]').waitFor({ state: "visible" })
     await page.keyboard.press("Escape")

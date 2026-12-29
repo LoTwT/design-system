@@ -1,5 +1,9 @@
+<script lang="ts">
+declare const __UI_SDK_VERSION__: string
+</script>
+
 <script setup lang="ts">
-const config = useRuntimeConfig()
+const uiSdkVersion = __UI_SDK_VERSION__
 </script>
 
 <template>
@@ -7,7 +11,7 @@ const config = useRuntimeConfig()
     <strong>Package boundary:</strong>
     <code class="inline-code">@ayingott/theme</code> ships CSS tokens only (zero runtime JS).
     Interactive behavior in these copy-paste Vue recipes comes from
-    <code class="inline-code">@ui-sdk/vue@{{ config.public.uiSdkVersion }}</code>
+    <code class="inline-code">@ui-sdk/vue@{{ uiSdkVersion }}</code>
     (beta API, may change).
   </aside>
 </template>

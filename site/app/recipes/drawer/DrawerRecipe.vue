@@ -75,6 +75,16 @@ const checklist = [
   padding: 0;
   border: 0;
   background: var(--scrim);
+  transition: opacity var(--motion-duration-enter) var(--ease-standard);
+}
+
+.pi-drawer-backdrop:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+
+.pi-drawer-backdrop[data-ending-style] {
+  transition-duration: var(--motion-duration-exit);
+  transition-timing-function: var(--ease-in-soft);
 }
 
 .pi-drawer-backdrop[data-hidden] {
@@ -95,6 +105,19 @@ const checklist = [
   box-shadow: var(--shadow-panel);
   color: var(--text-primary);
   outline: none;
+  transition:
+    opacity var(--motion-duration-enter) var(--ease-standard),
+    transform var(--motion-duration-enter) var(--ease-emphasized);
+}
+
+.pi-drawer-panel:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: translateX(16px);
+}
+
+.pi-drawer-panel[data-ending-style] {
+  transition-duration: var(--motion-duration-exit);
+  transition-timing-function: var(--ease-in-soft);
 }
 
 .pi-drawer-head {
@@ -215,5 +238,22 @@ const checklist = [
 
 .pi-drw-btn--secondary:hover {
   background: var(--surface-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pi-drawer-backdrop,
+  .pi-drawer-panel {
+    transition-property: opacity;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+
+  .pi-drawer-panel:is([data-starting-style], [data-ending-style]) {
+    transform: none;
+  }
+
+  .pi-drw-btn {
+    transition-duration: 0s;
+  }
 }
 </style>
