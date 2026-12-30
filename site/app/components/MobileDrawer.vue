@@ -9,8 +9,11 @@ const { isDark, toggle } = useAppearance()
 const { isOpen, close } = useMobileDrawer()
 
 const dialogEl = ref<HTMLDialogElement | null>(null)
+const sheetEl = ref<HTMLElement | null>(null)
 const bodyEl = ref<HTMLDivElement | null>(null)
 const activeSection = ref<"docs" | "recipes">(route.path.startsWith("/recipes") ? "recipes" : "docs")
+const tabSwitchAnimated = ref(false)
+const tabSwitchKey = ref(0)
 const docsTabEl = ref<HTMLButtonElement | null>(null)
 const recipesTabEl = ref<HTMLButtonElement | null>(null)
 
@@ -18,13 +21,43 @@ const visibleGroups = computed(() =>
   activeSection.value === "recipes" ? recipesSidebarGroups : docsSidebarGroups,
 )
 
+const {
+  state: dialogState,
+  handleCancel,
+  handleNativeForceClose,
+  handleBackdropClick,
+} = useAnimatedDialog({
+  isOpen,
+  close,
+  dialogEl,
+  panelEl: sheetEl,
+  onBeforeOpen() {
+    tabSwitchAnimated.value = false
+    activeSection.value = route.path.startsWith("/recipes") ? "recipes" : "docs"
+  },
+  onAfterOpen() {
+    void nextTick(() => {
+      const active = bodyEl.value?.querySelector<HTMLElement>("[data-active='true']")
+      active?.scrollIntoView({ block: "nearest" })
+    })
+  },
+})
+
 function isCurrent(path: string): boolean {
   const normalized = route.path.replace(/\/$/, "") || "/"
   return normalized === path
 }
 
 function selectSection(section: "docs" | "recipes", moveFocus = false) {
-  activeSection.value = section
+  if (section !== activeSection.value) {
+    activeSection.value = section
+    if (isOpen.value && dialogEl.value?.open) {
+      tabSwitchAnimated.value = true
+      tabSwitchKey.value += 1
+      if (bodyEl.value)
+        bodyEl.value.scrollTop = 0
+    }
+  }
   if (moveFocus) {
     nextTick(() => {
       if (section === "recipes")
@@ -50,38 +83,14 @@ function onSectionKeydown(event: KeyboardEvent) {
   }
 }
 
-watch(isOpen, async (val) => {
-  const dialog = dialogEl.value
-  if (!dialog)
-    return
-  if (val) {
-    activeSection.value = route.path.startsWith("/recipes") ? "recipes" : "docs"
-    if (!dialog.open)
-      dialog.showModal()
-    await nextTick()
-    const active = bodyEl.value?.querySelector<HTMLElement>("[data-active='true']")
-    active?.scrollIntoView({ block: "nearest" })
-  }
-  else if (dialog.open) {
-    dialog.close()
-  }
-})
-
 watch(() => route.path, (path) => {
-  activeSection.value = path.startsWith("/recipes") ? "recipes" : "docs"
-  if (isOpen.value)
+  if (isOpen.value) {
     close()
+  }
+  else if (!dialogEl.value?.open) {
+    activeSection.value = path.startsWith("/recipes") ? "recipes" : "docs"
+  }
 })
-
-function handleDialogClose() {
-  if (isOpen.value)
-    close()
-}
-
-function handleBackdropClick(event: MouseEvent) {
-  if (event.target === dialogEl.value)
-    close()
-}
 </script>
 
 <template>
@@ -90,10 +99,12 @@ function handleBackdropClick(event: MouseEvent) {
     class="drawer-dialog"
     aria-label="Site navigation"
     data-mobile-drawer
-    @close="handleDialogClose"
+    :data-state="dialogState"
+    @cancel="handleCancel"
+    @close="handleNativeForceClose"
     @click="handleBackdropClick"
   >
-    <nav class="drawer-sheet" aria-label="Mobile navigation">
+    <nav ref="sheetEl" class="drawer-sheet" aria-label="Mobile navigation">
       <div class="drawer-head">
         <NuxtLink to="/" class="brand-mark" @click="close">
           <span class="brand-wordmark">Ayingott</span>
@@ -139,21 +150,27 @@ function handleBackdropClick(event: MouseEvent) {
         :aria-labelledby="activeSection === 'recipes' ? 'drawer-tab-recipes' : 'drawer-tab-docs'"
         class="drawer-body scrollbar-thin"
       >
-        <div v-for="group in visibleGroups" :key="group.label" class="nav-group">
-          <div class="nav-group__label">{{ group.label }}</div>
-          <ul class="nav-list">
-            <li v-for="item in group.items" :key="item.to">
-              <NuxtLink
-                :to="item.to"
-                class="drawer-link"
-                :data-active="isCurrent(item.to) ? 'true' : 'false'"
-                :aria-current="isCurrent(item.to) ? 'page' : undefined"
-                @click="close"
-              >
-                {{ item.label }}
-              </NuxtLink>
-            </li>
-          </ul>
+        <div
+          :key="tabSwitchKey"
+          class="drawer-section"
+          :data-tab-enter="tabSwitchAnimated ? 'true' : undefined"
+        >
+          <div v-for="group in visibleGroups" :key="group.label" class="nav-group">
+            <div class="nav-group__label">{{ group.label }}</div>
+            <ul class="nav-list">
+              <li v-for="item in group.items" :key="item.to">
+                <NuxtLink
+                  :to="item.to"
+                  class="drawer-link"
+                  :data-active="isCurrent(item.to) ? 'true' : 'false'"
+                  :aria-current="isCurrent(item.to) ? 'page' : undefined"
+                  @click="close"
+                >
+                  {{ item.label }}
+                </NuxtLink>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
 
@@ -162,10 +179,13 @@ function handleBackdropClick(event: MouseEvent) {
           type="button"
           class="drawer-mode-btn"
           aria-label="Toggle Paper and Ink appearance"
+          :aria-pressed="isDark"
           @click="toggle"
         >
-          <Sun v-if="isDark" :size="16" aria-hidden="true" />
-          <Moon v-else :size="16" aria-hidden="true" />
+          <span class="appearance-icon-stack" aria-hidden="true">
+            <Sun :size="16" class="appearance-icon appearance-icon--sun" aria-hidden="true" />
+            <Moon :size="16" class="appearance-icon appearance-icon--moon" aria-hidden="true" />
+          </span>
           <span>{{ isDark ? "Ink · Dark" : "Paper · Light" }}</span>
         </button>
         <span class="drawer-ver" translate="no">{{ config.public.themeVersion }}</span>
@@ -191,6 +211,17 @@ function handleBackdropClick(event: MouseEvent) {
 
 .drawer-dialog::backdrop {
   background: var(--scrim, rgb(22 22 21 / 0.36));
+  opacity: 0;
+  transition: opacity var(--motion-duration-surface) var(--ease-standard);
+}
+
+.drawer-dialog[data-state="open"]::backdrop {
+  opacity: 1;
+}
+
+.drawer-dialog[data-state="closing"]::backdrop {
+  opacity: 0;
+  transition: opacity var(--duration-normal) var(--ease-in-soft);
 }
 
 .drawer-sheet {
@@ -199,6 +230,25 @@ function handleBackdropClick(event: MouseEvent) {
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
+  opacity: 0;
+  transform: translateX(-16px);
+  transition:
+    opacity var(--motion-duration-surface) var(--ease-standard),
+    transform var(--motion-duration-enter) var(--ease-emphasized);
+}
+
+.drawer-dialog[data-state="open"] .drawer-sheet {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.drawer-dialog[data-state="closing"] .drawer-sheet {
+  opacity: 0;
+  transform: translateX(-4px);
+  pointer-events: none;
+  transition:
+    opacity var(--duration-normal) var(--ease-in-soft),
+    transform var(--duration-normal) var(--ease-in-soft);
 }
 
 .drawer-head {
@@ -233,6 +283,13 @@ function handleBackdropClick(event: MouseEvent) {
   color: var(--text-muted);
   cursor: pointer;
   touch-action: manipulation;
+  transition: color var(--motion-duration-feedback) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .drawer-tab:hover {
+    color: var(--text-primary);
+  }
 }
 
 .drawer-tab[aria-selected="true"] {
@@ -263,6 +320,30 @@ function handleBackdropClick(event: MouseEvent) {
   padding: 16px 16px 24px;
 }
 
+@keyframes drawer-tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drawer-tab-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.drawer-section[data-tab-enter="true"] {
+  animation: drawer-tab-in var(--motion-duration-surface) var(--ease-out-soft);
+}
+
 .drawer-link {
   display: flex;
   align-items: center;
@@ -273,12 +354,28 @@ function handleBackdropClick(event: MouseEvent) {
   line-height: 22px;
   color: var(--text-secondary);
   text-decoration: none;
+  transition:
+    color var(--motion-duration-feedback) var(--ease-standard),
+    background-color var(--motion-duration-feedback) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .drawer-link:hover {
+    color: var(--text-primary);
+    background: var(--surface-panel);
+  }
 }
 
 .drawer-link[data-active="true"] {
   background: var(--accent-soft);
   color: var(--text-accent);
   font-weight: var(--font-weight-medium);
+}
+
+.drawer-link:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring-shadow);
 }
 
 .drawer-foot {
@@ -301,11 +398,26 @@ function handleBackdropClick(event: MouseEvent) {
   font-size: 13px;
   color: var(--text-secondary);
   cursor: pointer;
+  touch-action: manipulation;
+  transition: var(--transition-interactive);
 }
 
-.drawer-mode-btn:hover {
-  background: var(--surface-panel);
+@media (hover: hover) {
+  .drawer-mode-btn:hover {
+    background: var(--surface-panel);
+    color: var(--text-primary);
+  }
+}
+
+.drawer-mode-btn:active {
+  background: var(--surface-subtle);
   color: var(--text-primary);
+}
+
+.drawer-mode-btn:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring-shadow);
 }
 
 .drawer-ver {
@@ -313,5 +425,58 @@ function handleBackdropClick(event: MouseEvent) {
   font-size: var(--text-xs);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-contrast: more) {
+  .drawer-tab:focus-visible,
+  .drawer-link:focus-visible,
+  .drawer-mode-btn:focus-visible {
+    outline-width: 3px;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .drawer-tab[aria-selected="true"]::after {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .drawer-link[data-active="true"]:not(:focus-visible) {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+
+  .drawer-tab:focus-visible,
+  .drawer-link:focus-visible,
+  .drawer-mode-btn:focus-visible {
+    outline-color: Highlight;
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-dialog::backdrop,
+  .drawer-dialog[data-state="open"]::backdrop,
+  .drawer-dialog[data-state="closing"]::backdrop {
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  .drawer-sheet,
+  .drawer-dialog[data-state="open"] .drawer-sheet,
+  .drawer-dialog[data-state="closing"] .drawer-sheet {
+    transform: none;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  .drawer-section[data-tab-enter="true"] {
+    animation: drawer-tab-fade var(--duration-fast) var(--ease-standard);
+  }
+
+  .drawer-tab,
+  .drawer-link,
+  .drawer-mode-btn {
+    transition-duration: 0s;
+  }
 }
 </style>

@@ -245,6 +245,7 @@ async function verifyBrowserBehavior() {
     await page.locator("[data-search-dialog] [role='option']").first().waitFor({ state: "visible" })
     expect(wenkaiRequests.length === 0, `Opening ⌘K search must not request WenKai fonts; requested: ${wenkaiRequests.join(", ")}`)
     await page.keyboard.press("Escape")
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
 
     await page.locator("[data-appearance-toggle]").click()
     await page.waitForFunction(() => document.documentElement.classList.contains("dark"))
@@ -532,6 +533,642 @@ async function verifyBrowserBehavior() {
       `forced-colors: active must preserve 2px/2px-offset Highlight focus ring when .nav-link[data-active="true"] is focused; got ${JSON.stringify(forcedFocusedActiveNav)}`,
     )
 
+    // 1c. SearchModal & MobileDrawer controlled <dialog> lifecycle, race safety, interactions, and a11y fallbacks
+    await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "active", reducedMotion: "reduce" })
+    await page.keyboard.press("Control+k")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    const forcedCmdkUnfocused = await page.evaluate(() => {
+      const row = document.querySelector('.cmdk-row[data-active="true"]')
+      const style = getComputedStyle(row)
+      return {
+        focused: row.matches(":focus-visible"),
+        outlineColor: style.outlineColor,
+        outlineOffset: style.outlineOffset,
+        outlineStyle: style.outlineStyle,
+        outlineWidth: style.outlineWidth,
+      }
+    })
+    expect(
+      !forcedCmdkUnfocused.focused
+      && forcedCmdkUnfocused.outlineStyle === "solid"
+      && forcedCmdkUnfocused.outlineWidth === "1px"
+      && forcedCmdkUnfocused.outlineOffset === "-1px"
+      && forcedCmdkUnfocused.outlineColor === forcedA11y.highlightColor,
+      `forced-colors: active must render 1px Highlight outline on unfocused .cmdk-row[data-active="true"]; got ${JSON.stringify(forcedCmdkUnfocused)}`,
+    )
+    await page.locator('.cmdk-row[data-active="true"]').focus()
+    const forcedCmdkFocused = await page.evaluate(() => {
+      const row = document.querySelector('.cmdk-row[data-active="true"]')
+      const style = getComputedStyle(row)
+      return {
+        boxShadow: style.boxShadow,
+        focusVisible: row.matches(":focus-visible"),
+        outlineColor: style.outlineColor,
+        outlineOffset: style.outlineOffset,
+        outlineStyle: style.outlineStyle,
+        outlineWidth: style.outlineWidth,
+      }
+    })
+    expect(
+      forcedCmdkFocused.focusVisible
+      && forcedCmdkFocused.outlineStyle === "solid"
+      && forcedCmdkFocused.outlineWidth === "2px"
+      && forcedCmdkFocused.outlineOffset === "-2px"
+      && forcedCmdkFocused.outlineColor === forcedA11y.highlightColor
+      && forcedCmdkFocused.boxShadow === "none",
+      `forced-colors: active must preserve 2px/-2px-offset Highlight focus ring on focused .cmdk-row[data-active="true"]; got ${JSON.stringify(forcedCmdkFocused)}`,
+    )
+    await page.keyboard.press("Escape")
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
+
+    await page.setViewportSize({ height: 844, width: 375 })
+    await page.locator("[data-drawer-trigger]").click()
+    await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Tab")
+    const forcedDrawerUnfocused = await page.evaluate(() => {
+      const link = document.querySelector('.drawer-link[data-active="true"]')
+      const style = getComputedStyle(link)
+      const activeTabIndicator = getComputedStyle(document.querySelector('.drawer-tab[aria-selected="true"]'), "::after")
+      return {
+        activeTabBarColor: activeTabIndicator.backgroundColor,
+        focused: link.matches(":focus-visible"),
+        outlineColor: style.outlineColor,
+        outlineOffset: style.outlineOffset,
+        outlineStyle: style.outlineStyle,
+        outlineWidth: style.outlineWidth,
+      }
+    })
+    expect(
+      !forcedDrawerUnfocused.focused
+      && forcedDrawerUnfocused.activeTabBarColor === forcedA11y.highlightColor
+      && forcedDrawerUnfocused.outlineStyle === "solid"
+      && forcedDrawerUnfocused.outlineWidth === "1px"
+      && forcedDrawerUnfocused.outlineOffset === "-1px"
+      && forcedDrawerUnfocused.outlineColor === forcedA11y.highlightColor,
+      `forced-colors: active must render Highlight active tab bar and 1px Highlight outline on unfocused .drawer-link[data-active="true"]; got ${JSON.stringify(forcedDrawerUnfocused)}`,
+    )
+    await page.locator('.drawer-link[data-active="true"]').focus()
+    const forcedDrawerFocused = await page.evaluate(() => {
+      const link = document.querySelector('.drawer-link[data-active="true"]')
+      const style = getComputedStyle(link)
+      return {
+        boxShadow: style.boxShadow,
+        focusVisible: link.matches(":focus-visible"),
+        outlineColor: style.outlineColor,
+        outlineOffset: style.outlineOffset,
+        outlineStyle: style.outlineStyle,
+        outlineWidth: style.outlineWidth,
+      }
+    })
+    expect(
+      forcedDrawerFocused.focusVisible
+      && forcedDrawerFocused.outlineStyle === "solid"
+      && forcedDrawerFocused.outlineWidth === "2px"
+      && forcedDrawerFocused.outlineOffset === "2px"
+      && forcedDrawerFocused.outlineColor === forcedA11y.highlightColor
+      && forcedDrawerFocused.boxShadow === "none",
+      `forced-colors: active must preserve 2px/2px-offset Highlight focus ring on focused .drawer-link[data-active="true"]; got ${JSON.stringify(forcedDrawerFocused)}`,
+    )
+    await page.keyboard.press("Escape")
+    await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
+
+    await page.emulateMedia({ colorScheme: "light", contrast: "more", forcedColors: "none", reducedMotion: "reduce" })
+    await page.locator("[data-drawer-trigger]").click()
+    await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Tab")
+    await page.locator(".drawer-mode-btn").focus()
+    const moreContrastDrawer = await page.evaluate(() => {
+      const btn = document.querySelector(".drawer-mode-btn")
+      const style = getComputedStyle(btn)
+      return {
+        boxShadow: style.boxShadow,
+        focusVisible: btn.matches(":focus-visible"),
+        outlineWidth: style.outlineWidth,
+      }
+    })
+    expect(
+      moreContrastDrawer.focusVisible
+      && moreContrastDrawer.outlineWidth === "3px"
+      && moreContrastDrawer.boxShadow === "none",
+      `prefers-contrast: more must thicken MobileDrawer control :focus-visible outline to 3px without shadow; got ${JSON.stringify(moreContrastDrawer)}`,
+    )
+    await page.keyboard.press("Escape")
+    await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
+
+    await page.setViewportSize({ height: 844, width: 1280 })
+    await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "no-preference" })
+
+    await page.locator("[data-search-trigger]").click()
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    const cmdkOpenMotion = await page.evaluate(() => {
+      const dialog = document.querySelector("[data-search-dialog]")
+      const backdrop = getComputedStyle(dialog, "::backdrop")
+      const panel = getComputedStyle(document.querySelector(".cmdk-panel"))
+      const kbd = getComputedStyle(document.querySelector(".cmdk-esc .kbd"))
+      return {
+        backdropDuration: backdrop.transitionDuration,
+        backdropFilter: backdrop.backdropFilter,
+        htmlOverflow: getComputedStyle(document.documentElement).overflow,
+        kbdDurations: kbd.transitionDuration.split(", ").map(v => v.trim()),
+        kbdProperties: kbd.transitionProperty.split(", ").map(v => v.trim()),
+        panelDurations: panel.transitionDuration.split(", ").map(v => v.trim()),
+        panelProperties: panel.transitionProperty.split(", ").map(v => v.trim()),
+      }
+    })
+    expect(
+      cmdkOpenMotion.htmlOverflow === "hidden"
+      && cmdkOpenMotion.backdropFilter === "none"
+      && cmdkOpenMotion.backdropDuration === "0.26s"
+      && cmdkOpenMotion.panelProperties.includes("opacity")
+      && cmdkOpenMotion.panelProperties.includes("transform")
+      && cmdkOpenMotion.panelDurations[0] === "0.26s"
+      && cmdkOpenMotion.panelDurations[1] === "0.34s"
+      && cmdkOpenMotion.kbdProperties.includes("color")
+      && cmdkOpenMotion.kbdProperties.includes("border-color")
+      && cmdkOpenMotion.kbdDurations.every(v => v === "0.12s"),
+      `SearchModal no-preference entrance transitions unexpected; got ${JSON.stringify(cmdkOpenMotion)}`,
+    )
+
+    await page.locator(".cmdk-row").first().hover()
+    await page.keyboard.press("ArrowDown")
+    const cmdkSingleHighlight = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll(".cmdk-row")]
+      const highlighted = rows.filter(row => getComputedStyle(row).backgroundColor !== "rgba(0, 0, 0, 0)")
+      const firstStyle = getComputedStyle(rows[0])
+      return {
+        activeRowIndex: rows.findIndex(row => row.getAttribute("data-active") === "true"),
+        firstHovered: rows[0].matches(":hover"),
+        firstBg: firstStyle.backgroundColor,
+        highlightedCount: highlighted.length,
+        highlightedIndex: rows.indexOf(highlighted[0]),
+        rowDuration: firstStyle.transitionDuration,
+      }
+    })
+    expect(
+      cmdkSingleHighlight.firstHovered
+      && cmdkSingleHighlight.firstBg === "rgba(0, 0, 0, 0)"
+      && cmdkSingleHighlight.activeRowIndex === 1
+      && cmdkSingleHighlight.highlightedCount === 1
+      && cmdkSingleHighlight.highlightedIndex === 1
+      && cmdkSingleHighlight.rowDuration === "0s",
+      `SearchModal keyboard navigation must not dual-highlight hovered row and must stay 0s instant; got ${JSON.stringify(cmdkSingleHighlight)}`,
+    )
+
+    await page.keyboard.press("Escape")
+    const cmdkClosing = await page.evaluate(() => {
+      const dialog = document.querySelector("[data-search-dialog]")
+      const panel = getComputedStyle(document.querySelector(".cmdk-panel"))
+      return {
+        htmlOverflow: getComputedStyle(document.documentElement).overflow,
+        open: dialog.open,
+        panelDurations: panel.transitionDuration.split(", ").map(v => v.trim()),
+        pointerEvents: panel.pointerEvents,
+        state: dialog.getAttribute("data-state"),
+      }
+    })
+    expect(
+      cmdkClosing.open
+      && cmdkClosing.state === "closing"
+      && cmdkClosing.pointerEvents === "none"
+      && cmdkClosing.panelDurations.every(v => v === "0.18s")
+      && cmdkClosing.htmlOverflow === "hidden",
+      `SearchModal Escape must transition through data-state="closing" before releasing scroll lock; got ${JSON.stringify(cmdkClosing)}`,
+    )
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
+    const cmdkClosed = await page.evaluate(() => ({
+      activeIsTrigger: document.activeElement?.hasAttribute("data-search-trigger") ?? false,
+      htmlOverflow: getComputedStyle(document.documentElement).overflow,
+      open: document.querySelector("[data-search-dialog]").open,
+      state: document.querySelector("[data-search-dialog]").getAttribute("data-state"),
+    }))
+    expect(
+      !cmdkClosed.open
+      && cmdkClosed.state === "closed"
+      && cmdkClosed.htmlOverflow !== "hidden"
+      && cmdkClosed.activeIsTrigger,
+      `SearchModal exit completion must unlock scroll and restore focus to trigger; got ${JSON.stringify(cmdkClosed)}`,
+    )
+
+    await page.keyboard.press("Control+k")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Escape")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "closing")
+    await page.keyboard.press("Control+k")
+    await page.waitForTimeout(250)
+    const cmdkReopenRace = await page.evaluate(() => {
+      const dialog = document.querySelector("[data-search-dialog]")
+      return {
+        focusOnInput: document.activeElement === dialog.querySelector("input"),
+        htmlOverflow: getComputedStyle(document.documentElement).overflow,
+        open: dialog.open,
+        state: dialog.getAttribute("data-state"),
+      }
+    })
+    expect(
+      cmdkReopenRace.open
+      && cmdkReopenRace.state === "open"
+      && cmdkReopenRace.htmlOverflow === "hidden"
+      && cmdkReopenRace.focusOnInput,
+      `Fast reopen race (⌘K -> Escape -> ⌘K) must stay open after 250ms; got ${JSON.stringify(cmdkReopenRace)}`,
+    )
+    await page.keyboard.press("Escape")
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
+
+    const cmdkEnteringImmediateClose = await page.evaluate(async () => {
+      const trigger = document.querySelector("[data-search-trigger]")
+      const dialog = document.querySelector("[data-search-dialog]")
+      trigger.focus()
+      trigger.click()
+      await Promise.resolve()
+      const duringEntering = {
+        open: dialog.open,
+        state: dialog.getAttribute("data-state"),
+      }
+      dialog.querySelector(".cmdk-esc").click()
+      await Promise.resolve()
+      return {
+        afterClose: {
+          activeIsTrigger: document.activeElement === trigger,
+          htmlOverflow: getComputedStyle(document.documentElement).overflow,
+          open: dialog.open,
+          state: dialog.getAttribute("data-state"),
+        },
+        duringEntering,
+      }
+    })
+    expect(
+      cmdkEnteringImmediateClose.duringEntering.open
+      && cmdkEnteringImmediateClose.duringEntering.state === "entering"
+      && !cmdkEnteringImmediateClose.afterClose.open
+      && cmdkEnteringImmediateClose.afterClose.state === "closed"
+      && cmdkEnteringImmediateClose.afterClose.htmlOverflow !== "hidden"
+      && cmdkEnteringImmediateClose.afterClose.activeIsTrigger,
+      `Closing dialog during "entering" before rAF must close synchronously without phantom scroll lock; got ${JSON.stringify(cmdkEnteringImmediateClose)}`,
+    )
+
+    await page.locator("[data-search-trigger]").click()
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Escape")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "closing")
+    await page.keyboard.press("Escape")
+    const doubleEscClosed = await page.evaluate(() => {
+      const dialog = document.querySelector("[data-search-dialog]")
+      return {
+        activeIsTrigger: document.activeElement?.hasAttribute("data-search-trigger") ?? false,
+        htmlOverflow: getComputedStyle(document.documentElement).overflow,
+        open: dialog.open,
+        state: dialog.getAttribute("data-state"),
+      }
+    })
+    expect(
+      !doubleEscClosed.open
+      && doubleEscClosed.state === "closed"
+      && doubleEscClosed.htmlOverflow !== "hidden"
+      && doubleEscClosed.activeIsTrigger,
+      `Chromium double-Escape must force-close immediately, sync data-state="closed", and unlock scroll; got ${JSON.stringify(doubleEscClosed)}`,
+    )
+
+    // Exhaust any remaining history user-activation budget, then open synthetically so
+    // the very first Escape is uncancelable (cancelable: false) while isOpen === true.
+    await page.keyboard.press("Escape")
+    await page.evaluate(() => document.querySelector("[data-search-trigger]").click())
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Escape")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "closed")
+    const uncancelableEscReset = await page.evaluate(() => ({
+      htmlOverflow: getComputedStyle(document.documentElement).overflow,
+      open: document.querySelector("[data-search-dialog]").open,
+      state: document.querySelector("[data-search-dialog]").getAttribute("data-state"),
+    }))
+    expect(
+      !uncancelableEscReset.open
+      && uncancelableEscReset.state === "closed"
+      && uncancelableEscReset.htmlOverflow !== "hidden",
+      `Uncancelable Escape (@close -> handleNativeForceClose) must sync data-state="closed" and unlock scroll; got ${JSON.stringify(uncancelableEscReset)}`,
+    )
+    await page.keyboard.press("Control+k")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Escape")
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
+
+    await page.setViewportSize({ height: 844, width: 375 })
+    await page.locator("[data-drawer-trigger]").click()
+    await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
+    const drawerInitialOpen = await page.evaluate(() => {
+      const sheet = getComputedStyle(document.querySelector(".drawer-sheet"))
+      const tab = getComputedStyle(document.querySelector(".drawer-tab"))
+      const link = getComputedStyle(document.querySelector(".drawer-link"))
+      const modeBtn = document.querySelector(".drawer-mode-btn")
+      const modeStyle = getComputedStyle(modeBtn)
+      const stackRect = modeBtn.querySelector(".appearance-icon-stack").getBoundingClientRect()
+      const sunEl = modeBtn.querySelector(".appearance-icon--sun")
+      const moonEl = modeBtn.querySelector(".appearance-icon--moon")
+      const sunRect = sunEl.getBoundingClientRect()
+      const moonRect = moonEl.getBoundingClientRect()
+      const section = document.querySelector(".drawer-section")
+      return {
+        centersAligned:
+          Math.abs((sunRect.left + sunRect.width / 2) - (moonRect.left + moonRect.width / 2)) < 0.5
+          && Math.abs((sunRect.top + sunRect.height / 2) - (moonRect.top + moonRect.height / 2)) < 0.5,
+        linkDurations: link.transitionDuration.split(", ").map(v => v.trim()),
+        modeDurations: modeStyle.transitionDuration.split(", ").map(v => v.trim()),
+        moonOpacity: getComputedStyle(moonEl).opacity,
+        sectionAnimationName: getComputedStyle(section).animationName,
+        sectionTabEnter: section.getAttribute("data-tab-enter"),
+        sheetDurations: sheet.transitionDuration.split(", ").map(v => v.trim()),
+        stackHeight: Math.round(stackRect.height),
+        stackWidth: Math.round(stackRect.width),
+        sunOpacity: getComputedStyle(sunEl).opacity,
+        tabDurations: tab.transitionDuration.split(", ").map(v => v.trim()),
+      }
+    })
+    expect(
+      drawerInitialOpen.sheetDurations[0] === "0.26s"
+      && drawerInitialOpen.sheetDurations[1] === "0.34s"
+      && drawerInitialOpen.tabDurations.every(v => v === "0.12s")
+      && drawerInitialOpen.linkDurations.every(v => v === "0.12s")
+      && drawerInitialOpen.modeDurations.every(v => v === "0.12s")
+      && drawerInitialOpen.stackWidth === 16
+      && drawerInitialOpen.stackHeight === 16
+      && drawerInitialOpen.centersAligned
+      && drawerInitialOpen.moonOpacity === "1"
+      && drawerInitialOpen.sunOpacity === "0"
+      && drawerInitialOpen.sectionTabEnter === null
+      && drawerInitialOpen.sectionAnimationName === "none",
+      `MobileDrawer initial open motion, dual-icon stack, or suppressed initial tab animation unexpected; got ${JSON.stringify(drawerInitialOpen)}`,
+    )
+
+    await page.locator("#drawer-tab-recipes").click()
+    const drawerTabSwitch = await page.evaluate(() => {
+      const section = document.querySelector(".drawer-section")
+      const style = getComputedStyle(section)
+      return {
+        animationDuration: style.animationDuration,
+        animationName: style.animationName,
+        tabEnter: section.getAttribute("data-tab-enter"),
+      }
+    })
+    expect(
+      drawerTabSwitch.tabEnter === "true"
+      && drawerTabSwitch.animationDuration === "0.26s"
+      && drawerTabSwitch.animationName !== "none",
+      `MobileDrawer switching tabs while open must trigger 260ms list entrance animation; got ${JSON.stringify(drawerTabSwitch)}`,
+    )
+
+    await page.keyboard.press("Escape")
+    const drawerClosing = await page.evaluate(() => {
+      const drawer = document.querySelector("[data-mobile-drawer]")
+      const sheet = getComputedStyle(document.querySelector(".drawer-sheet"))
+      return {
+        htmlOverflow: getComputedStyle(document.documentElement).overflow,
+        open: drawer.open,
+        pointerEvents: sheet.pointerEvents,
+        sheetDurations: sheet.transitionDuration.split(", ").map(v => v.trim()),
+        state: drawer.getAttribute("data-state"),
+      }
+    })
+    expect(
+      drawerClosing.open
+      && drawerClosing.state === "closing"
+      && drawerClosing.pointerEvents === "none"
+      && drawerClosing.sheetDurations.every(v => v === "0.18s")
+      && drawerClosing.htmlOverflow === "hidden",
+      `MobileDrawer Escape must transition through data-state="closing" before releasing scroll lock; got ${JSON.stringify(drawerClosing)}`,
+    )
+    await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
+    const drawerClosed = await page.evaluate(() => ({
+      activeIsTrigger: document.activeElement?.hasAttribute("data-drawer-trigger") ?? false,
+      htmlOverflow: getComputedStyle(document.documentElement).overflow,
+      open: document.querySelector("[data-mobile-drawer]").open,
+      state: document.querySelector("[data-mobile-drawer]").getAttribute("data-state"),
+    }))
+    expect(
+      !drawerClosed.open
+      && drawerClosed.state === "closed"
+      && drawerClosed.htmlOverflow !== "hidden"
+      && drawerClosed.activeIsTrigger,
+      `MobileDrawer exit completion must unlock scroll and restore focus to trigger; got ${JSON.stringify(drawerClosed)}`,
+    )
+
+    await page.locator("[data-drawer-trigger]").click()
+    await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
+    expect(
+      await page.locator(".drawer-section").getAttribute("data-tab-enter") === null,
+      "Reopening MobileDrawer must not replay tab-switch entrance animation",
+    )
+    await page.keyboard.press("Control+k")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    const drawerToSearchMutex = await page.evaluate(() => {
+      const searchDialog = document.querySelector("[data-search-dialog]")
+      const drawerDialog = document.querySelector("[data-mobile-drawer]")
+      return {
+        drawerOpen: drawerDialog.open,
+        drawerState: drawerDialog.getAttribute("data-state"),
+        focusOnSearchInput: document.activeElement === searchDialog.querySelector("input"),
+        openDialogCount: document.querySelectorAll("dialog[open]").length,
+        searchOpen: searchDialog.open,
+      }
+    })
+    expect(
+      drawerToSearchMutex.openDialogCount === 1
+      && drawerToSearchMutex.searchOpen
+      && !drawerToSearchMutex.drawerOpen
+      && drawerToSearchMutex.drawerState === "closed"
+      && drawerToSearchMutex.focusOnSearchInput,
+      `Opening SearchModal while MobileDrawer is open must close MobileDrawer synchronously without dual Top Layer dialogs; got ${JSON.stringify(drawerToSearchMutex)}`,
+    )
+
+    await page.evaluate(() => document.querySelector("[data-drawer-trigger]").click())
+    await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
+    const searchToDrawerMutex = await page.evaluate(() => {
+      const searchDialog = document.querySelector("[data-search-dialog]")
+      const drawerDialog = document.querySelector("[data-mobile-drawer]")
+      return {
+        drawerOpen: drawerDialog.open,
+        openDialogCount: document.querySelectorAll("dialog[open]").length,
+        searchOpen: searchDialog.open,
+        searchState: searchDialog.getAttribute("data-state"),
+      }
+    })
+    expect(
+      searchToDrawerMutex.openDialogCount === 1
+      && searchToDrawerMutex.drawerOpen
+      && !searchToDrawerMutex.searchOpen
+      && searchToDrawerMutex.searchState === "closed",
+      `Opening MobileDrawer while SearchModal is open must close SearchModal synchronously; got ${JSON.stringify(searchToDrawerMutex)}`,
+    )
+
+    await page.keyboard.press("Control+k")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    const pingPongSearchBack = await page.evaluate(() => {
+      const searchDialog = document.querySelector("[data-search-dialog]")
+      const drawerDialog = document.querySelector("[data-mobile-drawer]")
+      const panelRect = searchDialog.querySelector(".cmdk-panel").getBoundingClientRect()
+      const hitEl = document.elementFromPoint(
+        panelRect.left + panelRect.width / 2,
+        panelRect.top + panelRect.height / 2,
+      )
+      return {
+        centerHitInsideSearch: Boolean(hitEl && searchDialog.contains(hitEl)),
+        drawerOpen: drawerDialog.open,
+        drawerState: drawerDialog.getAttribute("data-state"),
+        focusOnSearchInput: document.activeElement === searchDialog.querySelector("input"),
+        openDialogCount: document.querySelectorAll("dialog[open]").length,
+        searchOpen: searchDialog.open,
+      }
+    })
+    expect(
+      pingPongSearchBack.openDialogCount === 1
+      && pingPongSearchBack.searchOpen
+      && !pingPongSearchBack.drawerOpen
+      && pingPongSearchBack.drawerState === "closed"
+      && pingPongSearchBack.focusOnSearchInput
+      && pingPongSearchBack.centerHitInsideSearch,
+      `Rapid Search -> Drawer -> Search switch must keep SearchModal topmost, interactive, and focused; got ${JSON.stringify(pingPongSearchBack)}`,
+    )
+    await page.keyboard.press("Escape")
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
+
+    await page.locator("[data-search-trigger]").click()
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Escape")
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur()
+    })
+    await page.keyboard.press("Control+k")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.evaluate(() => document.querySelector("[data-drawer-trigger]").click())
+    await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Escape")
+    await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
+    const postUntriggeredHandoffFocus = await page.evaluate(() => ({
+      activeIsBody: document.activeElement === document.body,
+      activeIsStaleSearchTrigger: document.activeElement?.hasAttribute("data-search-trigger") ?? false,
+    }))
+    expect(
+      postUntriggeredHandoffFocus.activeIsBody && !postUntriggeredHandoffFocus.activeIsStaleSearchTrigger,
+      `Cross-dialog switch after untriggered Ctrl+K open must not restore stale focus from an earlier session; got ${JSON.stringify(postUntriggeredHandoffFocus)}`,
+    )
+
+    await page.keyboard.press("Control+k")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.locator("[data-search-dialog] input").fill("colors")
+    await page.locator(".cmdk-row", { hasText: "/tokens/colors" }).click()
+    await page.waitForFunction(() => window.location.pathname === "/tokens/colors")
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
+    const searchNavClose = await page.evaluate(() => {
+      const dialog = document.querySelector("[data-search-dialog]")
+      return {
+        htmlOverflow: getComputedStyle(document.documentElement).overflow,
+        open: dialog.open,
+        pathname: window.location.pathname,
+        state: dialog.getAttribute("data-state"),
+      }
+    })
+    expect(
+      searchNavClose.pathname === "/tokens/colors"
+      && !searchNavClose.open
+      && searchNavClose.state === "closed"
+      && searchNavClose.htmlOverflow !== "hidden",
+      `Clicking .cmdk-row route navigation must close SearchModal and unlock scroll; got ${JSON.stringify(searchNavClose)}`,
+    )
+
+    await page.locator("[data-drawer-trigger]").click()
+    await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
+    await page.locator('.drawer-link[href="/guide/getting-started"]').click()
+    await page.waitForFunction(() => window.location.pathname === "/guide/getting-started")
+    await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
+    const drawerNavClose = await page.evaluate(() => {
+      const drawer = document.querySelector("[data-mobile-drawer]")
+      return {
+        htmlOverflow: getComputedStyle(document.documentElement).overflow,
+        open: drawer.open,
+        pathname: window.location.pathname,
+        state: drawer.getAttribute("data-state"),
+      }
+    })
+    expect(
+      drawerNavClose.pathname === "/guide/getting-started"
+      && !drawerNavClose.open
+      && drawerNavClose.state === "closed"
+      && drawerNavClose.htmlOverflow !== "hidden",
+      `Clicking .drawer-link route navigation must close MobileDrawer and unlock scroll; got ${JSON.stringify(drawerNavClose)}`,
+    )
+
+    await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
+    await page.setViewportSize({ height: 844, width: 1280 })
+    await page.locator("[data-search-trigger]").click()
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    const reducedCmdk = await page.evaluate(() => {
+      const panel = getComputedStyle(document.querySelector(".cmdk-panel"))
+      const kbd = getComputedStyle(document.querySelector(".cmdk-esc .kbd"))
+      return {
+        kbdDurations: kbd.transitionDuration.split(", ").map(v => v.trim()),
+        panelDuration: panel.transitionDuration,
+        panelProperty: panel.transitionProperty,
+        panelTransform: panel.transform,
+      }
+    })
+    expect(
+      reducedCmdk.panelTransform === "none"
+      && reducedCmdk.panelProperty === "opacity"
+      && reducedCmdk.panelDuration === "0.12s"
+      && reducedCmdk.kbdDurations.every(v => v === "0s"),
+      `prefers-reduced-motion: reduce must degrade SearchModal to 0.12s opacity fade with transform: none; got ${JSON.stringify(reducedCmdk)}`,
+    )
+    await page.keyboard.press("Escape")
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
+    const reducedCmdkClosed = await page.evaluate(() => ({
+      activeIsTrigger: document.activeElement?.hasAttribute("data-search-trigger") ?? false,
+      htmlOverflow: getComputedStyle(document.documentElement).overflow,
+    }))
+    expect(
+      reducedCmdkClosed.htmlOverflow !== "hidden" && reducedCmdkClosed.activeIsTrigger,
+      `prefers-reduced-motion: reduce SearchModal Escape must unlock scroll and restore focus; got ${JSON.stringify(reducedCmdkClosed)}`,
+    )
+
+    await page.setViewportSize({ height: 844, width: 375 })
+    await page.locator("[data-drawer-trigger]").click()
+    await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
+    await page.locator("#drawer-tab-recipes").click()
+    const reducedDrawer = await page.evaluate(() => {
+      const sheet = getComputedStyle(document.querySelector(".drawer-sheet"))
+      const section = getComputedStyle(document.querySelector(".drawer-section"))
+      const durations = selector => getComputedStyle(document.querySelector(selector)).transitionDuration.split(", ").map(v => v.trim())
+      return {
+        linkDurations: durations(".drawer-link"),
+        modeDurations: durations(".drawer-mode-btn"),
+        sectionAnimationDuration: section.animationDuration,
+        sectionTransform: section.transform,
+        sheetDuration: sheet.transitionDuration,
+        sheetProperty: sheet.transitionProperty,
+        sheetTransform: sheet.transform,
+        tabDurations: durations(".drawer-tab"),
+      }
+    })
+    expect(
+      reducedDrawer.sheetTransform === "none"
+      && reducedDrawer.sheetProperty === "opacity"
+      && reducedDrawer.sheetDuration === "0.12s"
+      && reducedDrawer.sectionAnimationDuration === "0.12s"
+      && reducedDrawer.sectionTransform === "none"
+      && [reducedDrawer.tabDurations, reducedDrawer.linkDurations, reducedDrawer.modeDurations].every(list => list.every(v => v === "0s")),
+      `prefers-reduced-motion: reduce must degrade MobileDrawer and tab switch to 0.12s opacity fade with transform: none; got ${JSON.stringify(reducedDrawer)}`,
+    )
+    await page.keyboard.press("Escape")
+    await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
+    const reducedDrawerClosed = await page.evaluate(() => ({
+      activeIsTrigger: document.activeElement?.hasAttribute("data-drawer-trigger") ?? false,
+      htmlOverflow: getComputedStyle(document.documentElement).overflow,
+    }))
+    expect(
+      reducedDrawerClosed.htmlOverflow !== "hidden" && reducedDrawerClosed.activeIsTrigger,
+      `prefers-reduced-motion: reduce MobileDrawer Escape must unlock scroll and restore focus; got ${JSON.stringify(reducedDrawerClosed)}`,
+    )
+
+    await page.setViewportSize({ height: 844, width: 1280 })
     await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
 
     // Responsive overflow across all routes (1280px, 768px, 375px) + 320px homepage + mobile drawer
@@ -619,6 +1256,7 @@ async function verifyBrowserBehavior() {
     expect(scrollLock.htmlOverflow === "hidden" && scrollLock.bodyOverflow === "hidden", `Opening mobile drawer must lock background scroll; got ${JSON.stringify(scrollLock)}`)
     expect(scrollAfter === scrollLock.scrollBefore, `Background page scrolled while mobile drawer was open (${scrollLock.scrollBefore} -> ${scrollAfter})`)
     await page.keyboard.press("Escape")
+    await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
     const overflowRestored = await page.evaluate(() => getComputedStyle(document.documentElement).overflow)
     expect(overflowRestored !== "hidden", `Closing mobile drawer must restore document scroll; got ${overflowRestored}`)
     await page.setViewportSize({ height: 844, width: 1280 })

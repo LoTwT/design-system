@@ -1,7 +1,10 @@
 export function useSearchModal() {
   const isOpen = useState<boolean>("ayingott-search-open", () => false)
+  const drawerOpen = useState<boolean>("ayingott-drawer-open", () => false)
 
   function open() {
+    if (drawerOpen.value)
+      drawerOpen.value = false
     isOpen.value = true
   }
 
@@ -10,7 +13,10 @@ export function useSearchModal() {
   }
 
   function toggle() {
-    isOpen.value = !isOpen.value
+    if (isOpen.value)
+      close()
+    else
+      open()
   }
 
   return {
@@ -23,8 +29,11 @@ export function useSearchModal() {
 
 export function useMobileDrawer() {
   const isOpen = useState<boolean>("ayingott-drawer-open", () => false)
+  const searchOpen = useState<boolean>("ayingott-search-open", () => false)
 
   function open() {
+    if (searchOpen.value)
+      searchOpen.value = false
     isOpen.value = true
   }
 
