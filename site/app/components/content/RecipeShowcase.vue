@@ -440,6 +440,22 @@ async function handleCopy() {
   }
 }
 
+@media (prefers-contrast: more) {
+  .rs-tab:focus-visible,
+  .rs-copy:focus-visible {
+    outline-width: 3px;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .rs-tab:focus-visible,
+  .rs-copy:focus-visible {
+    outline-color: Highlight;
+    box-shadow: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rs-tab,
   .rs-copy {
