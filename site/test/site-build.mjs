@@ -432,6 +432,23 @@ async function verifyBrowserBehavior() {
     const readingPanelText = await page.locator('[data-slot="tabs-panel"]:not([hidden])').innerText()
     expect(readingPanelText.includes("65ch"), `Tabs recipe must switch to Reading layer panel; got ${readingPanelText}`)
 
+    await page.goto(`${origin}/recipes/other-frameworks`)
+    const invariantRows = await page.locator(".invariant-row").evaluateAll(rows =>
+      rows.map(row => ({
+        children: [...row.children].map(child => child.className),
+        strayTextNodes: [...row.childNodes].filter(node => node.nodeType === 3 && node.textContent?.trim()).length,
+      })),
+    )
+    expect(
+      invariantRows.length === 4 && invariantRows.every(row =>
+        row.children.length === 2
+        && row.children[0] === "invariant-head"
+        && row.children[1] === "invariant-desc"
+        && row.strayTextNodes === 0,
+      ),
+      `/recipes/other-frameworks invariant rows must preserve 2-column head/desc structure; got ${JSON.stringify(invariantRows)}`,
+    )
+
     // Re-verify zero WenKai requests after all interactive tabs, drawers, recipes, and Latin doc pages
     expect(wenkaiRequests.length === 0, `Interactive Latin routes must not request WenKai before /fonts; requested: ${wenkaiRequests.join(", ")}`)
 

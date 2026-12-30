@@ -13,19 +13,19 @@ section: Recipes
 <ol class="invariant-list">
   <li class="invariant-row">
     <div class="invariant-head"><span class="invariant-num">01</span><span class="invariant-title">CSS entry order</span></div>
-    <p class="invariant-desc">Declare optional primitive layers before <code>theme</code>, import <code>tailwindcss</code>, then opt in to <code>fonts.css</code> and <code>@ayingott/theme</code>.</p>
+    <div class="invariant-desc">Declare optional primitive layers before <code>theme</code>, import <code>tailwindcss</code>, then opt in to <code>fonts.css</code> and <code>@ayingott/theme</code>.</div>
   </li>
   <li class="invariant-row">
     <div class="invariant-head"><span class="invariant-num">02</span><span class="invariant-title">Single .dark class</span></div>
-    <p class="invariant-desc">Toggle <code>.dark</code> on <code>&lt;html&gt;</code>; avoid framework-specific dark-mode JS wrappers that duplicate CSS variables.</p>
+    <div class="invariant-desc">Toggle <code>.dark</code> on <code>&lt;html&gt;</code>; avoid framework-specific dark-mode JS wrappers that duplicate CSS variables.</div>
   </li>
   <li class="invariant-row">
     <div class="invariant-head"><span class="invariant-num">03</span><span class="invariant-title">ARIA &amp; state hooks</span></div>
-    <p class="invariant-desc">Style interactive states via standard <code>[aria-checked="true"]</code>, <code>[aria-selected="true"]</code>, <code>[aria-invalid="true"]</code>, or your headless library's state attributes.</p>
+    <div class="invariant-desc">Style interactive states via standard <code>[aria-checked="true"]</code>, <code>[aria-selected="true"]</code>, <code>[aria-invalid="true"]</code>, or your headless library's state attributes.</div>
   </li>
   <li class="invariant-row">
     <div class="invariant-head"><span class="invariant-num">04</span><span class="invariant-title">Reduced motion</span></div>
-    <p class="invariant-desc">Strip spatial transforms under <code>prefers-reduced-motion: reduce</code> and keep <code>120ms</code> (<code>--duration-fast</code>) opacity fades.</p>
+    <div class="invariant-desc">Strip spatial transforms under <code>prefers-reduced-motion: reduce</code> and keep <code>120ms</code> (<code>--duration-fast</code>) opacity fades.</div>
   </li>
 </ol>
 
