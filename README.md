@@ -8,7 +8,7 @@ V0 is intentionally narrow:
 - Foundation tokens, layer tokens, semantic variables, base styles, and small accessibility utilities.
 - Optional self-hosted font entry, including reading fonts.
 - No component primitives, Vue package, adapter, playground, or fixtures.
-- A separate `site/` VitePress showcase displays the shipped tokens and visual language.
+- A separate `site/` Nuxt 4 showcase displays the shipped tokens, visual language, and copy-paste recipes.
 
 ## Package
 
