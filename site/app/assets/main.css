@@ -596,7 +596,7 @@ p {
   font-weight: var(--font-weight-semibold);
 }
 
-:where(.doc-prose) a:not(.btn-primary, .btn-secondary, .emc-link, .demo-control, .hit-box--inline) {
+:where(.doc-prose) a:not(.btn-primary, .btn-secondary, .next-card, .emc-link, .demo-control, .hit-box--inline) {
   color: var(--text-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -604,7 +604,7 @@ p {
 }
 
 @media (hover: hover) {
-  :where(.doc-prose) a:not(.btn-primary, .btn-secondary, .emc-link, .demo-control, .hit-box--inline):hover {
+  :where(.doc-prose) a:not(.btn-primary, .btn-secondary, .next-card, .emc-link, .demo-control, .hit-box--inline):hover {
     color: var(--text-accent-hover);
   }
 }
@@ -1530,7 +1530,7 @@ p {
   .search-btn,
   .search-btn .kbd,
   .nav-link,
-  :where(.doc-prose) a:not(.btn-primary, .btn-secondary, .emc-link, .demo-control, .hit-box--inline),
+  :where(.doc-prose) a:not(.btn-primary, .btn-secondary, .next-card, .emc-link, .demo-control, .hit-box--inline),
   .next-card,
   .theme-reading a,
   .theme-inline-link,
