@@ -24,9 +24,31 @@ const expectedRoutes = [
   "utilities/focus-ring.html",
   "utilities/scrollbar.html",
   "utilities/touch-target.html",
+  "recipes.html",
+  "recipes/other-frameworks.html",
+  "recipes/card.html",
+  "recipes/badge.html",
+  "recipes/button.html",
+  "recipes/field.html",
+  "recipes/selection.html",
+  "recipes/dialog.html",
+  "recipes/drawer.html",
+  "recipes/popover.html",
+  "recipes/tabs.html",
 ]
 
-const cjkPattern = /[\u2E80-\u9FFF\uF900-\uFAFF]/
+const interactiveRecipeHtmlFiles = new Set([
+  "recipes.html",
+  "recipes/button.html",
+  "recipes/field.html",
+  "recipes/selection.html",
+  "recipes/dialog.html",
+  "recipes/drawer.html",
+  "recipes/popover.html",
+  "recipes/tabs.html",
+])
+
+const cjkPattern = /[\u2E80-\u9FFF\uF900-\uFAFF\u3000-\u303F\uFF00-\uFFEF]/
 
 function expect(condition, message) {
   if (!condition)
@@ -114,29 +136,48 @@ function verifyStaticOutput() {
     expect(existsSync(fullPath), `Expected prerendered route file missing: ${routeFile}`)
   }
 
+  const rootManifest = JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8"))
+  const siteManifest = JSON.parse(readFileSync(join(rootDir, "site/package.json"), "utf8"))
+  const themeManifest = JSON.parse(readFileSync(join(rootDir, "packages/theme/package.json"), "utf8"))
+  const exactVersionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+  const uiSdkVueVersion = siteManifest.dependencies?.["@ui-sdk/vue"]
+  const uiSdkCoreVersion = siteManifest.dependencies?.["@ui-sdk/core"]
+  expect(typeof uiSdkVueVersion === "string" && exactVersionPattern.test(uiSdkVueVersion), `site/package.json must pin @ui-sdk/vue to an exact version; got ${uiSdkVueVersion}`)
+  expect(typeof uiSdkCoreVersion === "string" && exactVersionPattern.test(uiSdkCoreVersion), `site/package.json must pin @ui-sdk/core to an exact version; got ${uiSdkCoreVersion}`)
+  expect(uiSdkVueVersion === uiSdkCoreVersion, `site/package.json must pin @ui-sdk/vue and @ui-sdk/core to the same version; got ${uiSdkVueVersion} vs ${uiSdkCoreVersion}`)
+  expect(!JSON.stringify(rootManifest).includes("ui-sdk"), "root package.json must never depend on or reference ui-sdk")
+  expect(!JSON.stringify(themeManifest).includes("ui-sdk"), "packages/theme/package.json must never depend on or reference ui-sdk")
+
   const searchPath = join(distDir, "search.json")
   expect(existsSync(searchPath), "Expected prerendered search.json missing")
   const searchRaw = readFileSync(searchPath, "utf8")
   expect(!cjkPattern.test(searchRaw), "search.json must not contain CJK glyphs so opening ⌘K never downloads WenKai")
   expect(!/ui-sdk/i.test(searchRaw), "search.json must not mention ui-sdk")
   const searchEntries = JSON.parse(searchRaw)
-  expect(Array.isArray(searchEntries) && searchEntries.length >= 13, `search.json must index all 13 doc pages; found ${searchEntries.length}`)
+  expect(Array.isArray(searchEntries) && searchEntries.length >= 24, `search.json must index all 24 doc and recipe pages; found ${searchEntries.length}`)
 
   const indexHtml = readFileSync(join(distDir, "index.html"), "utf8")
   expect(!cjkPattern.test(indexHtml), "Homepage index.html must contain zero CJK characters")
   expect(!/ui-sdk/i.test(indexHtml), "Homepage index.html must contain zero ui-sdk references")
+  expect(!indexHtml.includes("uiSdkVersion"), "Homepage index.html runtimeConfig must not serialize uiSdkVersion")
 
   const generatedFiles = htmlFiles(distDir)
   expect(generatedFiles.length >= expectedRoutes.length, `Expected at least ${expectedRoutes.length} HTML files, found ${generatedFiles.length}`)
   for (const file of generatedFiles) {
     const label = relative(rootDir, file)
-    const relFromDist = relative(distDir, file)
+    const relFromDist = relative(distDir, file).replaceAll("\\", "/")
     const html = readFileSync(file, "utf8")
     const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1]
     expect(head !== undefined, `${label} must render a document head`)
     expect(!/<style\b/i.test(html), `${label} must not render any inline <style> block`)
     expect(head.includes("/lo.svg") && head.includes("/lo-white.svg"), `${label} must declare light and dark SVG favicons`)
-    expect(!/ui-sdk/i.test(html), `${label} must contain zero ui-sdk references in Phase 2`)
+    if (interactiveRecipeHtmlFiles.has(relFromDist)) {
+      expect(html.includes("data-recipe-boundary"), `${label} must render the RecipeBoundaryBanner`)
+      expect(html.includes(`@ui-sdk/vue@${uiSdkVueVersion}`), `${label} must declare exact @ui-sdk/vue@${uiSdkVueVersion}`)
+    }
+    else {
+      expect(!/ui-sdk/i.test(html), `${label} must contain zero ui-sdk references`)
+    }
     if (relFromDist !== "fonts.html")
       expect(!cjkPattern.test(html), `${label} must contain zero CJK characters so WenKai is never downloaded`)
   }
@@ -145,6 +186,7 @@ function verifyStaticOutput() {
 async function verifyBrowserBehavior() {
   const server = staticServer()
   let browser
+  let context
   let failure
   try {
     await deadline(new Promise((resolve, reject) => server.listen(0, "127.0.0.1").once("listening", resolve).once("error", reject)), "static server listen")
@@ -158,7 +200,7 @@ async function verifyBrowserBehavior() {
     if (process.env.EXPECTED_CHROME_VERSION)
       expect(version === process.env.EXPECTED_CHROME_VERSION, `expected Chrome ${process.env.EXPECTED_CHROME_VERSION}, received ${version}`)
 
-    const context = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce", viewport: { height: 844, width: 1280 } })
+    context = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce", viewport: { height: 844, width: 1280 } })
     const page = await context.newPage()
     page.setDefaultNavigationTimeout(deadlineMs)
     page.setDefaultTimeout(deadlineMs)
@@ -222,6 +264,17 @@ async function verifyBrowserBehavior() {
       "/utilities/focus-ring",
       "/utilities/scrollbar",
       "/utilities/touch-target",
+      "/recipes",
+      "/recipes/other-frameworks",
+      "/recipes/card",
+      "/recipes/badge",
+      "/recipes/button",
+      "/recipes/field",
+      "/recipes/selection",
+      "/recipes/dialog",
+      "/recipes/drawer",
+      "/recipes/popover",
+      "/recipes/tabs",
       "/fonts",
     ]
     for (const width of [1280, 768, 375]) {
@@ -240,7 +293,25 @@ async function verifyBrowserBehavior() {
     expect(wenkaiRequests.length === 0, `Latin docs routes must not request WenKai fonts; requested: ${wenkaiRequests.join(", ")}`)
 
     await page.setViewportSize({ height: 844, width: 320 })
-    for (const narrowRoute of ["/", "/tokens/semantic", "/guide/package-contract", "/tokens/motion", "/tokens/typography"]) {
+    const narrowRoutes = [
+      "/",
+      "/tokens/semantic",
+      "/guide/package-contract",
+      "/tokens/motion",
+      "/tokens/typography",
+      "/recipes",
+      "/recipes/other-frameworks",
+      "/recipes/card",
+      "/recipes/badge",
+      "/recipes/button",
+      "/recipes/field",
+      "/recipes/selection",
+      "/recipes/dialog",
+      "/recipes/drawer",
+      "/recipes/popover",
+      "/recipes/tabs",
+    ]
+    for (const narrowRoute of narrowRoutes) {
       await page.goto(`${origin}${narrowRoute}`)
       const layout320 = await page.evaluate(() => ({
         client: document.documentElement.clientWidth,
@@ -321,7 +392,64 @@ async function verifyBrowserBehavior() {
     expect(await page.locator('[data-mode-card="ink"]').getAttribute("data-active") === "true", "Theme overview must highlight Ink in dark mode")
     await page.locator("[data-appearance-toggle]").click()
 
-    // Re-verify zero WenKai requests after all interactive tabs, drawers, and Latin doc pages
+    // 5b. Recipes interactive verification (dual-tab ARIA + keyboard + non-overlapping Copy, Dialog, Drawer, Tabs)
+    await page.goto(`${origin}/recipes/dialog`)
+    await page.locator("[data-recipe-boundary]").waitFor({ state: "visible" })
+    const cssTab = page.locator(".rs-tablist [role='tab']").first()
+    const vueTab = page.locator(".rs-tablist [role='tab']").nth(1)
+    expect(await cssTab.getAttribute("tabindex") === "0" && await vueTab.getAttribute("tabindex") === "-1", "RecipeShowcase tablist must use roving tabindex")
+    await cssTab.focus()
+    await page.keyboard.press("ArrowRight")
+    expect(await vueTab.getAttribute("aria-selected") === "true" && await vueTab.getAttribute("tabindex") === "0", "ArrowRight on RecipeShowcase tablist must activate and focus Vue tab")
+    const panelAria = await page.locator(".rs-code-surface").evaluate((el) => {
+      const copyRect = el.querySelector(".rs-copy")?.getBoundingClientRect()
+      const preRect = el.querySelector("pre")?.getBoundingClientRect()
+      return {
+        labelledBy: el.getAttribute("aria-labelledby"),
+        role: el.getAttribute("role"),
+        nonOverlapping: Boolean(copyRect && preRect && copyRect.bottom <= preRect.top + 1),
+      }
+    })
+    expect(panelAria.role === "tabpanel" && panelAria.labelledBy === "rs-tab-dialog-vue", `RecipeShowcase panel ARIA mismatch: ${JSON.stringify(panelAria)}`)
+    expect(panelAria.nonOverlapping, "RecipeShowcase Copy button must sit above <pre> without overlapping source code")
+    const dialogCodeText = await page.locator(".rs-code-surface").innerText()
+    expect(dialogCodeText.includes("@ui-sdk/vue/dialog"), "Dialog recipe Vue tab must display verbatim @ui-sdk/vue/dialog source")
+    await page.keyboard.press("Home")
+    expect(await cssTab.getAttribute("aria-selected") === "true", "Home on RecipeShowcase tablist must return to Tokens & CSS tab")
+    await page.getByRole("button", { name: "Open modal dialog" }).click()
+    await page.locator('[data-slot="dialog-content"]').waitFor({ state: "visible" })
+    await page.keyboard.press("Escape")
+    await page.locator('[data-slot="dialog-content"]').waitFor({ state: "hidden" })
+
+    await page.goto(`${origin}/recipes/drawer`)
+    await page.getByRole("button", { name: "Open side drawer" }).click()
+    await page.locator('[data-slot="drawer-content"]').waitFor({ state: "visible" })
+    await page.keyboard.press("Escape")
+    await page.locator('[data-slot="drawer-content"]').waitFor({ state: "hidden" })
+
+    await page.goto(`${origin}/recipes/tabs`)
+    await page.getByRole("tab", { name: "Reading layer" }).click()
+    const readingPanelText = await page.locator('[data-slot="tabs-panel"]:not([hidden])').innerText()
+    expect(readingPanelText.includes("65ch"), `Tabs recipe must switch to Reading layer panel; got ${readingPanelText}`)
+
+    await page.goto(`${origin}/recipes/other-frameworks`)
+    const invariantRows = await page.locator(".invariant-row").evaluateAll(rows =>
+      rows.map(row => ({
+        children: [...row.children].map(child => child.className),
+        strayTextNodes: [...row.childNodes].filter(node => node.nodeType === 3 && node.textContent?.trim()).length,
+      })),
+    )
+    expect(
+      invariantRows.length === 4 && invariantRows.every(row =>
+        row.children.length === 2
+        && row.children[0] === "invariant-head"
+        && row.children[1] === "invariant-desc"
+        && row.strayTextNodes === 0,
+      ),
+      `/recipes/other-frameworks invariant rows must preserve 2-column head/desc structure; got ${JSON.stringify(invariantRows)}`,
+    )
+
+    // Re-verify zero WenKai requests after all interactive tabs, drawers, recipes, and Latin doc pages
     expect(wenkaiRequests.length === 0, `Interactive Latin routes must not request WenKai before /fonts; requested: ${wenkaiRequests.join(", ")}`)
 
     // 6. Bundled fonts (/fonts): loads real WenKai 400 & 500 only on CJK routes + responsive 375px check
@@ -352,9 +480,14 @@ async function verifyBrowserBehavior() {
   }
   finally {
     const cleanupErrors = []
-    for (const cleanup of [() => browser?.close(), () => closeServer(server)]) {
+    const steps = [
+      ["static server cleanup", () => closeServer(server)],
+      ["browser context cleanup", () => context?.close()],
+      ["browser process cleanup", () => browser?.close()],
+    ]
+    for (const [label, cleanup] of steps) {
       try {
-        await deadline(Promise.resolve(cleanup()), "browser resource cleanup", 3000)
+        await deadline(Promise.resolve(cleanup()), label, deadlineMs)
       }
       catch (error) {
         cleanupErrors.push(error)

@@ -15,6 +15,12 @@ const themeManifest = JSON.parse(
   readFileSync(resolve(import.meta.dirname, "../packages/theme/package.json"), "utf8"),
 ) as { version: string }
 
+const siteManifest = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, "./package.json"), "utf8"),
+) as { dependencies?: Record<string, string> }
+
+const uiSdkVersion = siteManifest.dependencies?.["@ui-sdk/vue"] ?? "0.1.0-beta.26"
+
 const prerenderRoutes = [
   "/",
   "/search.json",
@@ -31,6 +37,17 @@ const prerenderRoutes = [
   "/utilities/focus-ring",
   "/utilities/scrollbar",
   "/utilities/touch-target",
+  "/recipes",
+  "/recipes/other-frameworks",
+  "/recipes/card",
+  "/recipes/badge",
+  "/recipes/button",
+  "/recipes/field",
+  "/recipes/selection",
+  "/recipes/dialog",
+  "/recipes/drawer",
+  "/recipes/popover",
+  "/recipes/tabs",
 ]
 
 const appearanceBootScript = "(function(){try{var s=localStorage.getItem('ayingott-appearance');var d=s==='dark'||(s!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();"
@@ -106,6 +123,9 @@ export default defineNuxtConfig({
     prerenderErrorPages: true,
   },
   vite: {
+    define: {
+      __UI_SDK_VERSION__: JSON.stringify(uiSdkVersion),
+    },
     plugins: [tailwindcss()],
   },
 })

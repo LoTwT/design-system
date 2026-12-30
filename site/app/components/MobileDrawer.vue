@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Moon, Sun, X } from "@lucide/vue"
-import { nextTick, ref, watch } from "vue"
-import { docsSidebarGroups } from "~/utils/navigation"
+import { computed, nextTick, ref, watch } from "vue"
+import { docsSidebarGroups, recipesSidebarGroups } from "~/utils/navigation"
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -10,10 +10,44 @@ const { isOpen, close } = useMobileDrawer()
 
 const dialogEl = ref<HTMLDialogElement | null>(null)
 const bodyEl = ref<HTMLDivElement | null>(null)
+const activeSection = ref<"docs" | "recipes">(route.path.startsWith("/recipes") ? "recipes" : "docs")
+const docsTabEl = ref<HTMLButtonElement | null>(null)
+const recipesTabEl = ref<HTMLButtonElement | null>(null)
+
+const visibleGroups = computed(() =>
+  activeSection.value === "recipes" ? recipesSidebarGroups : docsSidebarGroups,
+)
 
 function isCurrent(path: string): boolean {
   const normalized = route.path.replace(/\/$/, "") || "/"
   return normalized === path
+}
+
+function selectSection(section: "docs" | "recipes", moveFocus = false) {
+  activeSection.value = section
+  if (moveFocus) {
+    nextTick(() => {
+      if (section === "recipes")
+        recipesTabEl.value?.focus()
+      else
+        docsTabEl.value?.focus()
+    })
+  }
+}
+
+function onSectionKeydown(event: KeyboardEvent) {
+  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+    event.preventDefault()
+    selectSection(activeSection.value === "docs" ? "recipes" : "docs", true)
+  }
+  else if (event.key === "Home") {
+    event.preventDefault()
+    selectSection("docs", true)
+  }
+  else if (event.key === "End") {
+    event.preventDefault()
+    selectSection("recipes", true)
+  }
 }
 
 watch(isOpen, async (val) => {
@@ -21,6 +55,7 @@ watch(isOpen, async (val) => {
   if (!dialog)
     return
   if (val) {
+    activeSection.value = route.path.startsWith("/recipes") ? "recipes" : "docs"
     if (!dialog.open)
       dialog.showModal()
     await nextTick()
@@ -32,7 +67,8 @@ watch(isOpen, async (val) => {
   }
 })
 
-watch(() => route.path, () => {
+watch(() => route.path, (path) => {
+  activeSection.value = path.startsWith("/recipes") ? "recipes" : "docs"
   if (isOpen.value)
     close()
 })
@@ -67,8 +103,43 @@ function handleBackdropClick(event: MouseEvent) {
         </button>
       </div>
 
-      <div ref="bodyEl" class="drawer-body scrollbar-thin">
-        <div v-for="group in docsSidebarGroups" :key="group.label" class="nav-group">
+      <div class="drawer-tabs" role="tablist" aria-label="Navigation sections" @keydown="onSectionKeydown">
+        <button
+          id="drawer-tab-docs"
+          ref="docsTabEl"
+          type="button"
+          role="tab"
+          class="drawer-tab"
+          :tabindex="activeSection === 'docs' ? 0 : -1"
+          :aria-selected="activeSection === 'docs'"
+          aria-controls="drawer-panel-nav"
+          @click="selectSection('docs')"
+        >
+          Docs
+        </button>
+        <button
+          id="drawer-tab-recipes"
+          ref="recipesTabEl"
+          type="button"
+          role="tab"
+          class="drawer-tab"
+          :tabindex="activeSection === 'recipes' ? 0 : -1"
+          :aria-selected="activeSection === 'recipes'"
+          aria-controls="drawer-panel-nav"
+          @click="selectSection('recipes')"
+        >
+          Recipes
+        </button>
+      </div>
+
+      <div
+        id="drawer-panel-nav"
+        ref="bodyEl"
+        role="tabpanel"
+        :aria-labelledby="activeSection === 'recipes' ? 'drawer-tab-recipes' : 'drawer-tab-docs'"
+        class="drawer-body scrollbar-thin"
+      >
+        <div v-for="group in visibleGroups" :key="group.label" class="nav-group">
           <div class="nav-group__label">{{ group.label }}</div>
           <ul class="nav-list">
             <li v-for="item in group.items" :key="item.to">
@@ -137,6 +208,51 @@ function handleBackdropClick(event: MouseEvent) {
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.drawer-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.drawer-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  line-height: 20px;
+  font-weight: var(--font-weight-medium);
+  color: var(--text-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.drawer-tab[aria-selected="true"] {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.drawer-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--text-accent);
+}
+
+.drawer-tab:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+  border-radius: var(--radius-xs);
 }
 
 .drawer-body {

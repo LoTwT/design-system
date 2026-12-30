@@ -163,11 +163,11 @@ function saveDemo() {
           <div>
             <h2 class="section-title">Semantic tokens in practice</h2>
             <p class="section-copy">
-              Surfaces, hairline borders, focus rings, and status roles compose cleanly across forms and overlays. Apply them in any framework with zero runtime JavaScript.
+              Surfaces, hairline borders, focus rings, and status roles compose cleanly across forms and overlays. Use them in plain CSS with zero runtime JavaScript, or pair them with headless primitives.
             </p>
           </div>
-          <NuxtLink to="/guide/theme-overview" class="band-link">
-            <span>Explore theme overview</span>
+          <NuxtLink to="/recipes" class="band-link">
+            <span>Browse recipes</span>
             <ArrowRight :size="15" aria-hidden="true" />
           </NuxtLink>
         </div>
@@ -241,8 +241,8 @@ function saveDemo() {
         <nav class="footer-links" aria-label="Footer">
           <NuxtLink to="/guide/getting-started">Guide</NuxtLink>
           <NuxtLink to="/tokens/semantic">Tokens</NuxtLink>
-          <NuxtLink to="/tokens/motion">Motion</NuxtLink>
           <NuxtLink to="/utilities/focus-ring">Utilities</NuxtLink>
+          <NuxtLink to="/recipes">Recipes</NuxtLink>
           <a href="https://github.com/LoTwT/design-system" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
       </footer>

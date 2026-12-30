@@ -21,12 +21,12 @@ export const topNavItems: TopNavItem[] = [
   {
     label: "Tokens",
     to: "/tokens/semantic",
-    match: path => path.startsWith("/tokens"),
+    match: path => path.startsWith("/tokens") || path.startsWith("/utilities"),
   },
   {
-    label: "Utilities",
-    to: "/utilities/focus-ring",
-    match: path => path.startsWith("/utilities"),
+    label: "Recipes",
+    to: "/recipes",
+    match: path => path.startsWith("/recipes"),
   },
 ]
 
@@ -61,10 +61,44 @@ export const docsSidebarGroups: NavGroup[] = [
   },
 ]
 
+export const recipesSidebarGroups: NavGroup[] = [
+  {
+    label: "Overview",
+    items: [
+      { label: "All recipes", to: "/recipes" },
+      { label: "Other frameworks", to: "/recipes/other-frameworks" },
+    ],
+  },
+  {
+    label: "Pure CSS",
+    items: [
+      { label: "Card & surface", to: "/recipes/card" },
+      { label: "Badge & kbd", to: "/recipes/badge" },
+    ],
+  },
+  {
+    label: "Forms",
+    items: [
+      { label: "Button", to: "/recipes/button" },
+      { label: "Field & input", to: "/recipes/field" },
+      { label: "Checkbox, radio & switch", to: "/recipes/selection" },
+    ],
+  },
+  {
+    label: "Overlays & structure",
+    items: [
+      { label: "Dialog", to: "/recipes/dialog" },
+      { label: "Drawer", to: "/recipes/drawer" },
+      { label: "Popover & tooltip", to: "/recipes/popover" },
+      { label: "Tabs", to: "/recipes/tabs" },
+    ],
+  },
+]
+
 export const suggestedSearchItems = [
   { title: "Semantic tokens", path: "/tokens/semantic", group: "Tokens" },
   { title: "Colors", path: "/tokens/colors", group: "Tokens" },
   { title: "Typography", path: "/tokens/typography", group: "Tokens" },
-  { title: "Motion", path: "/tokens/motion", group: "Tokens" },
+  { title: "Dialog", path: "/recipes/dialog", group: "Recipes" },
   { title: "Getting started", path: "/guide/getting-started", group: "Guide" },
 ] as const

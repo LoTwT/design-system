@@ -6,13 +6,15 @@
     "dev": "nuxt dev",
     "build": "nuxt generate && node test/site-build.mjs",
     "browser": "node test/site-build.mjs --browser",
-    "typecheck": "nuxt prepare && nuxt typecheck",
+    "typecheck": "nuxt prepare && nuxt typecheck && vue-tsc --noEmit -p tsconfig.recipes.json",
     "preview": "nuxt preview"
   },
   "dependencies": {
     "@ayingott/theme": "workspace:*",
     "@lucide/vue": "1.54.0",
     "@nuxt/content": "3.16.1",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/vue": "0.1.0-beta.26",
     "nuxt": "4.6.0",
     "shiki": "4.5.0",
     "vue": "3.5.43",

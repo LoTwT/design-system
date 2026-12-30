@@ -9,7 +9,7 @@ export default defineContentConfig({
       schema: z.object({
         title: z.string(),
         description: z.string().optional(),
-        section: z.enum(["Guide", "Tokens", "Utilities"]).optional(),
+        section: z.enum(["Guide", "Tokens", "Utilities", "Recipes"]).optional(),
         lead: z.string().optional(),
       }),
     }),
