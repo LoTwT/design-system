@@ -162,10 +162,12 @@ p {
   transition: var(--transition-interactive);
 }
 
-.btn-primary:hover {
-  background: var(--accent-primary-hover);
-  border-color: var(--accent-primary-hover);
-  color: var(--accent-contrast-hover);
+@media (hover: hover) {
+  .btn-primary:hover {
+    background: var(--accent-primary-hover);
+    border-color: var(--accent-primary-hover);
+    color: var(--accent-contrast-hover);
+  }
 }
 
 .btn-primary:active {
@@ -202,8 +204,10 @@ p {
   transition: var(--transition-interactive);
 }
 
-.btn-secondary:hover {
-  background: var(--surface-subtle);
+@media (hover: hover) {
+  .btn-secondary:hover {
+    background: var(--surface-subtle);
+  }
 }
 
 .btn-secondary:focus-visible {
@@ -224,10 +228,18 @@ p {
   color: var(--text-secondary);
   cursor: pointer;
   touch-action: manipulation;
+  transition: var(--transition-interactive);
 }
 
-.icon-btn:hover {
-  background: var(--surface-panel);
+@media (hover: hover) {
+  .icon-btn:hover {
+    background: var(--surface-panel);
+    color: var(--text-primary);
+  }
+}
+
+.icon-btn:active {
+  background: var(--surface-subtle);
   color: var(--text-primary);
 }
 
@@ -235,6 +247,42 @@ p {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
   box-shadow: var(--focus-ring-shadow);
+}
+
+/* Dual-icon Paper/Ink toggle stack driven purely by :root and .dark */
+.appearance-icon-stack {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.appearance-icon {
+  grid-area: 1 / 1;
+  pointer-events: none;
+  transform-origin: center;
+  transition:
+    opacity var(--duration-normal) var(--ease-standard),
+    transform var(--duration-normal) var(--ease-out-soft);
+}
+
+.appearance-icon--sun {
+  opacity: 0;
+  transform: rotate(-30deg) scale(0.85);
+}
+
+.appearance-icon--moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.dark .appearance-icon--sun {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.dark .appearance-icon--moon {
+  opacity: 0;
+  transform: rotate(30deg) scale(0.85);
 }
 
 /* Global 60px site header */
@@ -314,10 +362,13 @@ p {
   line-height: var(--text-sm--line-height);
   color: var(--text-muted);
   text-decoration: none;
+  transition: color var(--motion-duration-feedback) var(--ease-standard);
 }
 
-.top-nav a:hover {
-  color: var(--text-primary);
+@media (hover: hover) {
+  .top-nav a:hover {
+    color: var(--text-primary);
+  }
 }
 
 .top-nav a[data-active="true"] {
@@ -353,9 +404,26 @@ p {
   color: var(--text-muted);
   cursor: pointer;
   touch-action: manipulation;
+  transition: var(--transition-interactive);
 }
 
-.search-btn:hover {
+.search-btn .kbd {
+  transition: color var(--motion-duration-feedback) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .search-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+
+  .search-btn:hover .kbd {
+    color: var(--text-secondary);
+  }
+}
+
+.search-btn:active {
+  background: var(--surface-subtle);
   border-color: var(--border-strong);
   color: var(--text-primary);
 }
@@ -420,11 +488,16 @@ p {
   line-height: var(--text-sm--line-height);
   color: var(--text-secondary);
   text-decoration: none;
+  transition:
+    color var(--motion-duration-feedback) var(--ease-standard),
+    background-color var(--motion-duration-feedback) var(--ease-standard);
 }
 
-.nav-link:hover {
-  color: var(--text-primary);
-  background: var(--surface-panel);
+@media (hover: hover) {
+  .nav-link:hover {
+    color: var(--text-primary);
+    background: var(--surface-panel);
+  }
 }
 
 .nav-link[data-active="true"] {
@@ -523,24 +596,30 @@ p {
   font-weight: var(--font-weight-semibold);
 }
 
-:where(.doc-prose) a:not(.btn-primary, .btn-secondary, .emc-link, .demo-control, .hit-box--inline) {
+:where(.doc-prose) a:not(.btn-primary, .btn-secondary, .next-card, .emc-link, .demo-control, .hit-box--inline) {
   color: var(--text-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
+  transition: color var(--motion-duration-feedback) var(--ease-standard);
 }
 
-:where(.doc-prose) a:not(.btn-primary, .btn-secondary, .emc-link, .demo-control, .hit-box--inline):hover {
-  color: var(--text-accent-hover);
+@media (hover: hover) {
+  :where(.doc-prose) a:not(.btn-primary, .btn-secondary, .next-card, .emc-link, .demo-control, .hit-box--inline):hover {
+    color: var(--text-accent-hover);
+  }
 }
 
 :where(.doc-prose) :is(h1, h2, h3, h4) a:not(.btn-primary) {
   color: inherit;
   text-decoration: none;
+  transition: none;
 }
 
-:where(.doc-prose) :is(h1, h2, h3, h4) a:not(.btn-primary):hover {
-  color: inherit;
-  text-decoration: none;
+@media (hover: hover) {
+  :where(.doc-prose) :is(h1, h2, h3, h4) a:not(.btn-primary):hover {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 :where(.doc-prose) a:focus-visible:not(.focus-ring, .focus-ring-inset, .focus-ring-on-accent) {
@@ -693,9 +772,11 @@ p {
   transition: var(--transition-interactive);
 }
 
-.next-card:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-elevated);
+@media (hover: hover) {
+  .next-card:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-elevated);
+  }
 }
 
 .next-card__kicker {
@@ -1000,10 +1081,13 @@ p {
   color: var(--reading-link);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.18em;
+  transition: color var(--motion-duration-feedback) var(--ease-standard);
 }
 
-.theme-reading a:hover {
-  color: var(--reading-link-hover);
+@media (hover: hover) {
+  .theme-reading a:hover {
+    color: var(--reading-link-hover);
+  }
 }
 
 .theme-state-grid {
@@ -1080,10 +1164,13 @@ p {
   text-decoration: underline;
   text-underline-offset: 0.18em;
   touch-action: manipulation;
+  transition: color var(--motion-duration-feedback) var(--ease-standard);
 }
 
-.theme-inline-link:hover {
-  color: var(--text-accent-hover);
+@media (hover: hover) {
+  .theme-inline-link:hover {
+    color: var(--text-accent-hover);
+  }
 }
 
 .theme-form-row {
@@ -1118,9 +1205,11 @@ p {
   transition: var(--transition-interactive);
 }
 
-.theme-action:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-subtle);
+@media (hover: hover) {
+  .theme-action:not(:disabled):hover {
+    border-color: var(--border-strong);
+    background: var(--surface-subtle);
+  }
 }
 
 .theme-action--primary {
@@ -1129,10 +1218,12 @@ p {
   border-color: var(--accent-primary);
 }
 
-.theme-action--primary:hover {
-  color: var(--accent-contrast-hover);
-  background: var(--accent-primary-hover);
-  border-color: var(--accent-primary-hover);
+@media (hover: hover) {
+  .theme-action--primary:not(:disabled):hover {
+    color: var(--accent-contrast-hover);
+    background: var(--accent-primary-hover);
+    border-color: var(--accent-primary-hover);
+  }
 }
 
 .theme-action--primary:active {
@@ -1170,6 +1261,10 @@ p {
   background: var(--surface-elevated);
   font: inherit;
   font-size: var(--text-sm);
+  transition:
+    border-color var(--motion-duration-feedback) var(--ease-standard),
+    background-color var(--motion-duration-feedback) var(--ease-standard),
+    box-shadow var(--motion-duration-feedback) var(--ease-standard);
 }
 
 .theme-field {
@@ -1205,6 +1300,10 @@ p {
   color: var(--text-primary);
   background: var(--surface-elevated);
   font-size: var(--text-sm);
+  transition:
+    border-color var(--motion-duration-feedback) var(--ease-standard),
+    background-color var(--motion-duration-feedback) var(--ease-standard),
+    box-shadow var(--motion-duration-feedback) var(--ease-standard);
 }
 
 .theme-choice:has(input:checked) {
@@ -1318,6 +1417,20 @@ p {
     border-color: transparent;
   }
 
+  @media (hover: hover) {
+    .search-btn:hover {
+      background: var(--surface-panel);
+      border-color: transparent;
+      color: var(--text-primary);
+    }
+  }
+
+  .search-btn:active {
+    background: var(--surface-subtle);
+    border-color: transparent;
+    color: var(--text-primary);
+  }
+
   .docs-shell {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1368,10 +1481,71 @@ p {
   }
 }
 
+@media (prefers-contrast: more) {
+  .btn-primary:focus-visible,
+  .btn-secondary:focus-visible,
+  .icon-btn:focus-visible,
+  .brand-mark:focus-visible,
+  .top-nav a:focus-visible,
+  .search-btn:focus-visible,
+  .nav-link:focus-visible,
+  :where(.doc-prose) a:focus-visible:not(.focus-ring, .focus-ring-inset, .focus-ring-on-accent),
+  .theme-input:focus-visible {
+    outline-width: 3px;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .top-nav a[data-active="true"] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+
+  .nav-link[data-active="true"]:not(:focus-visible) {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+
+  .btn-primary:focus-visible,
+  .btn-secondary:focus-visible,
+  .icon-btn:focus-visible,
+  .brand-mark:focus-visible,
+  .top-nav a:focus-visible,
+  .search-btn:focus-visible,
+  .nav-link:focus-visible,
+  :where(.doc-prose) a:focus-visible:not(.focus-ring, .focus-ring-inset, .focus-ring-on-accent),
+  .theme-input:focus-visible {
+    outline-color: Highlight;
+    box-shadow: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn-primary,
   .btn-secondary,
-  .theme-action {
+  .icon-btn,
+  .top-nav a,
+  .search-btn,
+  .search-btn .kbd,
+  .nav-link,
+  :where(.doc-prose) a:not(.btn-primary, .btn-secondary, .next-card, .emc-link, .demo-control, .hit-box--inline),
+  .next-card,
+  .theme-reading a,
+  .theme-inline-link,
+  .theme-action,
+  .theme-input,
+  .theme-choice {
+    transition-duration: 0s;
+  }
+
+  .appearance-icon,
+  .appearance-icon--sun,
+  .appearance-icon--moon,
+  .dark .appearance-icon--sun,
+  .dark .appearance-icon--moon {
+    transform: none;
     transition-duration: 0s;
   }
 }

@@ -515,10 +515,13 @@ function saveDemo() {
   text-underline-offset: 3px;
   white-space: nowrap;
   flex-shrink: 0;
+  transition: color var(--motion-duration-feedback) var(--ease-standard);
 }
 
-.band-link:hover {
-  color: var(--text-accent-hover);
+@media (hover: hover) {
+  .band-link:hover {
+    color: var(--text-accent-hover);
+  }
 }
 
 .band-link:focus-visible {
@@ -577,10 +580,13 @@ function saveDemo() {
   text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
+  transition: color var(--motion-duration-feedback) var(--ease-standard);
 }
 
-.reading-p a:hover {
-  color: var(--reading-link-hover);
+@media (hover: hover) {
+  .reading-p a:hover {
+    color: var(--reading-link-hover);
+  }
 }
 
 .reading-article .inline-code {
@@ -790,10 +796,13 @@ function saveDemo() {
   border-radius: var(--radius-control);
   color: var(--text-secondary);
   text-decoration: none;
+  transition: color var(--motion-duration-feedback) var(--ease-standard);
 }
 
-.footer-links a:hover {
-  color: var(--text-primary);
+@media (hover: hover) {
+  .footer-links a:hover {
+    color: var(--text-primary);
+  }
 }
 
 @media (hover: none) {
@@ -855,9 +864,12 @@ function saveDemo() {
 @media (prefers-reduced-motion: reduce) {
   .install-cmd,
   .panel-copy,
+  .band-link,
+  .reading-p a,
   .field input,
   .switch,
-  .switch__thumb {
+  .switch__thumb,
+  .footer-links a {
     transition-duration: 0s;
   }
 }
