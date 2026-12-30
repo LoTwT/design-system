@@ -71,31 +71,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
-.pi-field-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-4);
-}
-
-.pi-field-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-4);
-}
-
-.pi-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-2);
-}
-
-.pi-field__label {
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
 .pi-field__input {
   width: 100%;
   min-height: var(--touch-target-min);
@@ -160,6 +135,13 @@ onBeforeUnmount(() => {
   animation: pi-field-nudge var(--motion-duration-surface) var(--ease-standard) 1;
 }
 
+.pi-field__label {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
 .pi-field__desc {
   margin: 0;
   font-size: var(--text-xs);
@@ -172,11 +154,6 @@ onBeforeUnmount(() => {
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
   color: var(--status-danger-fg);
-}
-
-.pi-field-actions {
-  display: flex;
-  justify-content: flex-start;
 }
 
 .pi-field-submit {
@@ -199,6 +176,29 @@ onBeforeUnmount(() => {
 
 .pi-field-submit:hover {
   background: var(--surface-subtle);
+}
+
+.pi-field-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.pi-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-4);
+}
+
+.pi-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.pi-field-actions {
+  display: flex;
+  justify-content: flex-start;
 }
 
 @media (max-width: 639px) {

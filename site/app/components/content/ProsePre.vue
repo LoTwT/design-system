@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
+import { copyTextToClipboard } from "~/utils/clipboard"
 
 const props = withDefaults(defineProps<{
   code?: string
@@ -27,6 +28,7 @@ function hashString(input: string): string {
 }
 
 const cacheKey = computed(() => `shiki-${props.language || "text"}-${hashString(props.code)}`)
+const headerLabel = computed(() => props.filename || props.language || "code")
 
 const { data: highlightedHtml } = await useAsyncData(
   cacheKey,
@@ -38,8 +40,6 @@ const { data: highlightedHtml } = await useAsyncData(
     return ""
   },
 )
-
-import { copyTextToClipboard } from "~/utils/clipboard"
 
 const copyState = ref<"idle" | "copied" | "unavailable">("idle")
 let resetTimer: ReturnType<typeof setTimeout> | undefined
@@ -59,15 +59,17 @@ async function copyCode() {
 
 <template>
   <div class="code-surface">
-    <div v-if="filename" class="code-surface__file" translate="no">{{ filename }}</div>
-    <button
-      type="button"
-      class="code-copy"
-      :aria-label="copyState === 'copied' ? 'Code copied' : copyState === 'unavailable' ? 'Copy unavailable' : 'Copy code'"
-      @click="copyCode"
-    >
-      {{ copyState === "copied" ? "Copied" : copyState === "unavailable" ? "Unavailable" : "Copy" }}
-    </button>
+    <div class="code-head">
+      <span class="code-label" translate="no">{{ headerLabel }}</span>
+      <button
+        type="button"
+        class="code-copy"
+        :aria-label="copyState === 'copied' ? 'Code copied' : copyState === 'unavailable' ? 'Copy unavailable' : 'Copy code'"
+        @click="copyCode"
+      >
+        {{ copyState === "copied" ? "Copied" : copyState === "unavailable" ? "Unavailable" : "Copy" }}
+      </button>
+    </div>
     <span class="sr-only" aria-live="polite">
       {{ copyState === "copied" ? "Copied to clipboard" : copyState === "unavailable" ? "Copy unavailable" : "" }}
     </span>
@@ -83,7 +85,6 @@ async function copyCode() {
 
 <style scoped>
 .code-surface {
-  position: relative;
   margin: 16px 0 22px;
   border-radius: var(--radius-control);
   border: var(--border-width-surface) solid var(--border-subtle);
@@ -91,20 +92,27 @@ async function copyCode() {
   overflow: hidden;
 }
 
-.code-surface__file {
-  padding: 8px 16px;
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px 6px 16px;
   border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-panel);
+}
+
+.code-label {
+  min-width: 0;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
   color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .code-copy {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1;
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -119,15 +127,8 @@ async function copyCode() {
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
   cursor: pointer;
-  opacity: 0;
   touch-action: manipulation;
-  transition: opacity var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
-}
-
-.code-surface:hover .code-copy,
-.code-surface:focus-within .code-copy,
-.code-copy:focus-visible {
-  opacity: 1;
+  transition: color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
 
 .code-copy:hover {
@@ -144,7 +145,7 @@ async function copyCode() {
 .code-pre,
 .code-shiki :deep(pre) {
   margin: 0;
-  padding: 18px 76px 18px 22px;
+  padding: 18px 22px;
   overflow-x: auto;
   background: transparent !important;
   font-family: var(--font-mono);
@@ -159,12 +160,6 @@ async function copyCode() {
   font-family: inherit;
   font-size: inherit;
   color: inherit;
-}
-
-@media (hover: none) {
-  .code-copy {
-    opacity: 1;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

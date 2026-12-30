@@ -95,26 +95,6 @@ export const recipesSidebarGroups: NavGroup[] = [
   },
 ]
 
-export const mobileDrawerGroups: NavGroup[] = [
-  ...docsSidebarGroups,
-  {
-    label: "Recipes (copy-paste)",
-    items: [
-      { label: "All recipes", to: "/recipes" },
-      { label: "Other frameworks", to: "/recipes/other-frameworks" },
-      { label: "Card & surface", to: "/recipes/card" },
-      { label: "Badge & kbd", to: "/recipes/badge" },
-      { label: "Button", to: "/recipes/button" },
-      { label: "Field & input", to: "/recipes/field" },
-      { label: "Checkbox, radio & switch", to: "/recipes/selection" },
-      { label: "Dialog", to: "/recipes/dialog" },
-      { label: "Drawer", to: "/recipes/drawer" },
-      { label: "Popover & tooltip", to: "/recipes/popover" },
-      { label: "Tabs", to: "/recipes/tabs" },
-    ],
-  },
-]
-
 export const suggestedSearchItems = [
   { title: "Semantic tokens", path: "/tokens/semantic", group: "Tokens" },
   { title: "Colors", path: "/tokens/colors", group: "Tokens" },

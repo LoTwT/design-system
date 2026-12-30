@@ -38,18 +38,6 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/vue/tabs"
 </template>
 
 <style>
-.pi-tabs-root {
-  display: flex;
-  flex-direction: column;
-}
-
-.pi-tabs-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-1);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
 .pi-tabs-trigger {
   position: relative;
   display: inline-flex;
@@ -118,6 +106,18 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/vue/tabs"
 
 .pi-tabs-panel:not([hidden]) {
   animation: pi-tab-panel-in var(--motion-duration-surface) var(--ease-out-soft) both;
+}
+
+.pi-tabs-root {
+  display: flex;
+  flex-direction: column;
+}
+
+.pi-tabs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .pi-tabs-panel p {

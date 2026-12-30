@@ -55,16 +55,6 @@ const checklist = [
 </template>
 
 <style>
-[data-slot="drawer-viewport"][data-side="right"] {
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-end;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
 .pi-drawer-backdrop {
   position: fixed;
   inset: 0;
@@ -116,33 +106,9 @@ const checklist = [
 }
 
 .pi-drawer-panel[data-ending-style] {
+  transform: translateX(4px);
   transition-duration: var(--duration-normal);
   transition-timing-function: var(--ease-in-soft);
-}
-
-.pi-drawer-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-  padding: var(--spacing-5) var(--spacing-5) var(--spacing-4);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.pi-drawer-title {
-  margin: 0 0 var(--spacing-1);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  line-height: var(--text-lg--line-height);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-
-.pi-drawer-desc {
-  margin: 0;
-  font-size: var(--text-sm);
-  line-height: 1.55;
-  color: var(--text-secondary);
 }
 
 .pi-drawer-close {
@@ -162,44 +128,6 @@ const checklist = [
 .pi-drawer-close:hover {
   background: var(--surface-subtle);
   color: var(--text-primary);
-}
-
-.pi-drawer-body {
-  flex: 1;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--spacing-2) var(--spacing-5);
-  display: flex;
-  flex-direction: column;
-}
-
-.pi-drawer-row {
-  padding: var(--spacing-3) 0;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.pi-drawer-row:last-child {
-  border-bottom: 0;
-}
-
-.pi-drawer-token {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--text-accent);
-}
-
-.pi-drawer-note {
-  margin: var(--spacing-1) 0 0;
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
-.pi-drawer-foot {
-  display: flex;
-  justify-content: flex-end;
-  padding: var(--spacing-4) var(--spacing-5);
-  border-top: 1px solid var(--border-subtle);
 }
 
 .pi-drw-btn {
@@ -241,9 +169,84 @@ const checklist = [
   background: var(--surface-subtle);
 }
 
+[data-slot="drawer-viewport"][data-side="right"] {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.pi-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-5) var(--spacing-5) var(--spacing-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.pi-drawer-title {
+  margin: 0 0 var(--spacing-1);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.pi-drawer-desc {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.pi-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--spacing-2) var(--spacing-5);
+  display: flex;
+  flex-direction: column;
+}
+
+.pi-drawer-row {
+  padding: var(--spacing-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.pi-drawer-row:last-child {
+  border-bottom: 0;
+}
+
+.pi-drawer-token {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-accent);
+}
+
+.pi-drawer-note {
+  margin: var(--spacing-1) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.pi-drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--spacing-4) var(--spacing-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pi-drawer-backdrop,
-  .pi-drawer-panel {
+  .pi-drawer-backdrop[data-ending-style],
+  .pi-drawer-panel,
+  .pi-drawer-panel[data-ending-style] {
     transition-property: opacity;
     transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-standard);

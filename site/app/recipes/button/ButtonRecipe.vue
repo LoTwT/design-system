@@ -10,7 +10,7 @@ async function publishRelease() {
   if (resetTimer)
     clearTimeout(resetTimer)
   phase.value = "pending"
-  statusMessage.value = "Publishing..."
+  statusMessage.value = "Publishing…"
   await new Promise(resolve => setTimeout(resolve, 650))
   phase.value = "saved"
   statusMessage.value = "Published"
@@ -53,7 +53,7 @@ onBeforeUnmount(() => {
         >
           <path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
-        <span>{{ phase === "pending" ? "Publishing..." : phase === "saved" ? "Published" : "Publish release" }}</span>
+        <span>{{ phase === "pending" ? "Publishing…" : phase === "saved" ? "Published" : "Publish release" }}</span>
       </Button>
       <Button
         class="pi-btn pi-btn--secondary touch-target focus-ring"
@@ -80,19 +80,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
-.pi-btn-demo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-4);
-}
-
-.pi-btn-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-3);
-}
-
 .pi-btn {
   display: inline-flex;
   align-items: center;
@@ -168,7 +155,9 @@ onBeforeUnmount(() => {
 }
 
 .pi-btn[data-pending] {
-  opacity: var(--opacity-muted);
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+  color: var(--text-accent);
   cursor: progress;
 }
 
@@ -194,6 +183,19 @@ onBeforeUnmount(() => {
   animation: pi-btn-spin 680ms linear infinite;
 }
 
+.pi-btn-demo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.pi-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
 .pi-btn-status {
   margin: 0;
   font-family: var(--font-mono);
@@ -207,8 +209,9 @@ onBeforeUnmount(() => {
     transition-duration: 0s;
   }
 
-  .pi-btn:hover,
-  .pi-btn:active {
+  .pi-btn:is(:hover, :active),
+  .pi-btn--primary:is(:hover, :active):not([data-disabled]):not([data-pending]),
+  .pi-btn--secondary:hover:not([data-disabled]) {
     transform: none;
   }
 

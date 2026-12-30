@@ -6,7 +6,7 @@ import { ref } from "vue"
 
 const includeFonts = ref(true)
 const modePreset = ref("paper")
-const emailDigests = ref(false)
+const emailDigests = ref(true)
 </script>
 
 <template>
@@ -55,31 +55,6 @@ const emailDigests = ref(false)
 </template>
 
 <style>
-.pi-selection-stage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-4);
-}
-
-.pi-selection-row,
-.pi-radio-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-5);
-}
-
-.pi-choice-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-3);
-  min-height: var(--touch-target-min);
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
 .pi-checkbox {
   position: relative;
   display: inline-flex;
@@ -212,6 +187,31 @@ const emailDigests = ref(false)
 
 .pi-switch:active .pi-switch__thumb[data-checked] {
   transform: translateX(16px);
+}
+
+.pi-selection-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.pi-selection-row,
+.pi-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-5);
+}
+
+.pi-choice-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-height: var(--touch-target-min);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  color: var(--text-primary);
+  cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {

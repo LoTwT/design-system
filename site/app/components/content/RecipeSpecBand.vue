@@ -13,6 +13,11 @@ interface SpecNote {
   motionLink?: boolean
 }
 
+interface NoteSegment {
+  text: string
+  code: boolean
+}
+
 interface RecipeSpec {
   heading: "Usage" | "Behavior and motion"
   tokens: TokenLink[]
@@ -22,6 +27,14 @@ interface RecipeSpec {
 const props = defineProps<{
   name: RecipeName
 }>()
+
+function parseNoteSegments(text: string): NoteSegment[] {
+  return text.split(/(`[^`]+`)/g).filter(Boolean).map((part) => {
+    if (part.startsWith("`") && part.endsWith("`"))
+      return { text: part.slice(1, -1), code: true }
+    return { text: part, code: false }
+  })
+}
 
 const specMap: Record<RecipeName, RecipeSpec> = {
   card: {
@@ -35,8 +48,8 @@ const specMap: Record<RecipeName, RecipeSpec> = {
       { label: "--shadow-card", to: "/tokens/effects" },
     ],
     notes: [
-      { text: "Always pair --surface-elevated with --border-default so Ink mode stays bounded when --shadow-card flattens to none." },
-      { text: "Use --surface-panel and --border-subtle for secondary callouts, sidebars, and quiet reading sheets." },
+      { text: "Always pair `--surface-elevated` with `--border-default` so Ink mode stays bounded when `--shadow-card` flattens to `none`." },
+      { text: "Use `--surface-panel` and `--border-subtle` for secondary callouts, sidebars, and quiet reading sheets." },
     ],
   },
   badge: {
@@ -51,8 +64,8 @@ const specMap: Record<RecipeName, RecipeSpec> = {
       { label: "--radius-sm", to: "/tokens/effects" },
     ],
     notes: [
-      { text: "Pair matching status -bg and -fg tokens rather than mixing raw ramps; every status pair clears ≥ 5.3:1 in Paper and Ink." },
-      { text: "Use semantic <kbd> elements with --font-mono, --text-xs (12px), --surface-elevated, and --border-default." },
+      { text: "Pair matching status `-bg` and `-fg` tokens rather than mixing raw ramps; every status pair clears ≥ 5.3:1 in Paper and Ink." },
+      { text: "Use semantic `<kbd>` elements with `--font-mono`, `--text-xs` (12px), `--surface-elevated`, and `--border-default`." },
     ],
   },
   button: {
@@ -67,8 +80,8 @@ const specMap: Record<RecipeName, RecipeSpec> = {
       { label: "touch-target", to: "/utilities/touch-target" },
     ],
     notes: [
-      { text: "Primary actions pair --accent-primary with --accent-contrast (6.19:1 Paper / 6.21:1 Ink); disabled buttons use --surface-muted, --border-subtle, and --text-muted instead of lowering opacity." },
-      { text: "Hover lifts -1px, press compresses to scale(0.985), and async submit cycles spinner → --status-success-* saved feedback; transforms and animations disable under prefers-reduced-motion: reduce.", motionLink: true },
+      { text: "Primary actions pair `--accent-primary` with `--accent-contrast` (6.19:1 Paper / 6.21:1 Ink); pending and disabled states use semantic surfaces (`--accent-soft`, `--surface-muted`, `--border-subtle`, `--text-muted`) instead of lowering opacity." },
+      { text: "Hover lifts `-1px`, press compresses to `scale(0.985)`, and async submit cycles spinner → `--status-success-*` saved feedback; transforms and animations disable under `prefers-reduced-motion: reduce`.", motionLink: true },
     ],
   },
   field: {
@@ -84,8 +97,8 @@ const specMap: Record<RecipeName, RecipeSpec> = {
       { label: "--touch-target-min", to: "/utilities/touch-target" },
     ],
     notes: [
-      { text: "Control borders use --border-strong (≥ 3.3:1 across all five surfaces) and bind helper descriptions and errors via aria-describedby and aria-invalid=\"true\"." },
-      { text: "Inline errors expand over 340ms (--motion-duration-enter) via grid-template-rows; invalid submits trigger an optional 260ms ±3px horizontal field-nudge that disables under prefers-reduced-motion: reduce.", motionLink: true },
+      { text: "Control borders use `--border-strong` (≥ 3.3:1 across all five surfaces) and bind helper descriptions and errors via `aria-describedby` and `aria-invalid=\"true\"`." },
+      { text: "Inline errors expand over 340ms (`--motion-duration-enter`) via `grid-template-rows`; invalid submits trigger an optional 260ms ±3px horizontal nudge that disables under `prefers-reduced-motion: reduce`.", motionLink: true },
     ],
   },
   selection: {
@@ -100,8 +113,8 @@ const specMap: Record<RecipeName, RecipeSpec> = {
       { label: "touch-target", to: "/utilities/touch-target" },
     ],
     notes: [
-      { text: "Standalone checked indicators use --text-accent (≥ 5.8:1 on canvas) with --text-inverse marks rather than --accent-primary; the 44×24px switch expands its vertical hit area to 44×44px via ::before." },
-      { text: "Switch thumb widens on press over 120ms (--motion-duration-feedback) while traveling over 260ms (--motion-duration-surface), and checkbox draws an inline SVG checkmark over 120ms; both collapse under reduced motion.", motionLink: true },
+      { text: "Standalone checked indicators use `--text-accent` (≥ 5.8:1 on canvas) with `--text-inverse` marks rather than `--accent-primary`; the 44×24px switch expands its vertical hit area to 44×44px via `::before`." },
+      { text: "Switch thumb widens on press over 120ms (`--motion-duration-feedback`) while traveling over 260ms (`--motion-duration-surface`), and checkbox draws an inline SVG checkmark over 120ms; both collapse under reduced motion.", motionLink: true },
     ],
   },
   dialog: {
@@ -117,8 +130,8 @@ const specMap: Record<RecipeName, RecipeSpec> = {
       { label: "focus-ring", to: "/utilities/focus-ring" },
     ],
     notes: [
-      { text: "Trap keyboard focus while open, keep --border-default on --surface-elevated for Ink separation above --scrim, and restore focus to the trigger on Escape." },
-      { text: "Enter runs in 340ms (--motion-duration-enter, --ease-emphasized) and exit runs in 180ms (--duration-normal, --ease-in-soft, ≤ 4px travel); reduced motion fades over 120ms.", motionLink: true },
+      { text: "Trap keyboard focus while open, keep `--border-default` on `--surface-elevated` for Ink separation above `--scrim`, and restore focus to the trigger on `Escape`." },
+      { text: "Enter runs in 340ms (`--motion-duration-enter`, `--ease-emphasized`) and exit runs in 180ms (`--duration-normal`, `--ease-in-soft`, ≤ 4px travel); reduced motion fades over 120ms.", motionLink: true },
     ],
   },
   drawer: {
@@ -133,8 +146,8 @@ const specMap: Record<RecipeName, RecipeSpec> = {
       { label: "--duration-normal", to: "/tokens/motion" },
     ],
     notes: [
-      { text: "Anchor edge sheets with --border-default so Ink surfaces stay separated over --scrim, and apply scrollbar-thin plus overscroll-behavior: contain to the scrolling body." },
-      { text: "Enter runs in 340ms (--motion-duration-enter, --ease-emphasized) and exit runs in 180ms (--duration-normal, --ease-in-soft); reduced motion strips slide travel and fades over 120ms.", motionLink: true },
+      { text: "Anchor edge sheets with `--border-default` so Ink surfaces stay separated over `--scrim`, and apply `scrollbar-thin` plus `overscroll-behavior: contain` to the scrolling body." },
+      { text: "Enter runs in 340ms (`--motion-duration-enter`, `--ease-emphasized`) and exit runs in 180ms (`--duration-normal`, `--ease-in-soft`); reduced motion strips slide travel and fades over 120ms.", motionLink: true },
     ],
   },
   popover: {
@@ -149,8 +162,8 @@ const specMap: Record<RecipeName, RecipeSpec> = {
       { label: "--ease-in-soft", to: "/tokens/motion" },
     ],
     notes: [
-      { text: "Popovers reveal in 260ms (--motion-duration-surface) and exit in 120ms (--motion-duration-exit, --ease-in-soft); reduced motion keeps a 120ms opacity fade.", motionLink: true },
-      { text: "Tooltips stay non-inverted across Paper and Ink, wait 500ms on hover dwell, transition over 120ms (--duration-fast), and never contain interactive controls." },
+      { text: "Tooltips stay non-inverted across Paper and Ink, wait 500ms on hover dwell, transition over 120ms (`--duration-fast`), and never contain interactive controls." },
+      { text: "Popovers reveal in 260ms (`--motion-duration-surface`) and exit in 120ms (`--motion-duration-exit`, `--ease-in-soft`); reduced motion keeps a 120ms opacity fade.", motionLink: true },
     ],
   },
   tabs: {
@@ -165,13 +178,20 @@ const specMap: Record<RecipeName, RecipeSpec> = {
       { label: "--touch-target-min", to: "/utilities/touch-target" },
     ],
     notes: [
-      { text: "Use roving tabindex so the tablist is a single Tab stop, ArrowLeft / ArrowRight navigate triggers, and focus-ring-inset prevents clipping inside overflow rails." },
-      { text: "The 2px active underline uses --text-accent (≥ 5.8:1 on canvas), and panels enter with a 260ms (--motion-duration-surface) 6px vertical settle that degrades to a 120ms opacity fade under reduced motion.", motionLink: true },
+      { text: "Use roving tabindex so the tablist is a single `Tab` stop, `ArrowLeft` / `ArrowRight` navigate triggers, and `focus-ring-inset` prevents clipping inside overflow rails." },
+      { text: "The 2px active underline uses `--text-accent` (≥ 5.8:1 on canvas), and panels enter with a 260ms (`--motion-duration-surface`) 6px vertical settle that degrades to a 120ms opacity fade under reduced motion.", motionLink: true },
     ],
   },
 }
 
 const spec = computed(() => specMap[props.name])
+const parsedNotes = computed(() =>
+  spec.value.notes.map(note => ({
+    segments: parseNoteSegments(note.text),
+    motionLink: note.motionLink,
+    key: note.text,
+  })),
+)
 </script>
 
 <template>
@@ -193,8 +213,11 @@ const spec = computed(() => specMap[props.name])
     <div class="rs-spec-col">
       <h2 class="rs-spec-heading">{{ spec.heading }}</h2>
       <ul class="rs-spec-list">
-        <li v-for="note in spec.notes" :key="note.text">
-          {{ note.text }}
+        <li v-for="note in parsedNotes" :key="note.key">
+          <template v-for="(seg, idx) in note.segments" :key="idx">
+            <code v-if="seg.code" class="rs-inline-code">{{ seg.text }}</code>
+            <template v-else>{{ seg.text }}</template>
+          </template>
           <template v-if="note.motionLink">
             See <NuxtLink to="/tokens/motion">Motion</NuxtLink>.
           </template>
@@ -263,6 +286,20 @@ const spec = computed(() => specMap[props.name])
 
 .rs-spec-list li {
   margin: 0 !important;
+}
+
+.rs-inline-code {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+  font-family: var(--font-mono);
+  font-size: max(12px, 0.875em);
+  line-height: 1.4;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 767px) {

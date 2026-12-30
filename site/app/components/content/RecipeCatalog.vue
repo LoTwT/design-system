@@ -13,7 +13,7 @@ const galleryItems: GalleryItem[] = [
   { id: "badge", name: "Badge & kbd", kind: "Pure CSS", to: "/recipes/badge" },
   { id: "button", name: "Button", kind: "Interactive", to: "/recipes/button" },
   { id: "field", name: "Field & input", kind: "Interactive", to: "/recipes/field" },
-  { id: "selection", name: "Checkbox, radio & switch", kind: "Interactive", to: "/recipes/selection" },
+  { id: "selection", name: "Selection controls", kind: "Interactive", to: "/recipes/selection" },
   { id: "dialog", name: "Dialog", kind: "Interactive", to: "/recipes/dialog" },
   { id: "drawer", name: "Drawer", kind: "Interactive", to: "/recipes/drawer" },
   { id: "popover", name: "Popover & tooltip", kind: "Interactive", to: "/recipes/popover" },
@@ -727,7 +727,32 @@ const galleryItems: GalleryItem[] = [
   }
 }
 
-@media (max-width: 559px) {
+@media (max-width: 639px) and (min-width: 360px) {
+  .rc-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+
+  .rg-stage {
+    height: 108px;
+    padding: 10px;
+    overflow: hidden;
+  }
+
+  .rg-stage > * {
+    transform: scale(0.76);
+    transform-origin: center;
+  }
+
+  .rg-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+  }
+}
+
+@media (max-width: 359px) {
   .rc-gallery {
     grid-template-columns: minmax(0, 1fr);
   }

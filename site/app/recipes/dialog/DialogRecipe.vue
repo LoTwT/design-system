@@ -75,18 +75,6 @@ const lastAction = ref("None")
 </template>
 
 <style>
-.pi-dialog-demo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-4);
-}
-
-.pi-trigger-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-3);
-}
-
 .pi-dialog-backdrop {
   position: fixed;
   inset: 0;
@@ -222,6 +210,18 @@ const lastAction = ref("None")
   color: var(--status-danger-fg);
 }
 
+.pi-dialog-demo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.pi-trigger-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+}
+
 .pi-dialog-note {
   margin: 0;
   font-family: var(--font-mono);
@@ -229,9 +229,21 @@ const lastAction = ref("None")
   color: var(--text-muted);
 }
 
+@media (max-width: 479px) {
+  .pi-dialog-actions {
+    flex-direction: column;
+  }
+
+  .pi-dialog-actions .pi-dlg-btn {
+    width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pi-dialog-backdrop,
-  .pi-dialog-panel {
+  .pi-dialog-backdrop[data-ending-style],
+  .pi-dialog-panel,
+  .pi-dialog-panel[data-ending-style] {
     transition-property: opacity;
     transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-standard);

@@ -551,13 +551,17 @@ p {
 }
 
 :where(.doc-prose) :not(pre) > code {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
   font-family: var(--font-mono);
   font-size: max(12px, 0.875em);
-  padding: 2px 6px;
+  line-height: 1.4;
+  padding: 1px 6px;
   border-radius: var(--radius-sm);
   background: var(--surface-subtle);
   color: var(--text-primary);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   word-break: normal;
 }
 
@@ -565,7 +569,10 @@ p {
   width: 100%;
   overflow-x: auto;
   margin: 16px 0 28px;
+  padding-bottom: 4px;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .doc-prose table {
@@ -610,6 +617,8 @@ p {
 }
 
 .doc-prose td:first-child {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 

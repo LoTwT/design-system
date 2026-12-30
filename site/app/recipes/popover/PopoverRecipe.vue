@@ -43,13 +43,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/vue/tooltip"
 </template>
 
 <style>
-.pi-floating-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-4);
-}
-
 .pi-popover-panel {
   z-index: var(--z-popover);
   display: flex;
@@ -77,34 +70,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/vue/tooltip"
 .pi-popover-panel[data-ending-style] {
   transition-duration: var(--motion-duration-exit);
   transition-timing-function: var(--ease-in-soft);
-}
-
-.pi-popover-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-
-.pi-popover-desc {
-  margin: 0;
-  font-size: var(--text-xs);
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-
-.pi-popover-desc code {
-  font-family: var(--font-mono);
-  padding: 1px 5px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
-  color: var(--text-primary);
-}
-
-.pi-popover-foot {
-  display: flex;
-  justify-content: flex-end;
 }
 
 .pi-tooltip-panel {
@@ -186,11 +151,48 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/vue/tooltip"
   background: var(--surface-subtle);
 }
 
+.pi-floating-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
+.pi-popover-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.pi-popover-desc {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.pi-popover-desc code {
+  font-family: var(--font-mono);
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.pi-popover-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pi-popover-panel,
+  .pi-popover-panel[data-ending-style],
   .pi-tooltip-panel {
     transition-property: opacity;
     transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
   }
 
   .pi-popover-panel:is([data-starting-style], [data-ending-style]),
