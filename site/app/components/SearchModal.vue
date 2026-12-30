@@ -12,15 +12,19 @@ interface SearchEntry {
 }
 
 const router = useRouter()
-const { isOpen, open, close } = useSearchModal()
+const { isOpen, close, toggle } = useSearchModal()
 
 const dialogEl = ref<HTMLDialogElement | null>(null)
+const panelEl = ref<HTMLDivElement | null>(null)
 const inputEl = ref<HTMLInputElement | null>(null)
 const resultsEl = ref<HTMLDivElement | null>(null)
 const query = ref("")
 const activeIndex = ref(0)
 const entries = ref<SearchEntry[]>([])
 const loaded = ref(false)
+
+let lastPointerX = -1
+let lastPointerY = -1
 
 async function ensureIndex() {
   if (loaded.value)
@@ -34,6 +38,30 @@ async function ensureIndex() {
     entries.value = []
   }
 }
+
+const {
+  state: dialogState,
+  handleNativeForceClose,
+  handleBackdropClick,
+} = useAnimatedDialog({
+  isOpen,
+  close,
+  dialogEl,
+  panelEl,
+  onBeforeOpen() {
+    query.value = ""
+    activeIndex.value = 0
+    lastPointerX = -1
+    lastPointerY = -1
+    void ensureIndex()
+  },
+  onAfterOpen() {
+    void nextTick(() => {
+      if (typeof document !== "undefined" && document.activeElement !== inputEl.value)
+        inputEl.value?.focus({ preventScroll: true })
+    })
+  },
+})
 
 const results = computed(() => {
   const q = query.value.trim().toLowerCase()
@@ -80,32 +108,13 @@ watch(activeIndex, async () => {
   activeOption?.scrollIntoView({ block: "nearest" })
 })
 
-watch(isOpen, async (val) => {
-  const dialog = dialogEl.value
-  if (!dialog)
+function handleRowMouseMove(index: number, event: MouseEvent) {
+  if (event.clientX === lastPointerX && event.clientY === lastPointerY)
     return
-  if (val) {
-    query.value = ""
-    activeIndex.value = 0
-    ensureIndex()
-    if (!dialog.open)
-      dialog.showModal()
-    await nextTick()
-    inputEl.value?.focus()
-  }
-  else if (dialog.open) {
-    dialog.close()
-  }
-})
-
-function handleDialogClose() {
-  if (isOpen.value)
-    close()
-}
-
-function handleBackdropClick(event: MouseEvent) {
-  if (event.target === dialogEl.value)
-    close()
+  lastPointerX = event.clientX
+  lastPointerY = event.clientY
+  if (activeIndex.value !== index)
+    activeIndex.value = index
 }
 
 async function selectPath(path: string) {
@@ -124,10 +133,6 @@ function handleInputKeydown(event: KeyboardEvent) {
     if (results.value.length > 0)
       activeIndex.value = (activeIndex.value - 1 + results.value.length) % results.value.length
   }
-  else if (event.key === "Escape") {
-    event.preventDefault()
-    close()
-  }
   else if (event.key === "Enter") {
     const selected = results.value[activeIndex.value]
     if (selected) {
@@ -140,10 +145,7 @@ function handleInputKeydown(event: KeyboardEvent) {
 function handleGlobalKeydown(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
     event.preventDefault()
-    if (isOpen.value)
-      close()
-    else
-      open()
+    toggle()
   }
 }
 
@@ -178,10 +180,12 @@ onBeforeUnmount(() => {
     class="cmdk-dialog"
     aria-label="Search documentation"
     data-search-dialog
-    @close="handleDialogClose"
+    :data-state="dialogState"
+    @cancel.prevent="close"
+    @close="handleNativeForceClose"
     @click="handleBackdropClick"
   >
-    <div class="cmdk-panel">
+    <div ref="panelEl" class="cmdk-panel">
       <div class="cmdk-input-row">
         <Search :size="18" class="cmdk-icon" aria-hidden="true" />
         <input
@@ -212,7 +216,7 @@ onBeforeUnmount(() => {
               class="cmdk-row"
               :aria-selected="activeIndex === item.index"
               :data-active="activeIndex === item.index ? 'true' : 'false'"
-              @mouseenter="activeIndex = item.index"
+              @mousemove="handleRowMouseMove(item.index, $event)"
               @click="selectPath(item.path)"
             >
               <span class="cmdk-title">
@@ -249,6 +253,17 @@ onBeforeUnmount(() => {
 
 .cmdk-dialog::backdrop {
   background: var(--scrim, rgb(22 22 21 / 0.36));
+  opacity: 0;
+  transition: opacity var(--motion-duration-surface) var(--ease-standard);
+}
+
+.cmdk-dialog[data-state="open"]::backdrop {
+  opacity: 1;
+}
+
+.cmdk-dialog[data-state="closing"]::backdrop {
+  opacity: 0;
+  transition: opacity var(--duration-normal) var(--ease-in-soft);
 }
 
 .cmdk-panel {
@@ -257,6 +272,25 @@ onBeforeUnmount(() => {
   background: var(--surface-elevated);
   box-shadow: var(--shadow-panel);
   overflow: hidden;
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition:
+    opacity var(--motion-duration-surface) var(--ease-standard),
+    transform var(--motion-duration-enter) var(--ease-emphasized);
+}
+
+.cmdk-dialog[data-state="open"] .cmdk-panel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.cmdk-dialog[data-state="closing"] .cmdk-panel {
+  opacity: 0;
+  transform: translateY(4px) scale(0.985);
+  pointer-events: none;
+  transition:
+    opacity var(--duration-normal) var(--ease-in-soft),
+    transform var(--duration-normal) var(--ease-in-soft);
 }
 
 .cmdk-input-row {
@@ -303,9 +337,17 @@ onBeforeUnmount(() => {
   touch-action: manipulation;
 }
 
-.cmdk-esc:hover .kbd {
-  border-color: var(--border-strong);
-  color: var(--text-primary);
+.cmdk-esc .kbd {
+  transition:
+    color var(--motion-duration-feedback) var(--ease-standard),
+    border-color var(--motion-duration-feedback) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .cmdk-esc:hover .kbd {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
 }
 
 .cmdk-esc:focus-visible {
@@ -354,8 +396,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-.cmdk-row[data-active="true"],
-.cmdk-row:hover {
+.cmdk-row[data-active="true"] {
   background: var(--accent-soft);
 }
 
@@ -389,6 +430,46 @@ onBeforeUnmount(() => {
 @media (max-width: 767px) {
   .cmdk-input {
     font-size: 16px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .cmdk-esc:focus-visible,
+  .cmdk-row:focus-visible {
+    outline-width: 3px;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .cmdk-row[data-active="true"]:not(:focus-visible) {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+
+  .cmdk-esc:focus-visible,
+  .cmdk-row:focus-visible {
+    outline-color: Highlight;
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmdk-dialog::backdrop,
+  .cmdk-dialog[data-state="open"]::backdrop,
+  .cmdk-dialog[data-state="closing"]::backdrop {
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  .cmdk-panel,
+  .cmdk-dialog[data-state="open"] .cmdk-panel,
+  .cmdk-dialog[data-state="closing"] .cmdk-panel {
+    transform: none;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  .cmdk-esc .kbd {
+    transition-duration: 0s;
   }
 }
 </style>
