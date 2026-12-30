@@ -463,9 +463,14 @@ async function verifyBrowserBehavior() {
   }
   finally {
     const cleanupErrors = []
-    for (const cleanup of [() => context?.close(), () => browser?.close(), () => closeServer(server)]) {
+    const steps = [
+      ["static server cleanup", () => closeServer(server)],
+      ["browser context cleanup", () => context?.close()],
+      ["browser process cleanup", () => browser?.close()],
+    ]
+    for (const [label, cleanup] of steps) {
       try {
-        await deadline(Promise.resolve(cleanup()), "browser resource cleanup", deadlineMs)
+        await deadline(Promise.resolve(cleanup()), label, deadlineMs)
       }
       catch (error) {
         cleanupErrors.push(error)

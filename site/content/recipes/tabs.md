@@ -14,8 +14,5 @@ Accessible horizontal tabs with roving-tabindex arrow-key navigation, `44px` (`-
 ::recipe-showcase{name="tabs"}
 ::
 
-## Accessibility & token notes
-
-- **Keyboard navigation**: `ArrowLeft` / `ArrowRight` move focus across tabs while keeping the whole tablist as a single `Tab` stop.
-- **Focus inside clipped rails**: apply `focus-ring-inset` on tab triggers so focus rings never clip against overflow containers.
-- **Indicator contrast**: the `2px` active underline uses `--text-accent` (`5.84:1` Paper / `10.09:1` Ink) for clear non-text contrast in both modes.
+::recipe-spec-band{name="tabs"}
+::

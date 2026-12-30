@@ -56,9 +56,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/vue/tabs"
   align-items: center;
   min-height: var(--touch-target-min);
   padding: 0 var(--spacing-3);
-  margin-bottom: -1px;
   border: 0;
-  border-bottom: 2px solid transparent;
   background: transparent;
   font-family: var(--font-display);
   font-size: var(--text-sm);
@@ -76,9 +74,39 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/vue/tabs"
 
 .pi-tabs-trigger[data-selected],
 .pi-tabs-trigger[aria-selected="true"] {
-  border-bottom-color: var(--text-accent);
   color: var(--text-primary);
   font-weight: var(--font-weight-semibold);
+}
+
+.pi-tabs-trigger[data-selected]::after,
+.pi-tabs-trigger[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--text-accent);
+}
+
+/* View switch entrance locked to 260ms + 6px vertical settle */
+@keyframes pi-tab-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pi-tab-panel-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .pi-tabs-panel {
@@ -86,6 +114,10 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/vue/tabs"
   font-size: var(--text-sm);
   line-height: 1.65;
   color: var(--text-secondary);
+}
+
+.pi-tabs-panel:not([hidden]) {
+  animation: pi-tab-panel-in var(--motion-duration-surface) var(--ease-out-soft) both;
 }
 
 .pi-tabs-panel p {
@@ -104,6 +136,12 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/vue/tabs"
 @media (prefers-reduced-motion: reduce) {
   .pi-tabs-trigger {
     transition-duration: 0s;
+  }
+
+  .pi-tabs-panel:not([hidden]) {
+    animation-name: pi-tab-panel-fade;
+    animation-duration: var(--duration-fast);
+    animation-timing-function: var(--ease-standard);
   }
 }
 </style>

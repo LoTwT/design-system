@@ -10,24 +10,24 @@ section: Recipes
 
 ## Four integration invariants
 
-<div class="checklist-grid">
-  <div class="chk-card">
-    <h3>1. CSS entry order</h3>
-    <p>Declare optional primitive layers before <code>theme</code>, import <code>tailwindcss</code>, then opt-in <code>fonts.css</code> and <code>@ayingott/theme</code>.</p>
-  </div>
-  <div class="chk-card">
-    <h3>2. Single .dark class</h3>
-    <p>Toggle <code>.dark</code> on <code>&lt;html&gt;</code>; avoid framework-specific dark-mode JS wrappers that duplicate CSS variables.</p>
-  </div>
-  <div class="chk-card">
-    <h3>3. ARIA &amp; state hooks</h3>
-    <p>Style interactive states via standard <code>[aria-checked="true"]</code>, <code>[aria-selected="true"]</code>, <code>[aria-invalid="true"]</code>, or your headless library's state attributes.</p>
-  </div>
-  <div class="chk-card">
-    <h3>4. Reduced motion</h3>
-    <p>Strip spatial transforms under <code>prefers-reduced-motion: reduce</code> and keep <code>120ms</code> (<code>--duration-fast</code>) opacity fades.</p>
-  </div>
-</div>
+<ol class="invariant-list">
+  <li class="invariant-row">
+    <div class="invariant-head"><span class="invariant-num">01</span><span class="invariant-title">CSS entry order</span></div>
+    <p class="invariant-desc">Declare optional primitive layers before <code>theme</code>, import <code>tailwindcss</code>, then opt in to <code>fonts.css</code> and <code>@ayingott/theme</code>.</p>
+  </li>
+  <li class="invariant-row">
+    <div class="invariant-head"><span class="invariant-num">02</span><span class="invariant-title">Single .dark class</span></div>
+    <p class="invariant-desc">Toggle <code>.dark</code> on <code>&lt;html&gt;</code>; avoid framework-specific dark-mode JS wrappers that duplicate CSS variables.</p>
+  </li>
+  <li class="invariant-row">
+    <div class="invariant-head"><span class="invariant-num">03</span><span class="invariant-title">ARIA &amp; state hooks</span></div>
+    <p class="invariant-desc">Style interactive states via standard <code>[aria-checked="true"]</code>, <code>[aria-selected="true"]</code>, <code>[aria-invalid="true"]</code>, or your headless library's state attributes.</p>
+  </li>
+  <li class="invariant-row">
+    <div class="invariant-head"><span class="invariant-num">04</span><span class="invariant-title">Reduced motion</span></div>
+    <p class="invariant-desc">Strip spatial transforms under <code>prefers-reduced-motion: reduce</code> and keep <code>120ms</code> (<code>--duration-fast</code>) opacity fades.</p>
+  </li>
+</ol>
 
 ## Layer order template
 

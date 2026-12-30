@@ -30,7 +30,7 @@ const checklist = [
         <div>
           <DrawerTitle class="pi-drawer-title">Token inspector</DrawerTitle>
           <DrawerDescription class="pi-drawer-desc">
-            Side sheet anchored to the right edge with keyboard Escape return.
+            Side sheet anchored to the right edge. Press Esc to close.
           </DrawerDescription>
         </div>
         <DrawerClose class="pi-drawer-close touch-target focus-ring" aria-label="Close drawer">
@@ -46,8 +46,8 @@ const checklist = [
       </div>
 
       <div class="pi-drawer-foot">
-        <DrawerClose class="pi-drw-btn pi-drw-btn--primary touch-target focus-ring-on-accent">
-          Close sheet
+        <DrawerClose class="pi-drw-btn pi-drw-btn--secondary touch-target focus-ring">
+          Done
         </DrawerClose>
       </div>
     </DrawerContent>
@@ -83,7 +83,7 @@ const checklist = [
 }
 
 .pi-drawer-backdrop[data-ending-style] {
-  transition-duration: var(--motion-duration-exit);
+  transition-duration: var(--duration-normal);
   transition-timing-function: var(--ease-in-soft);
 }
 
@@ -116,7 +116,7 @@ const checklist = [
 }
 
 .pi-drawer-panel[data-ending-style] {
-  transition-duration: var(--motion-duration-exit);
+  transition-duration: var(--duration-normal);
   transition-timing-function: var(--ease-in-soft);
 }
 
@@ -168,17 +168,18 @@ const checklist = [
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--spacing-4) var(--spacing-5);
+  padding: var(--spacing-2) var(--spacing-5);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
 }
 
 .pi-drawer-row {
-  padding: var(--spacing-3);
-  border-radius: var(--radius-control);
-  border: var(--border-width-surface) solid var(--border-subtle);
-  background: var(--surface-panel);
+  padding: var(--spacing-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.pi-drawer-row:last-child {
+  border-bottom: 0;
 }
 
 .pi-drawer-token {

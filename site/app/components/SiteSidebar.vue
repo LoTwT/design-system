@@ -18,10 +18,6 @@ function isCurrent(path: string): boolean {
     class="docs-sidebar scrollbar-thin"
     :aria-label="isRecipesSection ? 'Recipes navigation' : 'Documentation navigation'"
   >
-    <p v-if="isRecipesSection" class="sidebar-scope-note">
-      Not shipped in <code class="inline-code">@ayingott/theme</code>
-    </p>
-
     <div v-for="group in activeGroups" :key="group.label" class="nav-group">
       <div class="nav-group__label">{{ group.label }}</div>
       <ul class="nav-list">
@@ -39,13 +35,3 @@ function isCurrent(path: string): boolean {
     </div>
   </aside>
 </template>
-
-<style scoped>
-.sidebar-scope-note {
-  margin: 0 0 20px;
-  padding: 0 12px;
-  font-size: var(--text-xs);
-  line-height: 1.5;
-  color: var(--text-muted);
-}
-</style>

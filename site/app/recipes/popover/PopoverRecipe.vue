@@ -36,7 +36,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/vue/tooltip"
         <Info :size="18" aria-hidden="true" />
       </TooltipTrigger>
       <TooltipContent :side-offset="6" class="pi-tooltip-panel">
-        Opt-in webfonts stay behind unicode-range
+        Fonts load only when opted in.
       </TooltipContent>
     </Tooltip>
   </div>

@@ -166,8 +166,8 @@ function saveDemo() {
               Surfaces, hairline borders, focus rings, and status roles compose cleanly across forms and overlays. Apply them in any framework with zero runtime JavaScript.
             </p>
           </div>
-          <NuxtLink to="/guide/theme-overview" class="band-link">
-            <span>Explore theme overview</span>
+          <NuxtLink to="/recipes" class="band-link">
+            <span>Browse recipes</span>
             <ArrowRight :size="15" aria-hidden="true" />
           </NuxtLink>
         </div>

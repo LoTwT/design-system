@@ -1,12 +1,12 @@
 ---
 title: Recipes
-description: Copy-paste Paper & Ink component recipes styled exclusively with @ayingott/theme semantic tokens.
+description: How Paper & Ink copy-paste recipes work, plus a visual gallery of all nine component patterns.
 section: Recipes
 ---
 
 # Recipes
 
-Copy-paste Paper & Ink component patterns styled exclusively with `@ayingott/theme` semantic tokens. Every interactive recipe includes both a framework-agnostic **Tokens & CSS** view and a standalone copy-paste Vue SFC.
+Copy-paste component patterns built on `@ayingott/theme` semantic tokens, in Paper and Ink.
 
 ::recipe-boundary-banner
 ::

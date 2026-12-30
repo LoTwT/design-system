@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Check } from "@lucide/vue"
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox"
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/vue/radio"
 import { Switch, SwitchThumb } from "@ui-sdk/vue/switch"
@@ -7,7 +6,7 @@ import { ref } from "vue"
 
 const includeFonts = ref(true)
 const modePreset = ref("paper")
-const reducedMotion = ref(false)
+const emailDigests = ref(false)
 </script>
 
 <template>
@@ -16,17 +15,19 @@ const reducedMotion = ref(false)
       <label class="pi-choice-label">
         <Checkbox v-model="includeFonts" class="pi-checkbox focus-ring">
           <CheckboxIndicator class="pi-checkbox__ind">
-            <Check :size="14" aria-hidden="true" />
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+              <path class="pi-checkbox__path" d="M3 8.5L6.5 12L13 4.5" />
+            </svg>
           </CheckboxIndicator>
         </Checkbox>
         <span>Include opt-in fonts.css</span>
       </label>
 
       <label class="pi-choice-label">
-        <Switch v-model="reducedMotion" class="pi-switch focus-ring">
+        <Switch v-model="emailDigests" class="pi-switch focus-ring">
           <SwitchThumb class="pi-switch__thumb" />
         </Switch>
-        <span>Simulate reduced motion</span>
+        <span>Email digests</span>
       </label>
     </div>
 
@@ -93,7 +94,14 @@ const reducedMotion = ref(false)
   color: var(--text-inverse);
   flex: none;
   cursor: pointer;
-  transition: var(--transition-interactive);
+  transition:
+    background-color var(--motion-duration-feedback) var(--ease-standard),
+    border-color var(--motion-duration-feedback) var(--ease-standard),
+    transform var(--motion-duration-feedback) var(--ease-standard);
+}
+
+.pi-checkbox:active {
+  transform: scale(0.92);
 }
 
 .pi-checkbox[data-checked] {
@@ -105,6 +113,28 @@ const reducedMotion = ref(false)
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+@keyframes pi-check-draw {
+  from {
+    stroke-dashoffset: 20;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.pi-checkbox__path {
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 0;
+}
+
+.pi-checkbox[data-checked] .pi-checkbox__path {
+  animation: pi-check-draw var(--motion-duration-feedback) var(--ease-out-soft) both;
 }
 
 .pi-radio {
@@ -146,7 +176,7 @@ const reducedMotion = ref(false)
   flex: none;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color var(--duration-normal) var(--ease-standard);
+  transition: background-color var(--motion-duration-feedback) var(--ease-standard);
 }
 
 .pi-switch::before {
@@ -167,11 +197,21 @@ const reducedMotion = ref(false)
   height: 16px;
   border-radius: var(--radius-full);
   background: var(--text-inverse);
-  transition: transform var(--duration-normal) var(--ease-emphasized);
+  transition-property: transform, width;
+  transition-duration: var(--motion-duration-surface), var(--motion-duration-feedback);
+  transition-timing-function: var(--ease-out-soft), var(--ease-standard);
+}
+
+.pi-switch:active .pi-switch__thumb {
+  width: 20px;
 }
 
 .pi-switch__thumb[data-checked] {
   transform: translateX(20px);
+}
+
+.pi-switch:active .pi-switch__thumb[data-checked] {
+  transform: translateX(16px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -180,6 +220,22 @@ const reducedMotion = ref(false)
   .pi-switch,
   .pi-switch__thumb {
     transition-duration: 0s;
+  }
+
+  .pi-checkbox:active {
+    transform: none;
+  }
+
+  .pi-checkbox[data-checked] .pi-checkbox__path {
+    animation: none;
+  }
+
+  .pi-switch:active .pi-switch__thumb {
+    width: 16px;
+  }
+
+  .pi-switch:active .pi-switch__thumb[data-checked] {
+    transform: translateX(20px);
   }
 }
 </style>

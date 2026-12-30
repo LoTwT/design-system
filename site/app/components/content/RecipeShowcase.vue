@@ -14,9 +14,10 @@ interface RecipeEntry {
   component: Component
   loadRaw: () => Promise<{ default: string }>
   pureCss: boolean
-  usesPortal: boolean
+  canvasStage?: boolean
   usesLucide?: boolean
   stateHint?: string
+  stageNote?: string
 }
 
 const recipeRegistry: Record<RecipeName, RecipeEntry> = {
@@ -24,48 +25,43 @@ const recipeRegistry: Record<RecipeName, RecipeEntry> = {
     component: defineAsyncComponent(() => import("~/recipes/card/CardRecipe.vue")),
     loadRaw: () => import("~/recipes/card/CardRecipe.vue?raw"),
     pureCss: true,
-    usesPortal: false,
+    canvasStage: true,
   },
   badge: {
     component: defineAsyncComponent(() => import("~/recipes/badge/BadgeRecipe.vue")),
     loadRaw: () => import("~/recipes/badge/BadgeRecipe.vue?raw"),
     pureCss: true,
-    usesPortal: false,
   },
   button: {
     component: defineAsyncComponent(() => import("~/recipes/button/ButtonRecipe.vue")),
     loadRaw: () => import("~/recipes/button/ButtonRecipe.vue?raw"),
     pureCss: false,
-    usesPortal: false,
-    stateHint: "Maps [data-pending] / [data-disabled] to your headless library",
+    stateHint: "Maps [data-pending] / [data-disabled] + tactile press and async state feedback",
+    stageNote: "Press Publish release to preview pending and saved states.",
   },
   field: {
     component: defineAsyncComponent(() => import("~/recipes/field/FieldRecipe.vue")),
     loadRaw: () => import("~/recipes/field/FieldRecipe.vue?raw"),
     pureCss: false,
-    usesPortal: false,
-    stateHint: "Styles standard [aria-invalid='true'] and [data-invalid]",
+    stateHint: "340ms grid-template-rows error expand + opt-in submit-only ±3px field-nudge",
+    stageNote: "Press Validate while invalid to trigger the ±3px submit nudge.",
   },
   selection: {
     component: defineAsyncComponent(() => import("~/recipes/selection/SelectionRecipe.vue")),
     loadRaw: () => import("~/recipes/selection/SelectionRecipe.vue?raw"),
     pureCss: false,
-    usesPortal: false,
-    usesLucide: true,
-    stateHint: "Maps [data-checked] (or [aria-checked='true']) to --text-accent",
+    stateHint: "Maps [data-checked] to --text-accent + morphing switch & SVG check stroke",
   },
   dialog: {
     component: defineAsyncComponent(() => import("~/recipes/dialog/DialogRecipe.vue")),
     loadRaw: () => import("~/recipes/dialog/DialogRecipe.vue?raw"),
     pureCss: false,
-    usesPortal: true,
     stateHint: "Uses --scrim + --border-default; [data-starting-style] / [data-ending-style] for transitions",
   },
   drawer: {
     component: defineAsyncComponent(() => import("~/recipes/drawer/DrawerRecipe.vue")),
     loadRaw: () => import("~/recipes/drawer/DrawerRecipe.vue?raw"),
     pureCss: false,
-    usesPortal: true,
     usesLucide: true,
     stateHint: "Anchors to right edge with --scrim, --border-default, and scrollbar-thin",
   },
@@ -73,7 +69,6 @@ const recipeRegistry: Record<RecipeName, RecipeEntry> = {
     component: defineAsyncComponent(() => import("~/recipes/popover/PopoverRecipe.vue")),
     loadRaw: () => import("~/recipes/popover/PopoverRecipe.vue?raw"),
     pureCss: false,
-    usesPortal: true,
     usesLucide: true,
     stateHint: "Floating --surface-elevated over --border-default and --shadow-panel",
   },
@@ -81,14 +76,12 @@ const recipeRegistry: Record<RecipeName, RecipeEntry> = {
     component: defineAsyncComponent(() => import("~/recipes/tabs/TabsRecipe.vue")),
     loadRaw: () => import("~/recipes/tabs/TabsRecipe.vue?raw"),
     pureCss: false,
-    usesPortal: false,
-    stateHint: "Styles standard [aria-selected='true'] and [data-selected]",
+    stateHint: "Styles [aria-selected='true'] + 260ms 6px vertical panel entrance",
   },
 }
 
 const entry = computed(() => recipeRegistry[props.name])
 const activeTab = ref<SourceTab>("css")
-const stageMode = ref<"inherit" | "paper" | "ink">("inherit")
 const copyState = ref<"idle" | "copied" | "unavailable">("idle")
 const cssTabEl = ref<HTMLButtonElement | null>(null)
 const vueTabEl = ref<HTMLButtonElement | null>(null)
@@ -182,45 +175,15 @@ async function handleCopy() {
 
 <template>
   <div class="rs-wrap" :data-recipe-showcase="name">
-    <!-- Live preview stage -->
+    <!-- Live preview stage (uses site-wide Paper / Ink appearance toggle in header) -->
     <section
       class="rs-stage"
-      :class="{ dark: stageMode === 'ink' }"
-      :data-preview="stageMode === 'paper' ? 'paper' : undefined"
+      :class="{ 'rs-stage--canvas': entry.canvasStage }"
       :aria-label="`${name} live preview`"
     >
-      <div v-if="!entry.usesPortal" class="rs-stage__bar">
-        <span class="rs-stage__label">Live preview</span>
-        <div class="rs-mode-group" role="group" aria-label="Preview appearance">
-          <button
-            type="button"
-            class="rs-mode-btn"
-            :aria-pressed="stageMode === 'inherit'"
-            @click="stageMode = 'inherit'"
-          >
-            Auto
-          </button>
-          <button
-            type="button"
-            class="rs-mode-btn"
-            :aria-pressed="stageMode === 'paper'"
-            @click="stageMode = 'paper'"
-          >
-            Paper
-          </button>
-          <button
-            type="button"
-            class="rs-mode-btn"
-            :aria-pressed="stageMode === 'ink'"
-            @click="stageMode = 'ink'"
-          >
-            Ink
-          </button>
-        </div>
-      </div>
-
       <div class="rs-stage__canvas">
         <component :is="entry.component" />
+        <p v-if="entry.stageNote" class="rs-stage__note">{{ entry.stageNote }}</p>
       </div>
     </section>
 
@@ -303,62 +266,24 @@ async function handleCopy() {
 .rs-stage {
   border-radius: var(--radius-card);
   border: var(--border-width-surface) solid var(--border-default);
-  background: var(--surface-canvas);
+  background: var(--surface-panel);
   color: var(--text-primary);
   overflow: hidden;
 }
 
-.rs-stage__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-panel);
-}
-
-.rs-stage__label {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-.rs-mode-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.rs-mode-btn {
-  min-width: var(--touch-target-min);
-  min-height: var(--touch-target-min);
-  padding: 0 10px;
-  border-radius: var(--radius-sm);
-  border: var(--border-width-surface) solid transparent;
-  background: transparent;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.rs-mode-btn[aria-pressed="true"] {
-  border-color: var(--border-default);
-  background: var(--surface-elevated);
-  color: var(--text-primary);
-}
-
-.rs-mode-btn:focus-visible {
-  outline: 2px solid var(--focus-ring-color);
-  outline-offset: 2px;
-  box-shadow: var(--focus-ring-shadow);
+.rs-stage--canvas {
+  background: var(--surface-canvas);
 }
 
 .rs-stage__canvas {
   padding: 28px 24px;
+}
+
+.rs-stage__note {
+  margin: 16px 0 0 !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  color: var(--text-muted) !important;
 }
 
 .rs-code {
@@ -382,11 +307,10 @@ async function handleCopy() {
 }
 
 .rs-tab {
+  position: relative;
   min-height: var(--touch-target-min);
   padding: 0 12px;
-  margin-bottom: -1px;
   border: 0;
-  border-bottom: 2px solid transparent;
   background: transparent;
   font-family: var(--font-display);
   font-size: var(--text-sm);
@@ -401,9 +325,17 @@ async function handleCopy() {
 }
 
 .rs-tab[data-active="true"] {
-  border-bottom-color: var(--text-accent);
   color: var(--text-primary);
   font-weight: var(--font-weight-semibold);
+}
+
+.rs-tab[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--text-accent);
 }
 
 .rs-tab:focus-visible {
@@ -423,7 +355,7 @@ async function handleCopy() {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 8px 6px 16px;
+  padding: 8px 8px 8px 16px;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--surface-panel);
 }
@@ -470,7 +402,7 @@ async function handleCopy() {
 .rs-pre,
 .rs-shiki :deep(pre) {
   margin: 0;
-  padding: 18px 22px;
+  padding: 20px;
   overflow-x: auto;
   max-height: 440px;
   background: transparent !important;

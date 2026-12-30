@@ -105,7 +105,7 @@ const lastAction = ref("None")
 }
 
 .pi-dialog-backdrop[data-ending-style] {
-  transition-duration: var(--motion-duration-exit);
+  transition-duration: var(--duration-normal);
   transition-timing-function: var(--ease-in-soft);
 }
 
@@ -141,7 +141,7 @@ const lastAction = ref("None")
 
 .pi-dialog-panel[data-ending-style] {
   transform: translateY(4px) scale(0.98);
-  transition-duration: var(--motion-duration-exit);
+  transition-duration: var(--duration-normal);
   transition-timing-function: var(--ease-in-soft);
 }
 

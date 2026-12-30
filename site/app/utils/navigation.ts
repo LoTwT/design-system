@@ -66,7 +66,7 @@ export const recipesSidebarGroups: NavGroup[] = [
     label: "Overview",
     items: [
       { label: "All recipes", to: "/recipes" },
-      { label: "Using with other frameworks", to: "/recipes/other-frameworks" },
+      { label: "Other frameworks", to: "/recipes/other-frameworks" },
     ],
   },
   {

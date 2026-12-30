@@ -3,33 +3,38 @@ declare const __UI_SDK_VERSION__: string
 </script>
 
 <script setup lang="ts">
+const props = withDefaults(defineProps<{
+  pureCss?: boolean
+}>(), {
+  pureCss: false,
+})
+
 const uiSdkVersion = __UI_SDK_VERSION__
 </script>
 
 <template>
-  <aside class="recipe-boundary" data-recipe-boundary aria-label="Package scope boundary">
-    <strong>Package boundary:</strong>
-    <code class="inline-code">@ayingott/theme</code> ships CSS tokens only (zero runtime JS).
-    Interactive behavior in these copy-paste Vue recipes comes from
-    <code class="inline-code">@ui-sdk/vue@{{ uiSdkVersion }}</code>
-    (beta API, may change).
-  </aside>
+  <p
+    v-if="props.pureCss"
+    class="recipe-boundary"
+    data-pure-css-boundary
+  >
+    Tokens from <code class="inline-code">@ayingott/theme</code> (CSS only) · no headless dependency.
+  </p>
+  <p
+    v-else
+    class="recipe-boundary"
+    data-recipe-boundary
+  >
+    Tokens from <code class="inline-code">@ayingott/theme</code> (CSS only) · interactive demos use
+    <code class="inline-code">@ui-sdk/vue@{{ uiSdkVersion }}</code> (beta API).
+  </p>
 </template>
 
 <style scoped>
 .recipe-boundary {
-  margin: 0 0 28px;
-  padding: 16px 20px;
-  border-radius: var(--radius-card);
-  border: var(--border-width-surface) solid var(--border-subtle);
-  background: var(--surface-panel);
-  font-size: var(--text-sm);
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-
-.recipe-boundary strong {
-  color: var(--text-primary);
-  font-weight: var(--font-weight-semibold);
+  margin: -24px 0 32px !important;
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+  color: var(--text-muted) !important;
 }
 </style>
