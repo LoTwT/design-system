@@ -656,6 +656,29 @@ async function verifyBrowserBehavior() {
     await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
 
     await page.setViewportSize({ height: 844, width: 1280 })
+    await page.keyboard.press("Control+k")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Tab")
+    const moreContrastCmdk = await page.evaluate(() =>
+      [".cmdk-esc", '.cmdk-row[data-active="true"]'].map((selector) => {
+        const el = document.querySelector(selector)
+        el.focus()
+        const style = getComputedStyle(el)
+        return {
+          boxShadow: style.boxShadow,
+          focusVisible: el.matches(":focus-visible"),
+          outlineWidth: style.outlineWidth,
+          selector,
+        }
+      }),
+    )
+    expect(
+      moreContrastCmdk.every(item => item.focusVisible && item.outlineWidth === "3px" && item.boxShadow === "none"),
+      `prefers-contrast: more must thicken SearchModal :focus-visible outlines to 3px without shadow; got ${JSON.stringify(moreContrastCmdk)}`,
+    )
+    await page.keyboard.press("Escape")
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
+
     await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "no-preference" })
 
     await page.locator("[data-search-trigger]").click()
@@ -714,11 +737,30 @@ async function verifyBrowserBehavior() {
       `SearchModal keyboard navigation must not dual-highlight hovered row and must stay 0s instant; got ${JSON.stringify(cmdkSingleHighlight)}`,
     )
 
+    const baselineCmdkEsc = await page.evaluate(() => {
+      const btn = document.querySelector(".cmdk-esc")
+      btn.focus()
+      const style = getComputedStyle(btn)
+      return {
+        boxShadow: style.boxShadow,
+        focusVisible: btn.matches(":focus-visible"),
+        outlineWidth: style.outlineWidth,
+      }
+    })
+    expect(
+      baselineCmdkEsc.focusVisible
+      && baselineCmdkEsc.outlineWidth === "2px"
+      && baselineCmdkEsc.boxShadow !== "none",
+      `SearchModal .cmdk-esc baseline :focus-visible must use 2px outline with shadow; got ${JSON.stringify(baselineCmdkEsc)}`,
+    )
+
     await page.keyboard.press("Escape")
     const cmdkClosing = await page.evaluate(() => {
       const dialog = document.querySelector("[data-search-dialog]")
+      const backdrop = getComputedStyle(dialog, "::backdrop")
       const panel = getComputedStyle(document.querySelector(".cmdk-panel"))
       return {
+        backdropDuration: backdrop.transitionDuration,
         htmlOverflow: getComputedStyle(document.documentElement).overflow,
         open: dialog.open,
         panelDurations: panel.transitionDuration.split(", ").map(v => v.trim()),
@@ -730,9 +772,10 @@ async function verifyBrowserBehavior() {
       cmdkClosing.open
       && cmdkClosing.state === "closing"
       && cmdkClosing.pointerEvents === "none"
+      && cmdkClosing.backdropDuration === "0.18s"
       && cmdkClosing.panelDurations.every(v => v === "0.18s")
       && cmdkClosing.htmlOverflow === "hidden",
-      `SearchModal Escape must transition through data-state="closing" before releasing scroll lock; got ${JSON.stringify(cmdkClosing)}`,
+      `SearchModal Escape must transition panel and ::backdrop through 0.18s data-state="closing" before releasing scroll lock; got ${JSON.stringify(cmdkClosing)}`,
     )
     await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
     const cmdkClosed = await page.evaluate(() => ({
@@ -855,6 +898,8 @@ async function verifyBrowserBehavior() {
     await page.locator("[data-drawer-trigger]").click()
     await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
     const drawerInitialOpen = await page.evaluate(() => {
+      const drawer = document.querySelector("[data-mobile-drawer]")
+      const backdrop = getComputedStyle(drawer, "::backdrop")
       const sheet = getComputedStyle(document.querySelector(".drawer-sheet"))
       const tab = getComputedStyle(document.querySelector(".drawer-tab"))
       const link = getComputedStyle(document.querySelector(".drawer-link"))
@@ -867,6 +912,8 @@ async function verifyBrowserBehavior() {
       const moonRect = moonEl.getBoundingClientRect()
       const section = document.querySelector(".drawer-section")
       return {
+        backdropDuration: backdrop.transitionDuration,
+        backdropFilter: backdrop.backdropFilter,
         centersAligned:
           Math.abs((sunRect.left + sunRect.width / 2) - (moonRect.left + moonRect.width / 2)) < 0.5
           && Math.abs((sunRect.top + sunRect.height / 2) - (moonRect.top + moonRect.height / 2)) < 0.5,
@@ -883,7 +930,9 @@ async function verifyBrowserBehavior() {
       }
     })
     expect(
-      drawerInitialOpen.sheetDurations[0] === "0.26s"
+      drawerInitialOpen.backdropFilter === "none"
+      && drawerInitialOpen.backdropDuration === "0.26s"
+      && drawerInitialOpen.sheetDurations[0] === "0.26s"
       && drawerInitialOpen.sheetDurations[1] === "0.34s"
       && drawerInitialOpen.tabDurations.every(v => v === "0.12s")
       && drawerInitialOpen.linkDurations.every(v => v === "0.12s")
@@ -918,8 +967,10 @@ async function verifyBrowserBehavior() {
     await page.keyboard.press("Escape")
     const drawerClosing = await page.evaluate(() => {
       const drawer = document.querySelector("[data-mobile-drawer]")
+      const backdrop = getComputedStyle(drawer, "::backdrop")
       const sheet = getComputedStyle(document.querySelector(".drawer-sheet"))
       return {
+        backdropDuration: backdrop.transitionDuration,
         htmlOverflow: getComputedStyle(document.documentElement).overflow,
         open: drawer.open,
         pointerEvents: sheet.pointerEvents,
@@ -931,9 +982,10 @@ async function verifyBrowserBehavior() {
       drawerClosing.open
       && drawerClosing.state === "closing"
       && drawerClosing.pointerEvents === "none"
+      && drawerClosing.backdropDuration === "0.18s"
       && drawerClosing.sheetDurations.every(v => v === "0.18s")
       && drawerClosing.htmlOverflow === "hidden",
-      `MobileDrawer Escape must transition through data-state="closing" before releasing scroll lock; got ${JSON.stringify(drawerClosing)}`,
+      `MobileDrawer Escape must transition sheet and ::backdrop through 0.18s data-state="closing" before releasing scroll lock; got ${JSON.stringify(drawerClosing)}`,
     )
     await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
     const drawerClosed = await page.evaluate(() => ({
@@ -1101,24 +1153,47 @@ async function verifyBrowserBehavior() {
     await page.setViewportSize({ height: 844, width: 1280 })
     await page.locator("[data-search-trigger]").click()
     await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
-    const reducedCmdk = await page.evaluate(() => {
-      const panel = getComputedStyle(document.querySelector(".cmdk-panel"))
+    const reducedCmdk = await page.evaluate(async () => {
+      const dialog = document.querySelector("[data-search-dialog]")
+      const backdrop = getComputedStyle(dialog, "::backdrop")
+      const panelEl = document.querySelector(".cmdk-panel")
+      const panel = getComputedStyle(panelEl)
       const kbd = getComputedStyle(document.querySelector(".cmdk-esc .kbd"))
-      return {
+      const snapshot = {
+        backdropDuration: backdrop.transitionDuration,
+        backdropProperty: backdrop.transitionProperty,
         kbdDurations: kbd.transitionDuration.split(", ").map(v => v.trim()),
         panelDuration: panel.transitionDuration,
         panelProperty: panel.transitionProperty,
         panelTransform: panel.transform,
       }
+      await Promise.all(dialog.getAnimations({ subtree: true }).map(anim => anim.finished.catch(() => {})))
+      return snapshot
     })
     expect(
-      reducedCmdk.panelTransform === "none"
+      reducedCmdk.backdropProperty === "opacity"
+      && reducedCmdk.backdropDuration === "0.12s"
+      && reducedCmdk.panelTransform === "none"
       && reducedCmdk.panelProperty === "opacity"
       && reducedCmdk.panelDuration === "0.12s"
       && reducedCmdk.kbdDurations.every(v => v === "0s"),
-      `prefers-reduced-motion: reduce must degrade SearchModal to 0.12s opacity fade with transform: none; got ${JSON.stringify(reducedCmdk)}`,
+      `prefers-reduced-motion: reduce must degrade SearchModal panel and ::backdrop to 0.12s opacity fade with transform: none; got ${JSON.stringify(reducedCmdk)}`,
     )
     await page.keyboard.press("Escape")
+    const reducedCmdkClosing = await page.evaluate(() => {
+      const dialog = document.querySelector("[data-search-dialog]")
+      return {
+        backdropDuration: getComputedStyle(dialog, "::backdrop").transitionDuration,
+        panelDuration: getComputedStyle(document.querySelector(".cmdk-panel")).transitionDuration,
+        state: dialog.getAttribute("data-state"),
+      }
+    })
+    expect(
+      reducedCmdkClosing.state === "closing"
+      && reducedCmdkClosing.backdropDuration === "0.12s"
+      && reducedCmdkClosing.panelDuration === "0.12s",
+      `prefers-reduced-motion: reduce SearchModal closing must keep 0.12s fade on panel and ::backdrop; got ${JSON.stringify(reducedCmdkClosing)}`,
+    )
     await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
     const reducedCmdkClosed = await page.evaluate(() => ({
       activeIsTrigger: document.activeElement?.hasAttribute("data-search-trigger") ?? false,
@@ -1133,11 +1208,15 @@ async function verifyBrowserBehavior() {
     await page.locator("[data-drawer-trigger]").click()
     await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
     await page.locator("#drawer-tab-recipes").click()
-    const reducedDrawer = await page.evaluate(() => {
+    const reducedDrawer = await page.evaluate(async () => {
+      const drawer = document.querySelector("[data-mobile-drawer]")
+      const backdrop = getComputedStyle(drawer, "::backdrop")
       const sheet = getComputedStyle(document.querySelector(".drawer-sheet"))
       const section = getComputedStyle(document.querySelector(".drawer-section"))
       const durations = selector => getComputedStyle(document.querySelector(selector)).transitionDuration.split(", ").map(v => v.trim())
-      return {
+      const snapshot = {
+        backdropDuration: backdrop.transitionDuration,
+        backdropProperty: backdrop.transitionProperty,
         linkDurations: durations(".drawer-link"),
         modeDurations: durations(".drawer-mode-btn"),
         sectionAnimationDuration: section.animationDuration,
@@ -1147,17 +1226,35 @@ async function verifyBrowserBehavior() {
         sheetTransform: sheet.transform,
         tabDurations: durations(".drawer-tab"),
       }
+      await Promise.all(drawer.getAnimations({ subtree: true }).map(anim => anim.finished.catch(() => {})))
+      return snapshot
     })
     expect(
-      reducedDrawer.sheetTransform === "none"
+      reducedDrawer.backdropProperty === "opacity"
+      && reducedDrawer.backdropDuration === "0.12s"
+      && reducedDrawer.sheetTransform === "none"
       && reducedDrawer.sheetProperty === "opacity"
       && reducedDrawer.sheetDuration === "0.12s"
       && reducedDrawer.sectionAnimationDuration === "0.12s"
       && reducedDrawer.sectionTransform === "none"
       && [reducedDrawer.tabDurations, reducedDrawer.linkDurations, reducedDrawer.modeDurations].every(list => list.every(v => v === "0s")),
-      `prefers-reduced-motion: reduce must degrade MobileDrawer and tab switch to 0.12s opacity fade with transform: none; got ${JSON.stringify(reducedDrawer)}`,
+      `prefers-reduced-motion: reduce must degrade MobileDrawer sheet, ::backdrop, and tab switch to 0.12s opacity fade with transform: none; got ${JSON.stringify(reducedDrawer)}`,
     )
     await page.keyboard.press("Escape")
+    const reducedDrawerClosing = await page.evaluate(() => {
+      const drawer = document.querySelector("[data-mobile-drawer]")
+      return {
+        backdropDuration: getComputedStyle(drawer, "::backdrop").transitionDuration,
+        sheetDuration: getComputedStyle(document.querySelector(".drawer-sheet")).transitionDuration,
+        state: drawer.getAttribute("data-state"),
+      }
+    })
+    expect(
+      reducedDrawerClosing.state === "closing"
+      && reducedDrawerClosing.backdropDuration === "0.12s"
+      && reducedDrawerClosing.sheetDuration === "0.12s",
+      `prefers-reduced-motion: reduce MobileDrawer closing must keep 0.12s fade on sheet and ::backdrop; got ${JSON.stringify(reducedDrawerClosing)}`,
+    )
     await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
     const reducedDrawerClosed = await page.evaluate(() => ({
       activeIsTrigger: document.activeElement?.hasAttribute("data-drawer-trigger") ?? false,
@@ -1166,6 +1263,119 @@ async function verifyBrowserBehavior() {
     expect(
       reducedDrawerClosed.htmlOverflow !== "hidden" && reducedDrawerClosed.activeIsTrigger,
       `prefers-reduced-motion: reduce MobileDrawer Escape must unlock scroll and restore focus; got ${JSON.stringify(reducedDrawerClosed)}`,
+    )
+
+    // 1d. Homepage & RecipeShowcase scoped :focus-visible contrast / forced-colors fallbacks
+    const readFocusedStyles = (selectors, withHighlight = false) =>
+      page.evaluate(({ list, probeHighlight }) => {
+        let highlightColor = null
+        if (probeHighlight) {
+          const probe = document.createElement("button")
+          probe.style.cssText = "outline: 2px solid Highlight"
+          document.body.append(probe)
+          highlightColor = getComputedStyle(probe).outlineColor
+          probe.remove()
+        }
+        const items = Object.fromEntries(list.map((selector) => {
+          const el = document.querySelector(selector)
+          el.focus()
+          const style = getComputedStyle(el)
+          return [selector, {
+            borderColor: style.borderColor,
+            boxShadow: style.boxShadow,
+            focusVisible: el.matches(":focus-visible"),
+            opacity: style.opacity,
+            outlineColor: style.outlineColor,
+            outlineStyle: style.outlineStyle,
+            outlineWidth: style.outlineWidth,
+          }]
+        }))
+        return { highlightColor, items }
+      }, { list: selectors, probeHighlight: withHighlight })
+
+    await page.setViewportSize({ height: 844, width: 1280 })
+    await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
+    await page.goto(`${origin}/`)
+    await page.evaluate(() => document.fonts.ready)
+    const homeFocusSelectors = [".install-cmd", ".panel-copy", ".band-link", ".switch", ".field input"]
+    const homeUnfocused = await page.evaluate(() => ({
+      inputBorderColor: getComputedStyle(document.querySelector(".field input")).borderColor,
+      panelCopyOpacity: getComputedStyle(document.querySelector(".panel-copy")).opacity,
+    }))
+    await page.keyboard.press("Tab")
+    const homeBaseFocus = await readFocusedStyles(homeFocusSelectors)
+    expect(
+      homeUnfocused.panelCopyOpacity === "0"
+      && homeFocusSelectors.every((selector) => {
+        const item = homeBaseFocus.items[selector]
+        return item.focusVisible && item.outlineStyle === "solid" && item.outlineWidth === "2px" && item.boxShadow !== "none"
+      })
+      && homeBaseFocus.items[".panel-copy"].opacity === "1"
+      && homeBaseFocus.items[".field input"].borderColor === homeBaseFocus.items[".field input"].outlineColor
+      && homeBaseFocus.items[".field input"].borderColor !== homeUnfocused.inputBorderColor,
+      `Homepage scoped :focus-visible baseline unexpected; got ${JSON.stringify({ homeUnfocused, homeBaseFocus })}`,
+    )
+
+    await page.emulateMedia({ colorScheme: "light", contrast: "more", forcedColors: "none", reducedMotion: "reduce" })
+    const homeMoreFocus = await readFocusedStyles(homeFocusSelectors)
+    expect(
+      homeFocusSelectors.every((selector) => {
+        const item = homeMoreFocus.items[selector]
+        return item.focusVisible && item.outlineWidth === "3px" && item.boxShadow === "none"
+      })
+      && homeMoreFocus.items[".panel-copy"].opacity === "1"
+      && homeMoreFocus.items[".field input"].borderColor === homeMoreFocus.items[".field input"].outlineColor
+      && homeMoreFocus.items[".field input"].borderColor !== homeUnfocused.inputBorderColor,
+      `Homepage prefers-contrast: more must thicken scoped :focus-visible outlines to 3px without shadow while preserving .panel-copy opacity and .field input border-color; got ${JSON.stringify(homeMoreFocus)}`,
+    )
+
+    await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "active", reducedMotion: "reduce" })
+    const homeForcedFocus = await readFocusedStyles(homeFocusSelectors, true)
+    expect(
+      homeForcedFocus.highlightColor !== homeBaseFocus.items[".install-cmd"].outlineColor
+      && homeFocusSelectors.every((selector) => {
+        const item = homeForcedFocus.items[selector]
+        return item.focusVisible && item.outlineWidth === "2px" && item.outlineColor === homeForcedFocus.highlightColor && item.boxShadow === "none"
+      })
+      && homeForcedFocus.items[".panel-copy"].opacity === "1",
+      `Homepage forced-colors: active must apply Highlight outline without shadow on scoped :focus-visible controls while keeping .panel-copy visible; got ${JSON.stringify(homeForcedFocus)}`,
+    )
+
+    await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
+    await page.goto(`${origin}/recipes/button`)
+    await page.locator('[data-recipe-showcase="button"]').waitFor({ state: "visible" })
+    const showcaseFocusSelectors = [".rs-tab", ".rs-copy"]
+    await page.keyboard.press("Tab")
+    const rsBaseFocus = await readFocusedStyles(showcaseFocusSelectors)
+    expect(
+      rsBaseFocus.items[".rs-tab"].focusVisible
+      && rsBaseFocus.items[".rs-tab"].outlineStyle === "solid"
+      && rsBaseFocus.items[".rs-tab"].outlineWidth === "2px"
+      && rsBaseFocus.items[".rs-copy"].focusVisible
+      && rsBaseFocus.items[".rs-copy"].outlineWidth === "2px"
+      && rsBaseFocus.items[".rs-copy"].boxShadow !== "none",
+      `RecipeShowcase scoped :focus-visible baseline unexpected; got ${JSON.stringify(rsBaseFocus)}`,
+    )
+
+    await page.emulateMedia({ colorScheme: "light", contrast: "more", forcedColors: "none", reducedMotion: "reduce" })
+    const rsMoreFocus = await readFocusedStyles(showcaseFocusSelectors)
+    expect(
+      showcaseFocusSelectors.every((selector) => {
+        const item = rsMoreFocus.items[selector]
+        return item.focusVisible && item.outlineWidth === "3px" && item.boxShadow === "none"
+      }),
+      `RecipeShowcase prefers-contrast: more must thicken .rs-tab and .rs-copy :focus-visible outlines to 3px without shadow; got ${JSON.stringify(rsMoreFocus)}`,
+    )
+
+    await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "active", reducedMotion: "reduce" })
+    const rsForcedFocus = await readFocusedStyles(showcaseFocusSelectors, true)
+    expect(
+      rsForcedFocus.highlightColor !== rsBaseFocus.items[".rs-copy"].outlineColor
+      && showcaseFocusSelectors.every((selector) => {
+        const item = rsForcedFocus.items[selector]
+        return item.focusVisible && item.outlineWidth === "2px" && item.outlineColor === rsForcedFocus.highlightColor && item.boxShadow === "none"
+      }),
+      `RecipeShowcase forced-colors: active must apply Highlight outline without shadow on .rs-tab and .rs-copy :focus-visible; got ${JSON.stringify(rsForcedFocus)}`,
     )
 
     await page.setViewportSize({ height: 844, width: 1280 })

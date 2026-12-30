@@ -388,8 +388,10 @@ function saveDemo() {
   transition: var(--transition-interactive);
 }
 
-.install-cmd:hover {
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .install-cmd:hover {
+    border-color: var(--border-strong);
+  }
 }
 
 .install-cmd:focus-visible {
@@ -453,15 +455,20 @@ function saveDemo() {
   transition: opacity var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
 
-.setup-panel__body:hover .panel-copy,
 .setup-panel__body:focus-within .panel-copy,
 .panel-copy:focus-visible {
   opacity: 1;
 }
 
-.panel-copy:hover {
-  color: var(--text-primary);
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .setup-panel__body:hover .panel-copy {
+    opacity: 1;
+  }
+
+  .panel-copy:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
 }
 
 .panel-copy:focus-visible {
@@ -858,6 +865,28 @@ function saveDemo() {
   .controls-col,
   .controls-foot {
     padding: 24px 20px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .install-cmd:focus-visible,
+  .panel-copy:focus-visible,
+  .band-link:focus-visible,
+  .field input:focus-visible,
+  .switch:focus-visible {
+    outline-width: 3px;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .install-cmd:focus-visible,
+  .panel-copy:focus-visible,
+  .band-link:focus-visible,
+  .field input:focus-visible,
+  .switch:focus-visible {
+    outline-color: Highlight;
+    box-shadow: none;
   }
 }
 
