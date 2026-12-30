@@ -774,6 +774,83 @@ async function verifyBrowserBehavior() {
     await page.keyboard.press("Escape")
     await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
 
+    const cmdkEnteringImmediateClose = await page.evaluate(async () => {
+      const trigger = document.querySelector("[data-search-trigger]")
+      const dialog = document.querySelector("[data-search-dialog]")
+      trigger.focus()
+      trigger.click()
+      await Promise.resolve()
+      const duringEntering = {
+        open: dialog.open,
+        state: dialog.getAttribute("data-state"),
+      }
+      dialog.querySelector(".cmdk-esc").click()
+      await Promise.resolve()
+      return {
+        afterClose: {
+          activeIsTrigger: document.activeElement === trigger,
+          htmlOverflow: getComputedStyle(document.documentElement).overflow,
+          open: dialog.open,
+          state: dialog.getAttribute("data-state"),
+        },
+        duringEntering,
+      }
+    })
+    expect(
+      cmdkEnteringImmediateClose.duringEntering.open
+      && cmdkEnteringImmediateClose.duringEntering.state === "entering"
+      && !cmdkEnteringImmediateClose.afterClose.open
+      && cmdkEnteringImmediateClose.afterClose.state === "closed"
+      && cmdkEnteringImmediateClose.afterClose.htmlOverflow !== "hidden"
+      && cmdkEnteringImmediateClose.afterClose.activeIsTrigger,
+      `Closing dialog during "entering" before rAF must close synchronously without phantom scroll lock; got ${JSON.stringify(cmdkEnteringImmediateClose)}`,
+    )
+
+    await page.locator("[data-search-trigger]").click()
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Escape")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "closing")
+    await page.keyboard.press("Escape")
+    const doubleEscClosed = await page.evaluate(() => {
+      const dialog = document.querySelector("[data-search-dialog]")
+      return {
+        activeIsTrigger: document.activeElement?.hasAttribute("data-search-trigger") ?? false,
+        htmlOverflow: getComputedStyle(document.documentElement).overflow,
+        open: dialog.open,
+        state: dialog.getAttribute("data-state"),
+      }
+    })
+    expect(
+      !doubleEscClosed.open
+      && doubleEscClosed.state === "closed"
+      && doubleEscClosed.htmlOverflow !== "hidden"
+      && doubleEscClosed.activeIsTrigger,
+      `Chromium double-Escape must force-close immediately, sync data-state="closed", and unlock scroll; got ${JSON.stringify(doubleEscClosed)}`,
+    )
+
+    // Exhaust any remaining history user-activation budget, then open synthetically so
+    // the very first Escape is uncancelable (cancelable: false) while isOpen === true.
+    await page.keyboard.press("Escape")
+    await page.evaluate(() => document.querySelector("[data-search-trigger]").click())
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Escape")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "closed")
+    const uncancelableEscReset = await page.evaluate(() => ({
+      htmlOverflow: getComputedStyle(document.documentElement).overflow,
+      open: document.querySelector("[data-search-dialog]").open,
+      state: document.querySelector("[data-search-dialog]").getAttribute("data-state"),
+    }))
+    expect(
+      !uncancelableEscReset.open
+      && uncancelableEscReset.state === "closed"
+      && uncancelableEscReset.htmlOverflow !== "hidden",
+      `Uncancelable Escape (@close -> handleNativeForceClose) must sync data-state="closed" and unlock scroll; got ${JSON.stringify(uncancelableEscReset)}`,
+    )
+    await page.keyboard.press("Control+k")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Escape")
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
+
     await page.setViewportSize({ height: 844, width: 375 })
     await page.locator("[data-drawer-trigger]").click()
     await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
@@ -881,11 +958,12 @@ async function verifyBrowserBehavior() {
     )
     await page.keyboard.press("Control+k")
     await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
-    await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
     const drawerToSearchMutex = await page.evaluate(() => {
       const searchDialog = document.querySelector("[data-search-dialog]")
+      const drawerDialog = document.querySelector("[data-mobile-drawer]")
       return {
-        drawerOpen: document.querySelector("[data-mobile-drawer]").open,
+        drawerOpen: drawerDialog.open,
+        drawerState: drawerDialog.getAttribute("data-state"),
         focusOnSearchInput: document.activeElement === searchDialog.querySelector("input"),
         openDialogCount: document.querySelectorAll("dialog[open]").length,
         searchOpen: searchDialog.open,
@@ -895,26 +973,129 @@ async function verifyBrowserBehavior() {
       drawerToSearchMutex.openDialogCount === 1
       && drawerToSearchMutex.searchOpen
       && !drawerToSearchMutex.drawerOpen
+      && drawerToSearchMutex.drawerState === "closed"
       && drawerToSearchMutex.focusOnSearchInput,
-      `Opening SearchModal while MobileDrawer is open must close MobileDrawer without dual Top Layer dialogs; got ${JSON.stringify(drawerToSearchMutex)}`,
+      `Opening SearchModal while MobileDrawer is open must close MobileDrawer synchronously without dual Top Layer dialogs; got ${JSON.stringify(drawerToSearchMutex)}`,
     )
 
     await page.evaluate(() => document.querySelector("[data-drawer-trigger]").click())
     await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
-    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
-    const searchToDrawerMutex = await page.evaluate(() => ({
-      drawerOpen: document.querySelector("[data-mobile-drawer]").open,
-      openDialogCount: document.querySelectorAll("dialog[open]").length,
-      searchOpen: document.querySelector("[data-search-dialog]").open,
-    }))
+    const searchToDrawerMutex = await page.evaluate(() => {
+      const searchDialog = document.querySelector("[data-search-dialog]")
+      const drawerDialog = document.querySelector("[data-mobile-drawer]")
+      return {
+        drawerOpen: drawerDialog.open,
+        openDialogCount: document.querySelectorAll("dialog[open]").length,
+        searchOpen: searchDialog.open,
+        searchState: searchDialog.getAttribute("data-state"),
+      }
+    })
     expect(
       searchToDrawerMutex.openDialogCount === 1
       && searchToDrawerMutex.drawerOpen
-      && !searchToDrawerMutex.searchOpen,
-      `Opening MobileDrawer while SearchModal is open must close SearchModal; got ${JSON.stringify(searchToDrawerMutex)}`,
+      && !searchToDrawerMutex.searchOpen
+      && searchToDrawerMutex.searchState === "closed",
+      `Opening MobileDrawer while SearchModal is open must close SearchModal synchronously; got ${JSON.stringify(searchToDrawerMutex)}`,
+    )
+
+    await page.keyboard.press("Control+k")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    const pingPongSearchBack = await page.evaluate(() => {
+      const searchDialog = document.querySelector("[data-search-dialog]")
+      const drawerDialog = document.querySelector("[data-mobile-drawer]")
+      const panelRect = searchDialog.querySelector(".cmdk-panel").getBoundingClientRect()
+      const hitEl = document.elementFromPoint(
+        panelRect.left + panelRect.width / 2,
+        panelRect.top + panelRect.height / 2,
+      )
+      return {
+        centerHitInsideSearch: Boolean(hitEl && searchDialog.contains(hitEl)),
+        drawerOpen: drawerDialog.open,
+        drawerState: drawerDialog.getAttribute("data-state"),
+        focusOnSearchInput: document.activeElement === searchDialog.querySelector("input"),
+        openDialogCount: document.querySelectorAll("dialog[open]").length,
+        searchOpen: searchDialog.open,
+      }
+    })
+    expect(
+      pingPongSearchBack.openDialogCount === 1
+      && pingPongSearchBack.searchOpen
+      && !pingPongSearchBack.drawerOpen
+      && pingPongSearchBack.drawerState === "closed"
+      && pingPongSearchBack.focusOnSearchInput
+      && pingPongSearchBack.centerHitInsideSearch,
+      `Rapid Search -> Drawer -> Search switch must keep SearchModal topmost, interactive, and focused; got ${JSON.stringify(pingPongSearchBack)}`,
     )
     await page.keyboard.press("Escape")
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
+
+    await page.locator("[data-search-trigger]").click()
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Escape")
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur()
+    })
+    await page.keyboard.press("Control+k")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.evaluate(() => document.querySelector("[data-drawer-trigger]").click())
+    await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
+    await page.keyboard.press("Escape")
     await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
+    const postUntriggeredHandoffFocus = await page.evaluate(() => ({
+      activeIsBody: document.activeElement === document.body,
+      activeIsStaleSearchTrigger: document.activeElement?.hasAttribute("data-search-trigger") ?? false,
+    }))
+    expect(
+      postUntriggeredHandoffFocus.activeIsBody && !postUntriggeredHandoffFocus.activeIsStaleSearchTrigger,
+      `Cross-dialog switch after untriggered Ctrl+K open must not restore stale focus from an earlier session; got ${JSON.stringify(postUntriggeredHandoffFocus)}`,
+    )
+
+    await page.keyboard.press("Control+k")
+    await page.waitForFunction(() => document.querySelector("[data-search-dialog]")?.getAttribute("data-state") === "open")
+    await page.locator("[data-search-dialog] input").fill("colors")
+    await page.locator(".cmdk-row", { hasText: "/tokens/colors" }).click()
+    await page.waitForFunction(() => window.location.pathname === "/tokens/colors")
+    await page.locator("[data-search-dialog]").waitFor({ state: "hidden" })
+    const searchNavClose = await page.evaluate(() => {
+      const dialog = document.querySelector("[data-search-dialog]")
+      return {
+        htmlOverflow: getComputedStyle(document.documentElement).overflow,
+        open: dialog.open,
+        pathname: window.location.pathname,
+        state: dialog.getAttribute("data-state"),
+      }
+    })
+    expect(
+      searchNavClose.pathname === "/tokens/colors"
+      && !searchNavClose.open
+      && searchNavClose.state === "closed"
+      && searchNavClose.htmlOverflow !== "hidden",
+      `Clicking .cmdk-row route navigation must close SearchModal and unlock scroll; got ${JSON.stringify(searchNavClose)}`,
+    )
+
+    await page.locator("[data-drawer-trigger]").click()
+    await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
+    await page.locator('.drawer-link[href="/guide/getting-started"]').click()
+    await page.waitForFunction(() => window.location.pathname === "/guide/getting-started")
+    await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
+    const drawerNavClose = await page.evaluate(() => {
+      const drawer = document.querySelector("[data-mobile-drawer]")
+      return {
+        htmlOverflow: getComputedStyle(document.documentElement).overflow,
+        open: drawer.open,
+        pathname: window.location.pathname,
+        state: drawer.getAttribute("data-state"),
+      }
+    })
+    expect(
+      drawerNavClose.pathname === "/guide/getting-started"
+      && !drawerNavClose.open
+      && drawerNavClose.state === "closed"
+      && drawerNavClose.htmlOverflow !== "hidden",
+      `Clicking .drawer-link route navigation must close MobileDrawer and unlock scroll; got ${JSON.stringify(drawerNavClose)}`,
+    )
 
     await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
     await page.setViewportSize({ height: 844, width: 1280 })

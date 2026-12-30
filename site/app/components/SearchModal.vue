@@ -41,6 +41,7 @@ async function ensureIndex() {
 
 const {
   state: dialogState,
+  handleCancel,
   handleNativeForceClose,
   handleBackdropClick,
 } = useAnimatedDialog({
@@ -181,7 +182,7 @@ onBeforeUnmount(() => {
     aria-label="Search documentation"
     data-search-dialog
     :data-state="dialogState"
-    @cancel.prevent="close"
+    @cancel="handleCancel"
     @close="handleNativeForceClose"
     @click="handleBackdropClick"
   >

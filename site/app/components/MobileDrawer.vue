@@ -23,6 +23,7 @@ const visibleGroups = computed(() =>
 
 const {
   state: dialogState,
+  handleCancel,
   handleNativeForceClose,
   handleBackdropClick,
 } = useAnimatedDialog({
@@ -99,7 +100,7 @@ watch(() => route.path, (path) => {
     aria-label="Site navigation"
     data-mobile-drawer
     :data-state="dialogState"
-    @cancel.prevent="close"
+    @cancel="handleCancel"
     @close="handleNativeForceClose"
     @click="handleBackdropClick"
   >

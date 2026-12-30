@@ -1,5 +1,5 @@
 import type { Ref } from "vue"
-import { onBeforeUnmount, ref, watch } from "vue"
+import { onBeforeUnmount, onMounted, ref, watch } from "vue"
 
 export type DialogMotionState = "closed" | "entering" | "open" | "closing"
 
@@ -12,9 +12,14 @@ export interface UseAnimatedDialogOptions {
   onAfterOpen?: () => void
 }
 
+interface AnimatedDialogController {
+  isNativeOpen: () => boolean
+  forceCloseForHandoff: () => HTMLElement | null
+}
+
 const EXIT_FALLBACK_MS = 220
 
-let lastExternalTrigger: WeakRef<HTMLElement> | null = null
+const activeDialogControllers = new Set<AnimatedDialogController>()
 
 export function useAnimatedDialog(options: UseAnimatedDialogOptions) {
   const { isOpen, close, dialogEl, panelEl, onBeforeOpen, onAfterOpen } = options
@@ -42,18 +47,75 @@ export function useAnimatedDialog(options: UseAnimatedDialogOptions) {
       dialogEl.value.dataset.state = next
   }
 
-  function captureTrigger() {
-    if (typeof document === "undefined")
+  function restoreTriggerFocus(savedTrigger: HTMLElement | null, dialog: HTMLDialogElement | null) {
+    if (typeof document === "undefined" || !savedTrigger)
       return
+    if (
+      savedTrigger.isConnected
+      && savedTrigger.getClientRects().length > 0
+      && (document.activeElement === document.body
+        || document.activeElement === document.documentElement
+        || (dialog ? dialog.contains(document.activeElement) : false))
+    ) {
+      savedTrigger.focus({ preventScroll: true })
+    }
+  }
+
+  function forceCloseForHandoff(): HTMLElement | null {
+    const dialog = dialogEl.value
+    const savedTrigger = triggerEl
+    triggerEl = null
+    runId += 1
+    clearPending()
+    setState("closed")
+    if (dialog?.open)
+      dialog.close()
+    if (isOpen.value)
+      close()
+    return savedTrigger
+  }
+
+  const controller: AnimatedDialogController = {
+    isNativeOpen: () => Boolean(dialogEl.value?.open),
+    forceCloseForHandoff,
+  }
+
+  onMounted(() => {
+    activeDialogControllers.add(controller)
+  })
+
+  function closeOtherOpenDialogs(): { occurred: boolean, trigger: HTMLElement | null } {
+    let occurred = false
+    let inheritedTrigger: HTMLElement | null = null
+    for (const other of activeDialogControllers) {
+      if (other !== controller && other.isNativeOpen()) {
+        const otherTrigger = other.forceCloseForHandoff()
+        if (!occurred) {
+          occurred = true
+          inheritedTrigger = otherTrigger
+        }
+      }
+    }
+    return { occurred, trigger: inheritedTrigger }
+  }
+
+  function captureTrigger(handoff: { occurred: boolean, trigger: HTMLElement | null }) {
+    if (handoff.occurred) {
+      triggerEl = handoff.trigger
+      return
+    }
+    if (typeof document === "undefined") {
+      triggerEl = null
+      return
+    }
     const active = document.activeElement
-    if (active instanceof HTMLElement && active !== document.body && active !== document.documentElement) {
-      if (!active.closest("dialog")) {
-        lastExternalTrigger = new WeakRef(active)
-        triggerEl = active
-      }
-      else {
-        triggerEl = lastExternalTrigger?.deref() ?? null
-      }
+    if (
+      active instanceof HTMLElement
+      && active !== document.body
+      && active !== document.documentElement
+      && !active.closest("dialog")
+    ) {
+      triggerEl = active
     }
     else {
       triggerEl = null
@@ -64,37 +126,10 @@ export function useAnimatedDialog(options: UseAnimatedDialogOptions) {
     const savedTrigger = triggerEl
     triggerEl = null
 
-    const activeBeforeClose = typeof document !== "undefined" && document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null
-    const activeInOtherDialog = Boolean(
-      activeBeforeClose
-      && !dialog.contains(activeBeforeClose)
-      && activeBeforeClose.closest("dialog[open]"),
-    )
-
     if (dialog.open)
       dialog.close()
 
-    if (typeof document === "undefined")
-      return
-
-    if (activeInOtherDialog && activeBeforeClose && activeBeforeClose.isConnected) {
-      if (document.activeElement !== activeBeforeClose)
-        activeBeforeClose.focus({ preventScroll: true })
-      return
-    }
-
-    if (
-      savedTrigger
-      && savedTrigger.isConnected
-      && savedTrigger.getClientRects().length > 0
-      && (document.activeElement === document.body
-        || document.activeElement === document.documentElement
-        || dialog.contains(document.activeElement))
-    ) {
-      savedTrigger.focus({ preventScroll: true })
-    }
+    restoreTriggerFocus(savedTrigger, dialog)
   }
 
   watch(isOpen, (open) => {
@@ -106,6 +141,7 @@ export function useAnimatedDialog(options: UseAnimatedDialogOptions) {
     clearPending()
 
     if (open) {
+      const handoff = closeOtherOpenDialogs()
       onBeforeOpen?.()
 
       if (dialog.open) {
@@ -114,7 +150,7 @@ export function useAnimatedDialog(options: UseAnimatedDialogOptions) {
         return
       }
 
-      captureTrigger()
+      captureTrigger(handoff)
       setState("entering")
       dialog.showModal()
       void dialog.offsetWidth
@@ -131,9 +167,9 @@ export function useAnimatedDialog(options: UseAnimatedDialogOptions) {
       return
     }
 
-    if (!dialog.open) {
+    if (!dialog.open || state.value === "entering") {
       setState("closed")
-      triggerEl = null
+      closeNativeAndRestoreFocus(dialog)
       return
     }
 
@@ -169,16 +205,29 @@ export function useAnimatedDialog(options: UseAnimatedDialogOptions) {
     void Promise.allSettled(animations.map(animation => animation.finished)).then(finalizeClose)
   })
 
+  function handleCancel(event: Event) {
+    if (isOpen.value && event.cancelable) {
+      event.preventDefault()
+      close()
+      return
+    }
+    runId += 1
+    clearPending()
+    setState("closed")
+  }
+
   function handleNativeForceClose() {
     const dialog = dialogEl.value
     if (dialog?.open)
       return
+    const savedTrigger = triggerEl
+    triggerEl = null
     runId += 1
     clearPending()
     setState("closed")
-    triggerEl = null
     if (isOpen.value)
       close()
+    restoreTriggerFocus(savedTrigger, dialog)
   }
 
   function handleBackdropClick(event: MouseEvent) {
@@ -187,12 +236,15 @@ export function useAnimatedDialog(options: UseAnimatedDialogOptions) {
   }
 
   onBeforeUnmount(() => {
+    activeDialogControllers.delete(controller)
+    triggerEl = null
     runId += 1
     clearPending()
   })
 
   return {
     state,
+    handleCancel,
     handleNativeForceClose,
     handleBackdropClick,
   }
