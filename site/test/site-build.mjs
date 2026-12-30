@@ -249,6 +249,161 @@ async function verifyBrowserBehavior() {
     await page.locator("[data-appearance-toggle]").click()
     await page.waitForFunction(() => !document.documentElement.classList.contains("dark"))
 
+    // 1b. Shell motion, dual-icon Paper/Ink toggle, and forced-colors fallbacks
+    await page.goto(`${origin}/guide/getting-started`)
+    await page.evaluate(() => document.fonts.ready)
+    await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
+    const reducedShell = await page.evaluate(() => {
+      const durations = selector =>
+        getComputedStyle(document.querySelector(selector)).transitionDuration.split(", ").map(item => item.trim())
+      const sun = getComputedStyle(document.querySelector("[data-appearance-toggle] .appearance-icon--sun"))
+      const moon = getComputedStyle(document.querySelector("[data-appearance-toggle] .appearance-icon--moon"))
+      return {
+        iconBtn: durations("[data-appearance-toggle]"),
+        navLink: durations(".nav-link"),
+        nextCard: durations(".next-card"),
+        sunDuration: sun.transitionDuration.split(", ").map(item => item.trim()),
+        moonDuration: moon.transitionDuration.split(", ").map(item => item.trim()),
+        sunTransform: sun.transform,
+        moonTransform: moon.transform,
+      }
+    })
+    expect(
+      [
+        reducedShell.iconBtn,
+        reducedShell.navLink,
+        reducedShell.nextCard,
+        reducedShell.sunDuration,
+        reducedShell.moonDuration,
+      ].every(list => list.every(value => value === "0s"))
+      && reducedShell.sunTransform === "none"
+      && reducedShell.moonTransform === "none",
+      `prefers-reduced-motion: reduce must zero shell control and appearance icon transitions; got ${JSON.stringify(reducedShell)}`,
+    )
+
+    await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "no-preference" })
+    const paperBeforeToggle = await page.evaluate(() => {
+      const durations = selector =>
+        getComputedStyle(document.querySelector(selector)).transitionDuration.split(", ").map(item => item.trim())
+      const sun = getComputedStyle(document.querySelector("[data-appearance-toggle] .appearance-icon--sun"))
+      const moon = getComputedStyle(document.querySelector("[data-appearance-toggle] .appearance-icon--moon"))
+      const body = getComputedStyle(document.body)
+      return {
+        iconBtn: durations("[data-appearance-toggle]"),
+        searchBtn: durations(".search-btn"),
+        navLink: durations(".nav-link"),
+        nextCard: durations(".next-card"),
+        iconDuration: sun.transitionDuration.split(", ").map(item => item.trim()),
+        sunOpacity: sun.opacity,
+        moonOpacity: moon.opacity,
+        htmlTransition: getComputedStyle(document.documentElement).transitionDuration,
+        bodyTransition: body.transitionDuration,
+        bodyBg: body.backgroundColor,
+        bodyFg: body.color,
+      }
+    })
+    expect(
+      [paperBeforeToggle.iconBtn, paperBeforeToggle.searchBtn, paperBeforeToggle.navLink, paperBeforeToggle.nextCard]
+        .every(list => list.every(value => value === "0.12s"))
+        && paperBeforeToggle.iconDuration.every(value => value === "0.18s"),
+      `prefers-reduced-motion: no-preference must enable 0.12s shell control and 0.18s appearance icon transitions; got ${JSON.stringify(paperBeforeToggle)}`,
+    )
+    expect(
+      paperBeforeToggle.moonOpacity === "1" && paperBeforeToggle.sunOpacity === "0",
+      `Paper mode must show Moon and hide Sun; got ${JSON.stringify(paperBeforeToggle)}`,
+    )
+
+    await page.locator("[data-appearance-toggle]").click()
+    const inkImmediate = await page.evaluate(async () => {
+      const body = getComputedStyle(document.body)
+      const immediateBg = body.backgroundColor
+      const immediateFg = body.color
+      const toggle = document.querySelector("[data-appearance-toggle]")
+      await Promise.all(toggle.getAnimations({ subtree: true }).map(anim => anim.finished.catch(() => {})))
+      const sun = getComputedStyle(toggle.querySelector(".appearance-icon--sun"))
+      const moon = getComputedStyle(toggle.querySelector(".appearance-icon--moon"))
+      return {
+        isDark: document.documentElement.classList.contains("dark"),
+        immediateBg,
+        immediateFg,
+        sunOpacity: sun.opacity,
+        moonOpacity: moon.opacity,
+      }
+    })
+    expect(
+      inkImmediate.isDark
+      && paperBeforeToggle.htmlTransition === "0s"
+      && paperBeforeToggle.bodyTransition === "0s"
+      && inkImmediate.immediateBg !== paperBeforeToggle.bodyBg
+      && inkImmediate.immediateFg !== paperBeforeToggle.bodyFg,
+      `Paper <-> Ink page canvas and text colors must switch instantaneously without page-wide transition; got ${JSON.stringify({ paperBeforeToggle, inkImmediate })}`,
+    )
+    expect(
+      inkImmediate.sunOpacity === "1" && inkImmediate.moonOpacity === "0",
+      `Ink mode must settle on Sun visible and Moon hidden; got ${JSON.stringify(inkImmediate)}`,
+    )
+
+    await page.locator("[data-appearance-toggle]").click()
+    await page.evaluate(async () => {
+      const toggle = document.querySelector("[data-appearance-toggle]")
+      await Promise.all(toggle.getAnimations({ subtree: true }).map(anim => anim.finished.catch(() => {})))
+    })
+
+    await page.keyboard.press("Tab")
+    await page.locator("[data-appearance-toggle]").focus()
+    const normalA11yBaseline = await page.evaluate(() => {
+      const activeNav = getComputedStyle(document.querySelector('.nav-link[data-active="true"]'))
+      const toggleEl = document.querySelector("[data-appearance-toggle]")
+      const toggleStyle = getComputedStyle(toggleEl)
+      return {
+        activeNavOutlineStyle: activeNav.outlineStyle,
+        toggleFocusVisible: toggleEl.matches(":focus-visible"),
+        toggleBoxShadow: toggleStyle.boxShadow,
+      }
+    })
+    expect(
+      normalA11yBaseline.activeNavOutlineStyle === "none"
+      && normalA11yBaseline.toggleFocusVisible
+      && normalA11yBaseline.toggleBoxShadow !== "none",
+      `Baseline focus-visible and active nav state unexpected before forced-colors; got ${JSON.stringify(normalA11yBaseline)}`,
+    )
+
+    await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "active", reducedMotion: "no-preference" })
+    const forcedA11y = await page.evaluate(() => {
+      const probe = document.createElement("button")
+      probe.style.cssText = "outline: 2px solid Highlight"
+      document.body.append(probe)
+      const highlightColor = getComputedStyle(probe).outlineColor
+      probe.remove()
+
+      const activeNav = getComputedStyle(document.querySelector('.nav-link[data-active="true"]'))
+      const toggleEl = document.querySelector("[data-appearance-toggle]")
+      const toggleStyle = getComputedStyle(toggleEl)
+      return {
+        highlightColor,
+        activeNavOutlineStyle: activeNav.outlineStyle,
+        activeNavOutlineWidth: activeNav.outlineWidth,
+        activeNavOutlineColor: activeNav.outlineColor,
+        toggleFocusVisible: toggleEl.matches(":focus-visible"),
+        toggleOutlineColor: toggleStyle.outlineColor,
+        toggleBoxShadow: toggleStyle.boxShadow,
+      }
+    })
+    expect(
+      forcedA11y.activeNavOutlineStyle === "solid"
+      && Number.parseFloat(forcedA11y.activeNavOutlineWidth) >= 1
+      && forcedA11y.activeNavOutlineColor === forcedA11y.highlightColor,
+      `forced-colors: active must render a visible Highlight outline on .nav-link[data-active="true"]; got ${JSON.stringify(forcedA11y)}`,
+    )
+    expect(
+      forcedA11y.toggleFocusVisible
+      && forcedA11y.toggleBoxShadow === "none"
+      && forcedA11y.toggleOutlineColor === forcedA11y.highlightColor,
+      `forced-colors: active must strip box-shadow and use Highlight outline on .icon-btn:focus-visible; got ${JSON.stringify(forcedA11y)}`,
+    )
+
+    await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
+
     // Responsive overflow across all routes (1280px, 768px, 375px) + 320px homepage + mobile drawer
     const allLiveRoutes = [
       "/",

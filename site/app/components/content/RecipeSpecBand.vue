@@ -266,10 +266,13 @@ const parsedNotes = computed(() =>
   text-decoration: underline;
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
+  transition: color var(--motion-duration-feedback) var(--ease-standard);
 }
 
-.rs-token-link:hover {
-  color: var(--text-accent-hover);
+@media (hover: hover) {
+  .rs-token-link:hover {
+    color: var(--text-accent-hover);
+  }
 }
 
 .rs-spec-list {
@@ -306,6 +309,12 @@ const parsedNotes = computed(() =>
   .rs-spec-band {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-token-link {
+    transition-duration: 0s;
   }
 }
 </style>

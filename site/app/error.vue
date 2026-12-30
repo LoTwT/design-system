@@ -81,9 +81,18 @@ useSeoMeta({
   color: var(--text-secondary);
   text-decoration: underline;
   text-underline-offset: 3px;
+  transition: color var(--motion-duration-feedback) var(--ease-standard);
 }
 
-.quiet-link:hover {
-  color: var(--text-primary);
+@media (hover: hover) {
+  .quiet-link:hover {
+    color: var(--text-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiet-link {
+    transition-duration: 0s;
+  }
 }
 </style>

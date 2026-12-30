@@ -318,10 +318,13 @@ async function handleCopy() {
   color: var(--text-muted);
   cursor: pointer;
   touch-action: manipulation;
+  transition: color var(--motion-duration-feedback) var(--ease-standard);
 }
 
-.rs-tab:hover {
-  color: var(--text-primary);
+@media (hover: hover) {
+  .rs-tab:hover {
+    color: var(--text-primary);
+  }
 }
 
 .rs-tab[data-active="true"] {
@@ -388,9 +391,11 @@ async function handleCopy() {
   transition: color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
 
-.rs-copy:hover {
-  color: var(--text-primary);
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .rs-copy:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
 }
 
 .rs-copy:focus-visible {
@@ -436,6 +441,7 @@ async function handleCopy() {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .rs-tab,
   .rs-copy {
     transition-duration: 0s;
   }

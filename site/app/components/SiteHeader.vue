@@ -63,8 +63,10 @@ const { open: openDrawer } = useMobileDrawer()
           data-appearance-toggle
           @click="toggle"
         >
-          <Sun v-if="isDark" :size="18" aria-hidden="true" />
-          <Moon v-else :size="18" aria-hidden="true" />
+          <span class="appearance-icon-stack" aria-hidden="true">
+            <Sun :size="18" class="appearance-icon appearance-icon--sun" aria-hidden="true" />
+            <Moon :size="18" class="appearance-icon appearance-icon--moon" aria-hidden="true" />
+          </span>
         </button>
       </div>
     </div>
