@@ -1389,6 +1389,74 @@ async function verifyBrowserBehavior() {
     // 1e. Top-nav underline, desktop sidebar pill + section entrance, and doc prose motion
     await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "no-preference" })
     try {
+      const readKeyframesRule = name => page.evaluate((targetName) => {
+        const collect = (rules) => {
+          for (const rule of rules) {
+            if (typeof CSSKeyframesRule !== "undefined" && rule instanceof CSSKeyframesRule && rule.name === targetName) {
+              return [...rule.cssRules].map(frame => ({
+                keyText: frame.keyText,
+                transform: frame.style.transform || "",
+              }))
+            }
+            if ("cssRules" in rule && rule.cssRules) {
+              const found = collect(rule.cssRules)
+              if (found)
+                return found
+            }
+          }
+          return null
+        }
+        for (const sheet of document.styleSheets) {
+          let rules
+          try {
+            rules = sheet.cssRules
+          }
+          catch {
+            continue
+          }
+          const found = collect(rules)
+          if (found)
+            return found
+        }
+        return null
+      }, name)
+
+      // Cold load on "/" followed by first client navigation into a doc page must trigger 260ms + 6px doc-prose slide entrance
+      await page.goto(`${origin}/`)
+      await page.evaluate(() => document.fonts.ready)
+      await page.locator('.top-nav a[href="/guide/getting-started"]').click()
+      await page.waitForFunction(() =>
+        window.location.pathname === "/guide/getting-started"
+        && document.querySelector("article.doc-prose h1")?.textContent?.trim() === "Getting started"
+        && document.querySelector("article.doc-prose")?.getAttribute("data-enter") === "slide",
+      )
+      const coldHomeToDoc = await page.evaluate(async () => {
+        const prose = document.querySelector("article.doc-prose")
+        const style = getComputedStyle(prose)
+        await Promise.all(prose.getAnimations().map(a => a.finished.catch(() => {})))
+        return {
+          animationDuration: style.animationDuration,
+          animationName: style.animationName,
+          enter: prose.getAttribute("data-enter"),
+        }
+      })
+      const docProseInKeyframes = await readKeyframesRule("doc-prose-in")
+      const docProseFadeKeyframes = await readKeyframesRule("doc-prose-fade")
+      const sidebarSectionInKeyframes = await readKeyframesRule("sidebar-section-in")
+      const docProseInHas6px = Array.isArray(docProseInKeyframes)
+        && docProseInKeyframes.some(frame => /translateY\(\s*6px\s*\)/i.test(frame.transform))
+      const docProseFadeIsOpacityOnly = Array.isArray(docProseFadeKeyframes)
+        && docProseFadeKeyframes.every(frame => !frame.transform || frame.transform === "none")
+      const sidebarSectionInHas6px = Array.isArray(sidebarSectionInKeyframes)
+        && sidebarSectionInKeyframes.some(frame => /translateY\(\s*6px\s*\)/i.test(frame.transform))
+      expect(
+        coldHomeToDoc.enter === "slide"
+        && coldHomeToDoc.animationName === "doc-prose-in"
+        && coldHomeToDoc.animationDuration === "0.26s"
+        && docProseInHas6px,
+        `Cold load "/" followed by first doc navigation must trigger 0.26s 6px doc-prose-in entrance; got ${JSON.stringify({ coldHomeToDoc, docProseInKeyframes })}`,
+      )
+
       // Cold load on /tokens/semantic (non-zero x in top-nav and non-zero y in sidebar):
       // indicators snap into place without flying in from origin, and neither sidebar section nor doc prose animates.
       await page.goto(`${origin}/tokens/semantic`)
@@ -1476,7 +1544,6 @@ async function verifyBrowserBehavior() {
         const prose = document.querySelector("article.doc-prose")
         const proseStyle = getComputedStyle(prose)
         const proseAnims = prose.getAnimations()
-        const proseKeyframes = proseAnims[0]?.effect?.getKeyframes?.() ?? []
         const sideIndDurations = getComputedStyle(sideInd).transitionDuration.split(", ").map(v => v.trim())
         const sideIndMotion = sideInd.getAttribute("data-motion")
         const sideContentEnter = sideContent.getAttribute("data-section-enter")
@@ -1494,7 +1561,6 @@ async function verifyBrowserBehavior() {
           proseAnimationDuration: proseStyle.animationDuration,
           proseAnimationName: proseStyle.animationName,
           proseEnter: prose.getAttribute("data-enter"),
-          proseHas6pxTranslate: proseKeyframes.some(frame => typeof frame.transform === "string" && frame.transform.includes("6px")),
           sideActiveBg: getComputedStyle(sideActive).backgroundColor,
           sideContentAnimName,
           sideContentEnter,
@@ -1517,8 +1583,8 @@ async function verifyBrowserBehavior() {
         && sameSectionMotion.proseEnter === "slide"
         && sameSectionMotion.proseAnimationName === "doc-prose-in"
         && sameSectionMotion.proseAnimationDuration === "0.26s"
-        && sameSectionMotion.proseHas6pxTranslate,
-        `Same-section navigation must slide sidebar pill 0.26s without replaying section entrance and play 0.26s 6px doc-prose entry; got ${JSON.stringify(sameSectionMotion)}`,
+        && docProseInHas6px,
+        `Same-section navigation must slide sidebar pill 0.26s without replaying section entrance and play 0.26s 6px doc-prose entry; got ${JSON.stringify({ docProseInKeyframes, sameSectionMotion })}`,
       )
 
       // Sidebar scroll lockstep: scrolling .docs-sidebar keeps shared pill aligned with active nav-link
@@ -1554,7 +1620,6 @@ async function verifyBrowserBehavior() {
         const prose = document.querySelector("article.doc-prose")
         const proseStyle = getComputedStyle(prose)
         const proseAnims = prose.getAnimations()
-        const proseKeyframes = proseAnims[0]?.effect?.getKeyframes?.() ?? []
         const topInd = document.querySelector(".top-nav__indicator")
         const topIndDurations = getComputedStyle(topInd).transitionDuration.split(", ").map(v => v.trim())
         await Promise.all([
@@ -1567,7 +1632,6 @@ async function verifyBrowserBehavior() {
           proseAnimationDuration: proseStyle.animationDuration,
           proseAnimationName: proseStyle.animationName,
           proseEnter: prose.getAttribute("data-enter"),
-          proseHasTransformKeyframe: proseKeyframes.some(frame => frame.transform && frame.transform !== "none"),
           proseTransform: proseStyle.transform,
           topIndAligned:
             Math.abs(topIndRect.left - topActiveRect.left) <= 1
@@ -1580,10 +1644,10 @@ async function verifyBrowserBehavior() {
         && hashNavMotion.proseAnimationName === "doc-prose-fade"
         && hashNavMotion.proseAnimationDuration === "0.12s"
         && hashNavMotion.proseTransform === "none"
-        && !hashNavMotion.proseHasTransformKeyframe
+        && docProseFadeIsOpacityOnly
         && hashNavMotion.topIndDurations.every(v => v === "0.26s")
         && hashNavMotion.topIndAligned,
-        `Cross-page #hash navigation must skip 6px vertical shift on doc prose and slide top-nav indicator 0.26s; got ${JSON.stringify(hashNavMotion)}`,
+        `Cross-page #hash navigation must skip 6px vertical shift on doc prose and slide top-nav indicator 0.26s; got ${JSON.stringify({ docProseFadeKeyframes, hashNavMotion })}`,
       )
 
       // Same-path #hash change must NOT replay doc prose entrance animation
@@ -1648,14 +1712,12 @@ async function verifyBrowserBehavior() {
         const prose = document.querySelector("article.doc-prose")
         const style = getComputedStyle(prose)
         const anims = prose.getAnimations()
-        const keyframes = anims[0]?.effect?.getKeyframes?.() ?? []
         await Promise.all(anims.map(a => a.finished.catch(() => {})))
         return {
           animationDuration: style.animationDuration,
           animationName: style.animationName,
           enter: prose.getAttribute("data-enter"),
           hash: window.location.hash,
-          hasTransformKeyframe: keyframes.some(frame => frame.transform && frame.transform !== "none"),
           transform: style.transform,
         }
       })
@@ -1665,8 +1727,8 @@ async function verifyBrowserBehavior() {
         && popStateMotion.animationName === "doc-prose-fade"
         && popStateMotion.animationDuration === "0.12s"
         && popStateMotion.transform === "none"
-        && !popStateMotion.hasTransformKeyframe,
-        `Browser Back (popstate) to a hash-free route must skip 6px vertical shift and use 0.12s opacity fade; got ${JSON.stringify(popStateMotion)}`,
+        && docProseFadeIsOpacityOnly,
+        `Browser Back (popstate) to a hash-free route must skip 6px vertical shift and use 0.12s opacity fade; got ${JSON.stringify({ docProseFadeKeyframes, popStateMotion })}`,
       )
 
       // Cross-section switch (Docs -> Recipes):
@@ -1685,7 +1747,6 @@ async function verifyBrowserBehavior() {
         const sideInd = document.querySelector(".docs-sidebar__indicator")
         const sideContentStyle = getComputedStyle(sideContent)
         const sideContentAnims = sideContent.getAnimations()
-        const sideContentKeyframes = sideContentAnims[0]?.effect?.getKeyframes?.() ?? []
         const sideIndRunningTransformAnims = sideInd.getAnimations().filter(a => a.transitionProperty === "transform").length
         const topIndDurations = getComputedStyle(topInd).transitionDuration.split(", ").map(v => v.trim())
 
@@ -1703,7 +1764,6 @@ async function verifyBrowserBehavior() {
           sideActiveBg: getComputedStyle(sideActive).backgroundColor,
           sideContentDuration: sideContentStyle.animationDuration,
           sideContentEnter: sideContent.getAttribute("data-section-enter"),
-          sideContentHas6pxTranslate: sideContentKeyframes.some(frame => typeof frame.transform === "string" && frame.transform.includes("6px")),
           sideContentName: sideContentStyle.animationName,
           sideIndAligned:
             Math.abs(sideIndRect.left - sideActiveRect.left) <= 1
@@ -1724,11 +1784,11 @@ async function verifyBrowserBehavior() {
         && crossSectionMotion.sideContentEnter === "true"
         && crossSectionMotion.sideContentName === "sidebar-section-in"
         && crossSectionMotion.sideContentDuration === "0.26s"
-        && crossSectionMotion.sideContentHas6pxTranslate
+        && sidebarSectionInHas6px
         && crossSectionMotion.sideIndRunningTransformAnims === 0
         && crossSectionMotion.sideIndAligned
         && crossSectionMotion.sideActiveBg === "rgba(0, 0, 0, 0)",
-        `Docs -> Recipes switch must slide top-nav indicator 0.26s, animate sidebar section 0.26s with 6px translateY, and snap sidebar pill; got ${JSON.stringify(crossSectionMotion)}`,
+        `Docs -> Recipes switch must slide top-nav indicator 0.26s, animate sidebar section 0.26s with 6px translateY, and snap sidebar pill; got ${JSON.stringify({ crossSectionMotion, sidebarSectionInKeyframes })}`,
       )
 
       await page.waitForFunction(() => document.querySelector(".docs-sidebar__indicator")?.getAttribute("data-motion") === "slide")
@@ -1834,6 +1894,45 @@ async function verifyBrowserBehavior() {
         && reenterFromHome.alignedImmediately
         && reenterFromHome.opacitySettled === "1",
         `Re-entering active route from "/" must fade in directly at target position without transform slide; got ${JSON.stringify(reenterFromHome)}`,
+      )
+
+      // Doc page -> 404 route -> click error.vue link back to the same doc page must trigger 260ms + 6px doc-prose slide entrance
+      await page.evaluate(async () => {
+        const prose = document.querySelector("article.doc-prose")
+        if (prose)
+          await Promise.all(prose.getAnimations().map(a => a.finished.catch(() => {})))
+        const router = document.querySelector("#__nuxt")?.__vue_app__?.config?.globalProperties?.$router
+        if (!router)
+          throw new Error("Nuxt router instance unavailable on #__nuxt")
+        await router.push("/does-not-exist")
+      })
+      await page.waitForFunction(() =>
+        window.location.pathname === "/does-not-exist"
+        && Boolean(document.querySelector(".error-page"))
+        && Boolean(document.querySelector('.error-actions a[href="/tokens/semantic"]')),
+      )
+      await page.locator('.error-actions a[href="/tokens/semantic"]').click()
+      await page.waitForFunction(() =>
+        window.location.pathname === "/tokens/semantic"
+        && document.querySelector("article.doc-prose h1")?.textContent?.trim() === "Semantic tokens"
+        && document.querySelector("article.doc-prose")?.getAttribute("data-enter") === "slide",
+      )
+      const returnFrom404Motion = await page.evaluate(async () => {
+        const prose = document.querySelector("article.doc-prose")
+        const style = getComputedStyle(prose)
+        await Promise.all(prose.getAnimations().map(a => a.finished.catch(() => {})))
+        return {
+          animationDuration: style.animationDuration,
+          animationName: style.animationName,
+          enter: prose.getAttribute("data-enter"),
+        }
+      })
+      expect(
+        returnFrom404Motion.enter === "slide"
+        && returnFrom404Motion.animationName === "doc-prose-in"
+        && returnFrom404Motion.animationDuration === "0.26s"
+        && docProseInHas6px,
+        `Returning to the same doc page from 404 error.vue must trigger 0.26s 6px doc-prose-in slide entrance; got ${JSON.stringify(returnFrom404Motion)}`,
       )
 
       // prefers-reduced-motion: reduce -> indicators 0s, sidebar section & doc prose degrade to 0.12s opacity-only fade
@@ -2036,6 +2135,7 @@ async function verifyBrowserBehavior() {
         const origStartVT = document.startViewTransition
         const origStartVTDesc = Object.getOwnPropertyDescriptor(document, "startViewTransition")
         const origAnimate = document.documentElement.animate
+        const origAnimateDesc = Object.getOwnPropertyDescriptor(document.documentElement, "animate")
         const spy = {
           animations: [],
           lastFinished: Promise.resolve(),
@@ -2045,7 +2145,10 @@ async function verifyBrowserBehavior() {
           unhandledRejections: [],
           restore() {
             window.removeEventListener("unhandledrejection", onUnhandled)
-            document.documentElement.animate = origAnimate
+            if (origAnimateDesc)
+              Object.defineProperty(document.documentElement, "animate", origAnimateDesc)
+            else
+              delete document.documentElement.animate
             if (origStartVTDesc)
               Object.defineProperty(document, "startViewTransition", origStartVTDesc)
             else
@@ -2244,6 +2347,93 @@ async function verifyBrowserBehavior() {
         `Rapid consecutive theme toggles must not produce unhandled rejections or state drift; got ${JSON.stringify(rapidResult)}`,
       )
 
+      // Mid-flight interruption (~120ms into 420ms View Transition): zero unhandled rejections and consistent final state
+      const midInterruptBefore = await page.evaluate(() => ({
+        calls: window.__themeVtSpy.startCalls,
+        isDark: document.documentElement.classList.contains("dark"),
+      }))
+      await page.locator("[data-appearance-toggle]").click()
+      await page.waitForFunction(() => document.documentElement.getAttribute("data-theme-transition") === "true")
+      await page.waitForTimeout(120)
+      const midFlightActive = await page.evaluate(() => document.documentElement.getAttribute("data-theme-transition") === "true")
+      await page.locator("[data-appearance-toggle]").click()
+      await page.waitForFunction(() => !document.documentElement.hasAttribute("data-theme-transition"))
+      const midInterruptResult = await page.evaluate(async () => {
+        await window.__themeVtSpy.lastFinished
+        await new Promise(resolve => setTimeout(resolve, 0))
+        return {
+          ariaPressed: document.querySelector("[data-appearance-toggle]")?.getAttribute("aria-pressed"),
+          attrAfter: document.documentElement.hasAttribute("data-theme-transition"),
+          isDark: document.documentElement.classList.contains("dark"),
+          probeAfter: document.querySelector('[data-semantic-token="surface-canvas"] [data-semantic-value]')?.textContent?.trim() ?? null,
+          startCalls: window.__themeVtSpy.startCalls,
+          storage: localStorage.getItem("ayingott-appearance"),
+          unhandledRejections: [...window.__themeVtSpy.unhandledRejections],
+        }
+      })
+      expect(
+        midFlightActive
+        && midInterruptResult.startCalls === midInterruptBefore.calls + 2
+        && midInterruptResult.unhandledRejections.length === 0
+        && !midInterruptResult.attrAfter
+        && midInterruptResult.isDark === midInterruptBefore.isDark
+        && midInterruptResult.storage === (midInterruptResult.isDark ? "dark" : "light")
+        && midInterruptResult.ariaPressed === String(midInterruptResult.isDark)
+        && midInterruptResult.probeAfter === paperBaseline.surfaceCanvas,
+        `Mid-flight (~120ms) interruption of 420ms theme View Transition must not produce unhandled rejections or state drift; got ${JSON.stringify({ midFlightActive, midInterruptBefore, midInterruptResult })}`,
+      )
+
+      // 375px MobileDrawer keyboard toggle: circular reveal must originate from .drawer-mode-btn center, not (0, 0)
+      await page.setViewportSize({ height: 844, width: 375 })
+      await page.locator("[data-drawer-trigger]").click()
+      await page.waitForFunction(() => document.querySelector("[data-mobile-drawer]")?.getAttribute("data-state") === "open")
+      const drawerModeInfo = await page.evaluate(async () => {
+        const drawer = document.querySelector("[data-mobile-drawer]")
+        await Promise.all(drawer.getAnimations({ subtree: true }).map(anim => anim.finished.catch(() => {})))
+        const btn = drawer.querySelector(".drawer-mode-btn")
+        const rect = btn.getBoundingClientRect()
+        return {
+          callsBefore: window.__themeVtSpy.startCalls,
+          centerX: rect.left + rect.width / 2,
+          centerY: rect.top + rect.height / 2,
+        }
+      })
+      await page.locator(".drawer-mode-btn").focus()
+      await page.keyboard.press("Enter")
+      const drawerKeyResult = await page.evaluate(async () => {
+        await window.__themeVtSpy.lastFinished
+        await new Promise(resolve => setTimeout(resolve, 0))
+        return {
+          animation: window.__themeVtSpy.animations.at(-1) ?? null,
+          ariaPressed: document.querySelector(".drawer-mode-btn")?.getAttribute("aria-pressed"),
+          attrAfter: document.documentElement.hasAttribute("data-theme-transition"),
+          isDark: document.documentElement.classList.contains("dark"),
+          startCalls: window.__themeVtSpy.startCalls,
+        }
+      })
+      const drawerStart = parseCircle(drawerKeyResult.animation?.clipPath?.[0])
+      const drawerEnd = parseCircle(drawerKeyResult.animation?.clipPath?.[1])
+      expect(
+        drawerKeyResult.startCalls === drawerModeInfo.callsBefore + 1
+        && drawerKeyResult.isDark
+        && drawerKeyResult.ariaPressed === "true"
+        && !drawerKeyResult.attrAfter
+        && drawerStart !== null && drawerEnd !== null
+        && Math.abs(drawerStart.x - drawerModeInfo.centerX) <= 1
+        && Math.abs(drawerStart.y - drawerModeInfo.centerY) <= 1
+        && drawerStart.x === drawerEnd.x && drawerStart.y === drawerEnd.y
+        && (drawerStart.x > 10 || drawerStart.y > 10),
+        `375px MobileDrawer keyboard .drawer-mode-btn toggle must originate from button center (${drawerModeInfo.centerX}, ${drawerModeInfo.centerY}), not (0, 0); got ${JSON.stringify({ drawerModeInfo, drawerKeyResult })}`,
+      )
+      await page.keyboard.press("Enter")
+      await page.evaluate(async () => {
+        await window.__themeVtSpy.lastFinished
+        await new Promise(resolve => setTimeout(resolve, 0))
+      })
+      await page.keyboard.press("Escape")
+      await page.locator("[data-mobile-drawer]").waitFor({ state: "hidden" })
+      await page.setViewportSize({ height: 844, width: 1280 })
+
       // CSS duration token parsing: leading-dot minified <time>, 0ms fallback to --motion-duration-enter, and <= 520ms cap
       const durationCases = [
         { expected: 300, label: "leading-dot .3s override", value: ".3s" },
@@ -2331,8 +2521,13 @@ async function verifyBrowserBehavior() {
         window.__themeVtSpy?.restore()
         delete window.__themeVtSpy
       })
+      await page.setViewportSize({ height: 844, width: 1280 })
       await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
     }
+    expect(
+      await page.evaluate(() => Object.prototype.hasOwnProperty.call(document.documentElement, "animate") === false),
+      "Theme View Transition spy.restore() must remove shadowed own property document.documentElement.animate",
+    )
 
     await page.goto(`${origin}/tokens/colors`)
     await page.evaluate(() => document.fonts.ready)

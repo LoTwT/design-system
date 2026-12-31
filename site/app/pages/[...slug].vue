@@ -1,7 +1,6 @@
 <script lang="ts">
 type DocEnterMode = "none" | "slide" | "fade"
 
-let hasHydratedDocPage = false
 let lastRenderedDocPath: string | null = null
 let pendingPopState = false
 let pendingNavDecision: { path: string, mode: Exclude<DocEnterMode, "none"> } | null = null
@@ -9,7 +8,7 @@ let docNavTrackerInstalled = false
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 
 definePageMeta({
   layout: "docs",
@@ -19,6 +18,8 @@ function normalizeDocPath(path: string): string {
   return path.replace(/\/$/, "") || "/"
 }
 
+const nuxtApp = useNuxtApp()
+const isInitialHydration = import.meta.client && nuxtApp.isHydrating
 const route = useRoute()
 const router = useRouter()
 const normalizedPath = computed(() => normalizeDocPath(route.path))
@@ -30,6 +31,10 @@ const { data: doc } = await useAsyncData(
 )
 
 if (!doc.value) {
+  if (import.meta.client) {
+    lastRenderedDocPath = null
+    pendingNavDecision = null
+  }
   throw createError({
     statusCode: 404,
     statusMessage: "Page not found",
@@ -51,7 +56,8 @@ const enterMode = ref<DocEnterMode>("none")
 
 if (import.meta.client) {
   const initialDocPath = normalizeDocPath(doc.value.path ?? normalizedPath.value)
-  if (hasHydratedDocPage && initialDocPath !== lastRenderedDocPath) {
+  let activeDocPath = initialDocPath
+  if (!isInitialHydration && initialDocPath !== lastRenderedDocPath) {
     enterMode.value = consumeEnterMode(initialDocPath)
     lastRenderedDocPath = initialDocPath
   }
@@ -72,7 +78,7 @@ if (import.meta.client) {
             path: toPath,
             mode: skipVerticalShift ? "fade" : "slide",
           }
-          if (toPath === "/") {
+          if (toPath === "/" || to.matched.length === 0) {
             lastRenderedDocPath = null
           }
         }
@@ -88,16 +94,23 @@ if (import.meta.client) {
       })
     }
 
-    hasHydratedDocPage = true
-    lastRenderedDocPath = normalizeDocPath(doc.value?.path ?? normalizedPath.value)
+    activeDocPath = normalizeDocPath(doc.value?.path ?? normalizedPath.value)
+    lastRenderedDocPath = activeDocPath
+  })
+
+  onBeforeUnmount(() => {
+    if (lastRenderedDocPath === activeDocPath) {
+      lastRenderedDocPath = null
+    }
   })
 
   watch(
     [normalizedPath, () => (doc.value?.path ? normalizeDocPath(doc.value.path) : null)],
     ([targetPath, readyDocPath]) => {
-      if (!hasHydratedDocPage || !readyDocPath || readyDocPath !== targetPath || readyDocPath === lastRenderedDocPath)
+      if (nuxtApp.isHydrating || !readyDocPath || readyDocPath !== targetPath || readyDocPath === lastRenderedDocPath)
         return
 
+      activeDocPath = readyDocPath
       lastRenderedDocPath = readyDocPath
       enterMode.value = consumeEnterMode(targetPath)
       enterKey.value += 1
