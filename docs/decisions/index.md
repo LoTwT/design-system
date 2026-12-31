@@ -179,7 +179,7 @@
 
 - `foundation/typography.css` 增加 `--font-reading` 和 `--leading-reading`
 - 新增 `semantic/reading.css`，提供 `--reading-*` runtime variables
-- `fonts.css` opt-in 增加 Newsreader Latin / Latin Extended `opsz` variable normal woff2（后由 #46 替换为 Literata）
+- `fonts.css` opt-in 增加 Newsreader Latin / Latin Extended `opsz` variable normal woff2（后由 #46 替换为 Literata，2026-12 统一为 Source Sans 3 以对齐霞鹜文楷混排）
 - `THIRD_PARTY_NOTICES.md`、smoke、pack-dry、contrast gate 同步更新
 
 **边界**：
@@ -228,18 +228,17 @@
 
 ## 字体配置（实施细节，记录但不单独编号）
 
-当前打包（2026-07 #46 将 Space Grotesk / Newsreader 替换为 Bricolage Grotesque / Literata；2026-09 #56 新增 LXGW WenKai）：
+当前打包（2026-07 #46 曾将 Space Grotesk / Newsreader 替换为 Bricolage Grotesque / Literata；2026-09 #56 新增 LXGW WenKai；2026-12 围绕霞鹜文楷中英混排统一替换为 Source Sans 3 + Paper Mono）：
 
-- **Bricolage Grotesque Variable**（SIL OFL 1.1）— `--font-display`，latin / latin-ext，optical size + weight 200-800
-- **Space Mono Regular + Bold**（SIL OFL 1.1）— `--font-mono`
-- **Literata Variable**（SIL OFL 1.1）— `--font-reading`，latin / latin-ext，optical size + weight 200-900
+- **Source Sans 3 Variable**（SIL OFL 1.1）— `--font-display`、`--font-sans`、`--font-reading`，latin / latin-ext，weight 200-900（x-height `0.478` 自然贴近文楷 `0.468`）
+- **Paper Mono Variable**（SIL OFL 1.1）— `--font-mono`，latin / extra，weight 100-800
 - **LXGW WenKai Regular + Medium**（SIL OFL 1.1）— 以未修改上游原版字库文件通过 opt-in CSS `@font-face` 家族别名 `LXGW WenKai Opt-In` 注册，作为所有字体栈的中文回退（`#63` 曾使用 `Ayingott WenKai` 隔离本机全字库）
 
 Fallback chain（CSS 引用，不打包）：
 
-- macOS: PingFang SC / Hiragino Sans GB / Songti SC
+- macOS: PingFang SC / Hiragino Sans GB
 - Windows: Microsoft YaHei
-- 通用: system-ui / -apple-system / sans-serif / serif / monospace
+- 通用: system-ui / -apple-system / sans-serif / ui-monospace / monospace
 
 License notice：`packages/theme/THIRD_PARTY_NOTICES.md`（含 source / version / sha256 / weight 范围）。
 

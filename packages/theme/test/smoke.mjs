@@ -56,23 +56,45 @@ fontSource.walkAtRules("font-face", rule => {
   if (bytes.toString("ascii", 0, 4) !== "wOF2" || !fontNotices.includes(hash))
     throw new Error(`Invalid WOFF2 or missing checksum in notices: ${asset}`)
 })
+const parseUnicodeRanges = (value) => value.split(",").map(range => {
+  const [start, end = start] = range.trim().replace(/^U\+/i, "").split("-")
+  return [Number.parseInt(start, 16), Number.parseInt(end, 16)]
+})
+const rangesOverlap = (left, right) => left.some(([aStart, aEnd]) =>
+  right.some(([bStart, bEnd]) => aStart <= bEnd && bStart <= aEnd))
+
 const wenkaiFamily = '"LXGW WenKai Opt-In"'
 const wenkaiFaces = fontFaces.filter(face => face["font-family"] === wenkaiFamily)
 if (wenkaiFaces.length !== 2)
   throw new Error("WenKai must expose exactly Regular and Medium")
+const wenkaiRangesByWeight = new Map()
 for (const weight of ["400", "500"]) {
   const face = wenkaiFaces.find(face => face["font-weight"] === weight)
   if (!face || face["font-display"] !== "swap" || face["font-style"] !== "normal" || !face.src.includes(`lxgw-wenkai-${weight}-normal.woff2`))
     throw new Error(`WenKai ${weight} must use its corresponding normal face with swap loading`)
-  const ranges = face["unicode-range"].split(",").map(range => {
-    const [start, end = start] = range.trim().replace(/^U\+/i, "").split("-")
-    return [Number.parseInt(start, 16), Number.parseInt(end, 16)]
-  })
+  const ranges = parseUnicodeRanges(face["unicode-range"])
+  wenkaiRangesByWeight.set(weight, ranges)
   const includes = character => ranges.some(([start, end]) => character.codePointAt(0) >= start && character.codePointAt(0) <= end)
   if (![..."霞鹜文楷中文繁體，。！？"].every(includes) || [..."ABCxyz0123"].some(includes))
     throw new Error(`WenKai ${weight} ranges must cover Chinese without replacing Latin`)
   if (["\uFE0E", "\uFE0F"].some(includes))
     throw new Error(`WenKai ${weight} must exclude emoji/text presentation selectors`)
+}
+const wenkaiAllRanges = [...wenkaiRangesByWeight.values()].flat()
+const nonWenkaiFacesByFamily = new Map()
+for (const face of fontFaces) {
+  if (face["font-family"] === wenkaiFamily)
+    continue
+  const ranges = parseUnicodeRanges(face["unicode-range"])
+  if (rangesOverlap(ranges, wenkaiAllRanges))
+    throw new Error(`Non-WenKai face ${face["font-family"]} (${face.src}) must not overlap WenKai CJK unicode-range`)
+  const group = nonWenkaiFacesByFamily.get(face["font-family"]) ?? []
+  for (const prev of group) {
+    if (prev["font-weight"] === face["font-weight"] && rangesOverlap(prev.ranges, ranges))
+      throw new Error(`Subsets of ${face["font-family"]} must have disjoint unicode-ranges`)
+  }
+  group.push({ ...face, ranges })
+  nonWenkaiFacesByFamily.set(face["font-family"], group)
 }
 // An unscoped family name like "LXGW WenKai" would match a locally installed full WenKai when fonts.css is not loaded.
 const typographyPath = join(packageDir, "src/foundation/typography.css")
@@ -554,12 +576,10 @@ const requiredOutput = [
   ["forced colors focus", "Highlight"],
   ["forced colors link", "LinkText"],
   ["font face", "@font-face"],
-  ["Bricolage Grotesque latin font", "bricolage-grotesque-latin-opsz-wght-normal.woff2"],
-  ["Bricolage Grotesque latin-ext font", "bricolage-grotesque-latin-ext-opsz-wght-normal.woff2"],
-  ["Literata latin font", "literata-latin-opsz-wght-normal.woff2"],
-  ["Literata latin-ext font", "literata-latin-ext-opsz-wght-normal.woff2"],
-  ["Space Mono regular font", "space-mono-latin-400-normal.woff2"],
-  ["Space Mono bold font", "space-mono-latin-700-normal.woff2"],
+  ["Source Sans 3 latin font", "source-sans-3-latin-wght-normal.woff2"],
+  ["Source Sans 3 latin-ext font", "source-sans-3-latin-ext-wght-normal.woff2"],
+  ["Paper Mono latin font", "paper-mono-latin-wght-normal.woff2"],
+  ["Paper Mono extra font", "paper-mono-extra-wght-normal.woff2"],
   ["LXGW WenKai regular font", "lxgw-wenkai-400-normal.woff2"],
   ["LXGW WenKai medium font", "lxgw-wenkai-500-normal.woff2"],
 ]
@@ -579,12 +599,10 @@ const forbiddenThemeOnlyOutput = [
 const requiredFiles = [
   "src/index.css",
   "src/fonts.css",
-  "src/fonts/bricolage-grotesque-latin-opsz-wght-normal.woff2",
-  "src/fonts/bricolage-grotesque-latin-ext-opsz-wght-normal.woff2",
-  "src/fonts/literata-latin-opsz-wght-normal.woff2",
-  "src/fonts/literata-latin-ext-opsz-wght-normal.woff2",
-  "src/fonts/space-mono-latin-400-normal.woff2",
-  "src/fonts/space-mono-latin-700-normal.woff2",
+  "src/fonts/source-sans-3-latin-wght-normal.woff2",
+  "src/fonts/source-sans-3-latin-ext-wght-normal.woff2",
+  "src/fonts/paper-mono-latin-wght-normal.woff2",
+  "src/fonts/paper-mono-extra-wght-normal.woff2",
   "src/fonts/lxgw-wenkai-400-normal.woff2",
   "src/fonts/lxgw-wenkai-500-normal.woff2",
   "THIRD_PARTY_NOTICES.md",

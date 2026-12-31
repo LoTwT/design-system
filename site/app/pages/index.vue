@@ -134,7 +134,7 @@ function saveDemo() {
           <div>
             <h2 class="section-title">Built for long-form reading</h2>
             <p class="section-copy">
-              A dedicated <code class="inline-code">--reading-*</code> layer pairs Literata and unicode-ranged LXGW WenKai at <code class="inline-code">65ch</code>. Fonts stay opt-in so English routes never load CJK.
+              A dedicated <code class="inline-code">--reading-*</code> layer pairs Source Sans 3 and unicode-ranged LXGW WenKai at <code class="inline-code">65ch</code>. Fonts stay opt-in so English routes never load CJK.
             </p>
           </div>
           <NuxtLink to="/tokens/typography" class="band-link">
@@ -151,7 +151,7 @@ function saveDemo() {
               Long-form interfaces read best when surfaces step quietly from canvas to elevated paper without gradients or glass blur. Every semantic role flips on a single <code class="inline-code">.dark</code> class so component styles stay concise across light Paper and dark Ink modes.
             </p>
             <p class="reading-p">
-              Keep body links underlined in both modes, calibrate <NuxtLink to="/tokens/semantic">semantic contrast</NuxtLink> to WCAG AA, and scale inline monospace to <code class="inline-code">0.9375em</code> so code sits cleanly on the serif baseline.
+              Keep body links underlined in both modes, calibrate <NuxtLink to="/tokens/semantic">semantic contrast</NuxtLink> to WCAG AA, and scale inline monospace to <code class="inline-code">0.9375em</code> so code matches the reading x-height cleanly.
             </p>
           </article>
         </div>
@@ -189,7 +189,7 @@ function saveDemo() {
               <div class="pref-row">
                 <div>
                   <div class="pref-row__title">Opt-in bundled webfonts</div>
-                  <div class="pref-row__sub">Load Bricolage Grotesque, Literata, Space Mono, and unicode-ranged WenKai.</div>
+                  <div class="pref-row__sub">Load Source Sans 3, Paper Mono, and unicode-ranged WenKai.</div>
                 </div>
                 <button
                   type="button"

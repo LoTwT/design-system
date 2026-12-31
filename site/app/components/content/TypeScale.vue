@@ -67,9 +67,9 @@ const textTokens = computed(() => {
         <span class="reading-sub" translate="no">--reading-measure: 65ch · 18px / 1.7 · code 0.9375em</span>
       </div>
       <article class="reading-sheet">
-        <h4>Optical balance between serif prose and monospace code</h4>
+        <h4>Optical balance between reading prose and monospace code</h4>
         <p>
-          Space Mono carries a wide horizontal advance and tall x-height. Setting <code>--reading-code-font-size: 0.9375em</code> inside <code>--font-reading</code> keeps inline tokens such as <code>@layer theme</code> visually level with Literata prose.
+          Paper Mono carries a wider advance and taller x-height (0.509) than Source Sans 3 (0.478). Setting <code>--reading-code-font-size: 0.9375em</code> inside <code>--font-reading</code> brings inline tokens such as <code>@layer theme</code> visually level with reading prose.
         </p>
         <p>
           Use <code>text-wrap: balance</code> on short display headings and <code>tabular-nums</code> on numeric readouts so counters and hex values stay aligned.

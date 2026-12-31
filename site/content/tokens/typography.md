@@ -21,10 +21,10 @@ Readable body copy uses `--text-base` (`16px`) or `--text-sm` (`14px`); auxiliar
 
 | Token | Stack | Use |
 | --- | --- | --- |
-| `--font-display` | Bricolage Grotesque + `"LXGW WenKai Opt-In"` | Page titles, hero text, compact UI labels |
-| `--font-sans` | `system-ui` + `"LXGW WenKai Opt-In"` | Body copy and regular UI controls |
-| `--font-reading` | Literata + `"LXGW WenKai Opt-In"` | Long-form reading body and headings (`65ch · 1.7`) |
-| `--font-mono` | Space Mono (`400 / 700`) + `"LXGW WenKai Opt-In"` | Code, tokens, dates, and technical metadata |
+| `--font-display` | Source Sans 3 + `"LXGW WenKai Opt-In"` | Page titles, hero text, compact UI labels |
+| `--font-sans` | Source Sans 3 + `"LXGW WenKai Opt-In"` | Body copy and regular UI controls |
+| `--font-reading` | Source Sans 3 + `"LXGW WenKai Opt-In"` | Long-form reading body and headings (`65ch · 1.7`) |
+| `--font-mono` | Paper Mono (`100..800`) + `"LXGW WenKai Opt-In"` | Code, tokens, dates, and technical metadata |
 
 With `@ayingott/theme/fonts.css`, Chinese glyphs use unmodified upstream LXGW WenKai (`400` / `500`) under the opt-in `@font-face` alias `"LXGW WenKai Opt-In"` with CJK `unicode-range` so Latin routes never download CJK fonts. See [Bundled fonts](/fonts) for the live 400 vs 500 WenKai specimen and loading details.
 
