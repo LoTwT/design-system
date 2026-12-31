@@ -122,13 +122,13 @@ Syntax token 随明暗模式切换；Paper 与 Ink 下均在 canvas 与 `--readi
 ### 1.7 Typography · Family（V0.1 已 ship 4 family）
 
 ```css
---font-display: "Bricolage Grotesque", "LXGW WenKai Opt-In", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
---font-sans:    "LXGW WenKai Opt-In", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
---font-mono:    "Space Mono", "LXGW WenKai Opt-In", ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, monospace;
---font-reading: "Literata", "LXGW WenKai Opt-In", Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+--font-display: "Source Sans 3", "LXGW WenKai Opt-In", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+--font-sans:    "Source Sans 3", "LXGW WenKai Opt-In", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+--font-reading: "Source Sans 3", "LXGW WenKai Opt-In", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+--font-mono:    "Paper Mono", "LXGW WenKai Opt-In", ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, monospace;
 ```
 
-`--font-reading` 是 V0.1 additive long-form token。Literata 与未修改的上游霞鹜文楷（LXGW WenKai）原版通过 `fonts.css` opt-in 加载，分别用于拉丁文与中文；其中 `"LXGW WenKai Opt-In"` 仅是 `fonts.css` 注册的 opt-in CSS `@font-face` 作用域别名，用于在不 import `fonts.css` 时避免本机已安装的 `"LXGW WenKai"` 抢占拉丁正文或等宽代码字形，未引入时浏览器按 fallback chain 使用本地 / 系统字体。
+`--font-reading` 是 V0.1 additive long-form token。Source Sans 3（覆盖 display / sans / reading 三个比例角色）、Paper Mono（覆盖 mono）与未修改的上游霞鹜文楷（LXGW WenKai）原版通过 `fonts.css` opt-in 加载，分别用于拉丁文与中文；其中 `"LXGW WenKai Opt-In"` 仅是 `fonts.css` 注册的 opt-in CSS `@font-face` 作用域别名，用于在不 import `fonts.css` 时避免本机已安装的 `"LXGW WenKai"` 抢占拉丁正文或等宽代码字形，未引入时浏览器按 fallback chain 使用本地 / 系统字体。
 
 ### 1.8 Typography · Size Scale（13 阶，各带配套 line-height）
 
@@ -510,7 +510,7 @@ V0.1 新增 long-form reading 语义层，供 miru 文档阅读、ayingott.me bl
 }
 ```
 
-`--reading-code-font-size` 设为 `0.9375em`（`15/16`），在 `18px` `--reading-font-size` 下约 `16.875px`，用于平衡 Space Mono 相对 Literata 与霞鹜文楷的二维光学面积；父级字号低至 `13px` 时计算结果仍不低于 `12px`。
+`--reading-code-font-size` 设为 `0.9375em`（`15/16`），在 `18px` `--reading-font-size` 下约 `16.875px`，用于平衡 Paper Mono（x-height `0.509`）相对 Source Sans 3（x-height `0.478`）与霞鹜文楷（`0.468`）的光学字高与面积；父级字号低至 `13px` 时计算结果仍不低于 `12px`。
 
 `--reading-link` 必须使用 `--text-accent`。不要绑定 `--accent-primary`；light 模式下当前 `--accent-primary` 在 `--surface-canvas` 上只有约 1.7:1，不满足正文链接 AA。V0.1 smoke gate 会验证 reading fg / muted / link / code foreground 在 light 和 dark 下均达到 4.5:1。
 
@@ -736,19 +736,17 @@ V0 `packages/theme/src/fonts.css` 提供 `@font-face`：
 
 ```css
 @import "tailwindcss";
-@import "@ayingott/theme/fonts.css";   /* opt-in: 加载 Bricolage Grotesque + Space Mono + Literata + LXGW WenKai */
+@import "@ayingott/theme/fonts.css";   /* opt-in: 加载 Source Sans 3 + Paper Mono + LXGW WenKai */
 @import "@ayingott/theme";              /* tokens + semantic + utilities + base */
 ```
 
 不加载 `fonts.css` 时：token 仍生效，浏览器 fallback 到系统字体。
 
 V0 实际打包字体文件（在 `packages/theme/src/fonts/`）：
-- `bricolage-grotesque-latin-opsz-wght-normal.woff2`（latin subset，variable opsz 12-96 + wght 200-800）
-- `bricolage-grotesque-latin-ext-opsz-wght-normal.woff2`（latin-ext subset，variable opsz 12-96 + wght 200-800）
-- `space-mono-latin-400-normal.woff2`（regular）
-- `space-mono-latin-700-normal.woff2`（bold）
-- `literata-latin-opsz-wght-normal.woff2`（latin subset，variable opsz 7-72 + wght 200-900）
-- `literata-latin-ext-opsz-wght-normal.woff2`（latin-ext subset，variable opsz 7-72 + wght 200-900）
+- `source-sans-3-latin-wght-normal.woff2`（latin subset，variable wght 200-900）
+- `source-sans-3-latin-ext-wght-normal.woff2`（latin-ext subset，variable wght 200-900）
+- `paper-mono-latin-wght-normal.woff2`（latin subset，variable wght 100-800）
+- `paper-mono-extra-wght-normal.woff2`（latin-ext 与技术符号 subset，variable wght 100-800）
 
 - `lxgw-wenkai-400-normal.woff2`（原版 v1.522 Regular，完整字形）
 - `lxgw-wenkai-500-normal.woff2`（原版 v1.522 Medium，完整字形）
@@ -761,14 +759,14 @@ License：SIL OFL 1.1（详见 `packages/theme/THIRD_PARTY_NOTICES.md`）。
 
 | 场景 | Token | 备注 |
 |---|---|---|
-| 大标题（H1 / page title）| `--font-display` | Bricolage Grotesque Latin + 文楷中文 |
+| 大标题（H1 / page title）| `--font-display` | Source Sans 3 Latin + 文楷中文 |
 | 二级 / 小标题（H2-H6）| `--font-display` | 一致性 |
-| Body 默认 | `--font-sans` | system-ui Latin + 文楷中文 |
-| Body 长文 | `--font-reading` / `--reading-font-body` | Literata Latin + 文楷中文，opt-in |
+| Body 默认 | `--font-sans` | Source Sans 3 Latin + 文楷中文 |
+| Body 长文 | `--font-reading` / `--reading-font-body` | Source Sans 3 Latin + 文楷中文，opt-in |
 | Tagline / hero text | `--font-display` | brand |
-| Date / reading time / meta | `--font-mono` | Latin 等宽，中文文楷 |
+| Date / reading time / meta | `--font-mono` | Paper Mono Latin 等宽，中文文楷 |
 | Tag chip label | `--font-mono` | "标签"感 |
-| Code block / inline code | `--font-mono` | Latin 等宽；中文不保证两个 Space Mono 字格宽 |
+| Code block / inline code | `--font-mono` | Latin 等宽；中文不保证两个 Paper Mono 字格宽 |
 | Footer copyright | `--font-mono` | meta 风 |
 
 > [FUTURE]：UX baseline 曾提议 17 个 type-role tokens（如 `--type-h1` / `--type-meta` / `--type-overline` 等组合 token）。V0 不 ship；consumer 当前组合 `var(--font-display)` + `var(--text-3xl)` + `var(--font-weight-bold)` 即可。
@@ -958,7 +956,7 @@ pnpm add @ayingott/theme
 | Public exports minimal | `.` / `./index.css` / `./fonts.css` / `./fonts/*` (4 项)| §10.1 + §7.1 |
 | Surface 命名 | V0 用 `--color-surface-0` ~ `-5` (numbered) | §1.1 |
 | Semantic vars 命名 | V0 用 `--text-muted` / `--text-accent` / `--text-accent-hover` / `--scrim` / `--accent-primary` 等 | §3.2 + §3.3 |
-| Font: Bricolage Grotesque + Space Mono + Literata + LXGW WenKai | fonts/ 8 个 woff2，文楷 400 / 500 | §7 |
+| Font: Source Sans 3 + Paper Mono + LXGW WenKai | fonts/ 6 个 woff2，文楷 400 / 500 | §7 |
 | `THIRD_PARTY_NOTICES.md` 包内 | `packages/theme/THIRD_PARTY_NOTICES.md` | §7.1 |
 | 框架无关 (DS-D-04) | 仅 CSS variables，无 framework 绑定 | §10 |
 | `focus-ring` / `focus-ring-inset` / `focus-ring-on-accent` / `touch-target` / `touch-target-inline` / `scrollbar-thin` / `scrollbar-none` / runtime `shadow-*` | utilities/ + foundation/shadow.css 实现 | §4.1 + §4.2 + §4.3 |

@@ -27,10 +27,11 @@ Opt in to bundled fonts:
 @import "@ayingott/theme";
 ```
 
-`fonts.css` provides Bricolage Grotesque, Space Mono, Literata, and unmodified
-upstream LXGW WenKai (霞鹜文楷) v1.522. WenKai supplies Chinese glyphs in all
-four font roles, while Latin text keeps Bricolage Grotesque for display, system
-UI for body, Literata for reading, and Space Mono for code. Loading remains
+`fonts.css` provides Source Sans 3 (variable `wght 200..900`), Paper Mono
+(variable `wght 100..800`), and unmodified upstream LXGW WenKai (霞鹜文楷)
+v1.522. WenKai supplies Chinese glyphs in all four font roles, while Latin text
+uses Source Sans 3 for display, body (`--font-sans`), and reading
+(`--font-reading`), and Paper Mono for code (`--font-mono`). Loading remains
 opt-in. `fonts.css` registers those unmodified upstream WenKai files under the
 opt-in CSS `@font-face` family alias `"LXGW WenKai Opt-In"` (rather than the
 unscoped `"LXGW WenKai"`), so a locally installed `"LXGW WenKai"` does not take
@@ -43,7 +44,7 @@ WenKai is not variable: `300`, `600`, and `700` do not select additional bundled
 weights. In Chrome, Chinese text at `600` or heavier is synthesized from the
 Medium face, so `font-semibold`, `font-bold`, and heavier weights look identical;
 use `font-medium` as the strongest Chinese emphasis. Chinese glyph widths are not
-guaranteed to equal two Space Mono cells.
+guaranteed to equal two Paper Mono cells.
 
 The self-hosted WOFF2 files preserve all upstream glyphs. CSS `unicode-range`
 limits WenKai to Han characters, CJK punctuation, and related Chinese ranges,

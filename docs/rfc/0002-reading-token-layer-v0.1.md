@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented. The additive `--reading-*` token contract remains current, but #46 replaced the Newsreader reading font with Literata; references to Newsreader below are historical.
+Implemented. The additive `--reading-*` token contract remains current, but #46 replaced the Newsreader reading font with Literata, and `--font-reading` was later unified on Source Sans 3 with LXGW WenKai Opt-In; references to Newsreader below are historical.
 
 ## Context
 

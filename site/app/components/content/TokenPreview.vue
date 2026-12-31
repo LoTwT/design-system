@@ -101,7 +101,7 @@ function barWidth(value: string): string {
         <div class="panel-card">
           <span class="m-tok" translate="no">--reading-measure</span>
           <span class="m-val">65ch</span>
-          <span class="m-desc">Line length for Literata and WenKai reading prose.</span>
+          <span class="m-desc">Line length for Source Sans 3 and WenKai reading prose.</span>
         </div>
         <div class="panel-card">
           <span class="m-tok" translate="no">--touch-target-min</span>

@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented as the historical V0 baseline. An opt-in Neo-Brutalism addendum (`brutal.css`) existed from `v0.2.0` through `v0.5.0` and was later removed so `@ayingott/theme` focuses on Paper & Ink. The bundled fonts listed below were later replaced: #46 swapped Space Grotesk for Bricolage Grotesque, and #56 added LXGW WenKai. See `docs/architecture.md` for the current package contract and font set.
+Implemented as the historical V0 baseline. An opt-in Neo-Brutalism addendum (`brutal.css`) existed from `v0.2.0` through `v0.5.0` and was later removed so `@ayingott/theme` focuses on Paper & Ink. The bundled fonts listed below were later replaced: #46 swapped Space Grotesk for Bricolage Grotesque, #56 added LXGW WenKai, and the Latin set was subsequently unified to Source Sans 3 and Paper Mono to align with WenKai mixed typesetting. See `docs/architecture.md` for the current package contract and font set.
 
 ## Repository Addendum (DS-D-05)
 

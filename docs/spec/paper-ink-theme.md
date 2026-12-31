@@ -54,7 +54,7 @@ The Paper `--text-muted` literal does not change or alias public `--color-neutra
 
 ## Reading model
 
-The reading layer uses opt-in Literata for Latin and original LXGW WenKai (400/500) for Chinese, with the same `65ch` measure, scale, and paragraph rhythm. It adds explicit letter-spacing and focus aliases so long-form content can use the same Paper/Ink mode response without local values.
+The reading layer uses opt-in Source Sans 3 for Latin and original LXGW WenKai (400/500) for Chinese, with the same `65ch` measure, scale, and paragraph rhythm. It adds explicit letter-spacing and focus aliases so long-form content can use the same Paper/Ink mode response without local values.
 
 ## Consumer boundary
 

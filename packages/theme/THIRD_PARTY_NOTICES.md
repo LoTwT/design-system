@@ -2,71 +2,51 @@
 
 This package redistributes open-source font files. Keep this file in the npm package whenever font assets are published.
 
-## Bricolage Grotesque
+## Source Sans 3
 
-- Upstream family: Bricolage Grotesque
-- Upstream source: `https://github.com/google/fonts`
-- Upstream project: `https://github.com/ateliertriay/bricolage`
+- Package: `@fontsource-variable/source-sans-3@6.0.2`
+- Upstream family: Source Sans 3
+- Upstream source: `https://github.com/fontsource/font-files` (`fonts/google/variable/source-sans-3`)
+- Upstream project: `https://github.com/adobe-fonts/source-sans`
 - License: SIL Open Font License 1.1 (`OFL-1.1`)
-- Metadata version: `v9`
-- Last modified: `2025-09-10`
-- Copyright: Copyright 2022 The Bricolage Grotesque Project Authors (`https://github.com/ateliertriay/bricolage`)
+- Copyright (upstream LICENSE): Copyright 2010-2020 Adobe (`http://www.adobe.com/`), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries.
+- Copyright (embedded v3.052 WOFF2 header): © 2023 Adobe (`http://www.adobe.com/`), with Reserved Font Name ‘Source’
 - Included files:
-  - `src/fonts/bricolage-grotesque-latin-opsz-wght-normal.woff2`
-    - SHA-256: `85f55a58a31e61a2e19e8bb25fed503181bf2a6b4cab76c589992cfaac377447`
-    - Unicode range: Latin
-    - Weight range: `200 800`
-    - Optical size axis: packaged `opsz` variable build
-    - Style: `normal`
-  - `src/fonts/bricolage-grotesque-latin-ext-opsz-wght-normal.woff2`
-    - SHA-256: `1d04719f1325400ea4267e630dba29b02af87eb094d7d71d2e4d80a05479d07a`
-    - Unicode range: Latin Extended
-    - Weight range: `200 800`
-    - Optical size axis: packaged `opsz` variable build
-    - Style: `normal`
-
-## Space Mono
-
-- Package: `@fontsource/space-mono@5.2.9`
-- Upstream family: Space Mono
-- Upstream source: `https://github.com/google/fonts`
-- License: SIL Open Font License 1.1 (`OFL-1.1`)
-- Metadata version: `v17`
-- Last modified: `2025-06-25`
-- Copyright: Copyright 2016 The Space Mono Project Authors (`https://github.com/googlefonts/spacemono`)
-- Included files:
-  - `src/fonts/space-mono-latin-400-normal.woff2`
-    - SHA-256: `fb4a81a2d0a893e5c38c394a7e716a1cef0b24610a0af49c96f6d529bd66bf2b`
-    - Unicode range: Latin
-    - Weight: `400`
-    - Style: `normal`
-  - `src/fonts/space-mono-latin-700-normal.woff2`
-    - SHA-256: `2d46bd159b53f55c41167a4f1540a074649464194fd1e416f5b4694a6c0f282c`
-    - Unicode range: Latin
-    - Weight: `700`
-    - Style: `normal`
-
-## Literata
-
-- Upstream family: Literata
-- Upstream source: `https://github.com/google/fonts`
-- Upstream project: `https://github.com/googlefonts/literata`
-- License: SIL Open Font License 1.1 (`OFL-1.1`)
-- Metadata version: `v40`
-- Last modified: `2025-09-10`
-- Copyright: Copyright 2015 The Literata Project Authors (`https://github.com/googlefonts/literata`)
-- Included files:
-  - `src/fonts/literata-latin-opsz-wght-normal.woff2`
-    - SHA-256: `55c10c2e8178fb96a0f39842382c2c778dade7860286f47049b574d1df15c80f`
+  - `src/fonts/source-sans-3-latin-wght-normal.woff2`
+    - SHA-256: `a3714a8dd8e0fcab21bdd11aa2b39735496b71bfefa3456ef6344d82c598d394`
+    - Size: 29,672 bytes (29.0 KiB)
     - Unicode range: Latin
     - Weight range: `200 900`
-    - Optical size axis: packaged `opsz` variable build
     - Style: `normal`
-  - `src/fonts/literata-latin-ext-opsz-wght-normal.woff2`
-    - SHA-256: `2b511ea01010e9466367fc501ec946d6440d81360627ca212a682e1f0e2cfc32`
+  - `src/fonts/source-sans-3-latin-ext-wght-normal.woff2`
+    - SHA-256: `12b9d0f3f7586a2e4587aa7531ad864373e2560ca033422537df0060f5216d6f`
+    - Size: 58,640 bytes (57.3 KiB)
     - Unicode range: Latin Extended
     - Weight range: `200 900`
-    - Optical size axis: packaged `opsz` variable build
+    - Style: `normal`
+
+## Paper Mono
+
+- Package: `@fontsource-variable/paper-mono@6.0.0`
+- Upstream family: Paper Mono
+- Upstream source: `https://github.com/fontsource/font-files` (`fonts/fontsource/variable/paper-mono`)
+- Upstream project: `https://github.com/paper-design/paper-mono`
+- License: SIL Open Font License 1.1 (`OFL-1.1`)
+- Copyright (upstream LICENSE.txt): Paper Mono — Copyright (c) 2025 Lost Coast Labs, Inc. (Paper Design)
+- Copyright (upstream derivative notice): Based on Geist Mono — Copyright (c) 2023 Vercel, in collaboration with basement.studio
+- Copyright (upstream OFL.txt / embedded v1.000 WOFF2 header): Copyright 2025 The Paper Mono Project Authors (`https://github.com/paper-design/paper-mono`) / Copyright 2025 The Paper-Mono.Git Project Authors (`https://github.com/paper-design/paper-mono.git`)
+- Included files:
+  - `src/fonts/paper-mono-latin-wght-normal.woff2`
+    - SHA-256: `7cb6f7f3a619c42a7c0a56f5b32e3d219062db9322a7a8ca5d3f079245a962e6`
+    - Size: 22,488 bytes (22.0 KiB)
+    - Unicode range: Latin
+    - Weight range: `100 800`
+    - Style: `normal`
+  - `src/fonts/paper-mono-extra-wght-normal.woff2`
+    - SHA-256: `eee9c26ebee81676c103d22b63a05a6b4994aea092df519bfbb35fb239522ec7`
+    - Size: 28,168 bytes (27.5 KiB)
+    - Unicode range: Latin Extended and technical symbols
+    - Weight range: `100 800`
     - Style: `normal`
 
 ## LXGW WenKai / 霞鹜文楷

@@ -17,7 +17,7 @@ V0 is intentionally narrow:
 @import "@ayingott/theme";
 ```
 
-Opt in to self-hosted font files when the consumer wants the bundled Bricolage Grotesque, Space Mono, Literata, and LXGW WenKai assets:
+Opt in to self-hosted font files when the consumer wants the bundled Source Sans 3, Paper Mono, and LXGW WenKai assets:
 
 ```css
 @import "tailwindcss";

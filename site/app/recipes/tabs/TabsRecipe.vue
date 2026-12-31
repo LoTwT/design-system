@@ -24,7 +24,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/vue/tabs"
     </TabsPanel>
     <TabsPanel value="reading" class="pi-tabs-panel">
       <p>
-        Long-form prose pairs Literata at <code>65ch</code> with <code>1.7</code> line height and
+        Long-form prose pairs Source Sans 3 and WenKai at <code>65ch</code> with <code>1.7</code> line height and
         <code>0.9375em</code> inline monospace scaling.
       </p>
     </TabsPanel>

@@ -318,7 +318,7 @@ onBeforeUnmount(() => {
           <div class="spec-row">
             <span class="sample-aa" style="font-family: var(--font-mono); font-size: 12px;">0.94</span>
             <span class="tok-code" translate="no">--reading-code-font-size</span>
-            <span class="tok-desc">Optical monospace scale inside Literata</span>
+            <span class="tok-desc">Optical monospace scale inside reading prose</span>
             <span class="tok-val" translate="no">0.9375em</span>
           </div>
         </div>
