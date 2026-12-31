@@ -371,6 +371,7 @@ async function verifyBrowserBehavior() {
     )
 
     await page.locator("[data-appearance-toggle]").click()
+    await page.waitForFunction(() => document.documentElement.classList.contains("dark"))
     const inkImmediate = await page.evaluate(async () => {
       const body = getComputedStyle(document.body)
       const immediateBg = body.backgroundColor
@@ -406,6 +407,10 @@ async function verifyBrowserBehavior() {
     )
 
     await page.locator("[data-appearance-toggle]").click()
+    await page.waitForFunction(() =>
+      !document.documentElement.classList.contains("dark")
+      && !document.documentElement.hasAttribute("data-theme-transition"),
+    )
     await page.evaluate(async () => {
       const toggle = document.querySelector("[data-appearance-toggle]")
       await Promise.all(toggle.getAnimations({ subtree: true }).map(anim => anim.finished.catch(() => {})))
@@ -1478,6 +1483,284 @@ async function verifyBrowserBehavior() {
     expect(semanticCount >= 35, `Semantic tokens page must render all semantic tokens; found ${semanticCount}`)
     expect(await page.locator('[data-semantic-token="scrim"]').count() === 1, "Semantic page must render --scrim")
     expect(await page.locator('[data-semantic-token="text-accent-hover"]').count() === 1, "Semantic page must render --text-accent-hover")
+
+    // 2b. Paper <-> Ink circular View Transition, live probe snapshot sync, rapid clicks, and reduced-motion / fallback
+    await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "no-preference" })
+    try {
+      const paperBaseline = await page.evaluate(() => {
+        const origStartVT = document.startViewTransition
+        const origStartVTDesc = Object.getOwnPropertyDescriptor(document, "startViewTransition")
+        const origAnimate = document.documentElement.animate
+        const spy = {
+          animations: [],
+          lastFinished: Promise.resolve(),
+          probeAtCallbackDone: [],
+          pseudoStyles: [],
+          startCalls: 0,
+          unhandledRejections: [],
+          restore() {
+            window.removeEventListener("unhandledrejection", onUnhandled)
+            document.documentElement.animate = origAnimate
+            if (origStartVTDesc)
+              Object.defineProperty(document, "startViewTransition", origStartVTDesc)
+            else
+              delete document.startViewTransition
+          },
+        }
+        const onUnhandled = (event) => {
+          spy.unhandledRejections.push(String(event.reason))
+        }
+        window.addEventListener("unhandledrejection", onUnhandled)
+
+        document.startViewTransition = function (...args) {
+          spy.startCalls += 1
+          const vt = origStartVT.apply(this, args)
+          spy.lastFinished = vt.finished.catch(() => {})
+          vt.updateCallbackDone.then(() => {
+            const val = document.querySelector('[data-semantic-token="surface-canvas"] [data-semantic-value]')?.textContent?.trim() ?? null
+            spy.probeAtCallbackDone.push({
+              attrActive: document.documentElement.getAttribute("data-theme-transition") === "true",
+              bodyTransition: getComputedStyle(document.body).transitionDuration,
+              htmlTransition: getComputedStyle(document.documentElement).transitionDuration,
+              isDark: document.documentElement.classList.contains("dark"),
+              surfaceCanvas: val,
+            })
+          }).catch(() => {})
+          return vt
+        }
+
+        document.documentElement.animate = function (keyframes, options) {
+          if (options && typeof options === "object" && options.pseudoElement === "::view-transition-new(root)") {
+            const oldPseudo = getComputedStyle(document.documentElement, "::view-transition-old(root)")
+            const newPseudo = getComputedStyle(document.documentElement, "::view-transition-new(root)")
+            spy.pseudoStyles.push({
+              attrActive: document.documentElement.getAttribute("data-theme-transition") === "true",
+              newAnimationName: newPseudo.animationName,
+              newMixBlendMode: newPseudo.mixBlendMode,
+              newZIndex: Number(newPseudo.zIndex),
+              oldAnimationName: oldPseudo.animationName,
+              oldMixBlendMode: oldPseudo.mixBlendMode,
+              oldZIndex: Number(oldPseudo.zIndex),
+            })
+            spy.animations.push({
+              clipPath: Array.isArray(keyframes?.clipPath) ? [...keyframes.clipPath] : null,
+              duration: options.duration,
+              easing: options.easing,
+              pseudoElement: options.pseudoElement,
+            })
+          }
+          return origAnimate.call(this, keyframes, options)
+        }
+
+        window.__themeVtSpy = spy
+        const btnRect = document.querySelector("[data-appearance-toggle]").getBoundingClientRect()
+        return {
+          btnRect: { height: btnRect.height, left: btnRect.left, top: btnRect.top, width: btnRect.width },
+          easeEmphasized: getComputedStyle(document.documentElement).getPropertyValue("--ease-emphasized").trim(),
+          innerHeight: window.innerHeight,
+          innerWidth: window.innerWidth,
+          surfaceCanvas: document.querySelector('[data-semantic-token="surface-canvas"] [data-semantic-value]')?.textContent?.trim() ?? null,
+        }
+      })
+
+      const parseCircle = (value) => {
+        const match = typeof value === "string"
+          ? value.match(/^circle\(\s*([\d.]+)px\s+at\s+([\d.]+)px\s+([\d.]+)px\s*\)$/)
+          : null
+        return match
+          ? { r: Number(match[1]), x: Number(match[2]), y: Number(match[3]) }
+          : null
+      }
+
+      const parseBezier = (value) => {
+        const match = typeof value === "string"
+          ? value.match(/^cubic-bezier\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/)
+          : null
+        return match ? match.slice(1).map(Number) : null
+      }
+
+      // Pointer click: triggers View Transition from click coordinates inside button + live probe updated before snapshot
+      await page.locator("[data-appearance-toggle]").click()
+      const pointerResult = await page.evaluate(async () => {
+        await window.__themeVtSpy.lastFinished
+        await new Promise(resolve => setTimeout(resolve, 0))
+        return {
+          animation: window.__themeVtSpy.animations.at(-1) ?? null,
+          attrAfter: document.documentElement.hasAttribute("data-theme-transition"),
+          isDark: document.documentElement.classList.contains("dark"),
+          probeAtCallbackDone: window.__themeVtSpy.probeAtCallbackDone.at(-1) ?? null,
+          probeAfter: document.querySelector('[data-semantic-token="surface-canvas"] [data-semantic-value]')?.textContent?.trim() ?? null,
+          pseudoStyle: window.__themeVtSpy.pseudoStyles.at(-1) ?? null,
+          startCalls: window.__themeVtSpy.startCalls,
+        }
+      })
+      const ptrStart = parseCircle(pointerResult.animation?.clipPath?.[0])
+      const ptrEnd = parseCircle(pointerResult.animation?.clipPath?.[1])
+      const ptrBezier = parseBezier(pointerResult.animation?.easing)
+      const ptrExpectedRadius = ptrStart
+        ? Math.hypot(
+            Math.max(ptrStart.x, paperBaseline.innerWidth - ptrStart.x),
+            Math.max(ptrStart.y, paperBaseline.innerHeight - ptrStart.y),
+          )
+        : Number.NaN
+      expect(
+        pointerResult.startCalls === 1
+        && pointerResult.isDark
+        && !pointerResult.attrAfter
+        && pointerResult.animation?.pseudoElement === "::view-transition-new(root)"
+        && pointerResult.animation?.duration >= 340
+        && pointerResult.animation?.duration <= 520
+        && pointerResult.animation?.easing === paperBaseline.easeEmphasized
+        && JSON.stringify(ptrBezier) === JSON.stringify([0.05, 0.7, 0.1, 1])
+        && ptrStart !== null && ptrEnd !== null
+        && ptrStart.r === 0
+        && ptrStart.x === ptrEnd.x && ptrStart.y === ptrEnd.y
+        && ptrStart.x >= paperBaseline.btnRect.left - 1 && ptrStart.x <= paperBaseline.btnRect.left + paperBaseline.btnRect.width + 1
+        && ptrStart.y >= paperBaseline.btnRect.top - 1 && ptrStart.y <= paperBaseline.btnRect.top + paperBaseline.btnRect.height + 1
+        && (ptrStart.x > 10 || ptrStart.y > 10)
+        && Math.abs(ptrEnd.r - ptrExpectedRadius) <= 1,
+        `Pointer theme toggle must run circular ::view-transition-new(root) reveal from toggle button; got ${JSON.stringify({ paperBaseline, pointerResult })}`,
+      )
+      expect(
+        pointerResult.pseudoStyle?.attrActive === true
+        && pointerResult.pseudoStyle?.oldAnimationName === "none"
+        && pointerResult.pseudoStyle?.newAnimationName === "none"
+        && pointerResult.pseudoStyle?.oldMixBlendMode === "normal"
+        && pointerResult.pseudoStyle?.newMixBlendMode === "normal"
+        && pointerResult.pseudoStyle?.newZIndex > pointerResult.pseudoStyle?.oldZIndex,
+        `Theme View Transition CSS must disable default cross-fade and stack new(root) above old(root); got ${JSON.stringify(pointerResult.pseudoStyle)}`,
+      )
+      expect(
+        pointerResult.probeAtCallbackDone?.isDark === true
+        && pointerResult.probeAtCallbackDone?.htmlTransition === "0s"
+        && pointerResult.probeAtCallbackDone?.bodyTransition === "0s"
+        && pointerResult.probeAtCallbackDone?.surfaceCanvas !== paperBaseline.surfaceCanvas
+        && pointerResult.probeAtCallbackDone?.surfaceCanvas === pointerResult.probeAfter,
+        `Semantic live probe must reflect Ink color before View Transition snapshot without page-wide color transition; got ${JSON.stringify({ paperBaseline, pointerResult })}`,
+      )
+
+      // Keyboard Enter and Space: must resolve button geometric center, never (0, 0)
+      const btnCenterX = paperBaseline.btnRect.left + paperBaseline.btnRect.width / 2
+      const btnCenterY = paperBaseline.btnRect.top + paperBaseline.btnRect.height / 2
+      await page.locator("[data-appearance-toggle]").focus()
+      for (const key of ["Enter", "Space"]) {
+        const callsBefore = await page.evaluate(() => window.__themeVtSpy.startCalls)
+        await page.keyboard.press(key)
+        const keyResult = await page.evaluate(async () => {
+          await window.__themeVtSpy.lastFinished
+          await new Promise(resolve => setTimeout(resolve, 0))
+          return {
+            animation: window.__themeVtSpy.animations.at(-1) ?? null,
+            attrAfter: document.documentElement.hasAttribute("data-theme-transition"),
+            probeAtCallbackDone: window.__themeVtSpy.probeAtCallbackDone.at(-1) ?? null,
+            startCalls: window.__themeVtSpy.startCalls,
+          }
+        })
+        const keyStart = parseCircle(keyResult.animation?.clipPath?.[0])
+        const keyEnd = parseCircle(keyResult.animation?.clipPath?.[1])
+        expect(
+          keyResult.startCalls === callsBefore + 1
+          && !keyResult.attrAfter
+          && keyStart !== null && keyEnd !== null
+          && Math.abs(keyStart.x - btnCenterX) <= 1
+          && Math.abs(keyStart.y - btnCenterY) <= 1
+          && keyStart.x === keyEnd.x && keyStart.y === keyEnd.y
+          && (keyStart.x > 10 || keyStart.y > 10),
+          `Keyboard ${key} theme toggle must originate from button center (${btnCenterX}, ${btnCenterY}), not (0, 0); got ${JSON.stringify(keyResult)}`,
+        )
+      }
+
+      // Rapid consecutive toggles: no unhandled rejections and consistent final state (currently Ink -> 3 rapid clicks -> Paper)
+      await page.evaluate(() => {
+        const btn = document.querySelector("[data-appearance-toggle]")
+        btn.click()
+        btn.click()
+        btn.click()
+      })
+      await page.waitForFunction(() => !document.documentElement.hasAttribute("data-theme-transition"))
+      const rapidResult = await page.evaluate(async () => {
+        await window.__themeVtSpy.lastFinished
+        return {
+          ariaPressed: document.querySelector("[data-appearance-toggle]")?.getAttribute("aria-pressed"),
+          attrAfter: document.documentElement.hasAttribute("data-theme-transition"),
+          isDark: document.documentElement.classList.contains("dark"),
+          probeAfter: document.querySelector('[data-semantic-token="surface-canvas"] [data-semantic-value]')?.textContent?.trim() ?? null,
+          storage: localStorage.getItem("ayingott-appearance"),
+          unhandledRejections: [...window.__themeVtSpy.unhandledRejections],
+        }
+      })
+      expect(
+        rapidResult.unhandledRejections.length === 0
+        && !rapidResult.attrAfter
+        && !rapidResult.isDark
+        && rapidResult.storage === "light"
+        && rapidResult.ariaPressed === "false"
+        && rapidResult.probeAfter === paperBaseline.surfaceCanvas,
+        `Rapid consecutive theme toggles must not produce unhandled rejections or state drift; got ${JSON.stringify(rapidResult)}`,
+      )
+
+      // prefers-reduced-motion: reduce must skip startViewTransition and toggle instantaneously
+      await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
+      const reducedCallsBefore = await page.evaluate(() => window.__themeVtSpy.startCalls)
+      await page.locator("[data-appearance-toggle]").click()
+      const reducedToggle = await page.evaluate(() => ({
+        ariaPressed: document.querySelector("[data-appearance-toggle]")?.getAttribute("aria-pressed"),
+        attrAfter: document.documentElement.hasAttribute("data-theme-transition"),
+        isDark: document.documentElement.classList.contains("dark"),
+        startCalls: window.__themeVtSpy.startCalls,
+        storage: localStorage.getItem("ayingott-appearance"),
+      }))
+      expect(
+        reducedToggle.startCalls === reducedCallsBefore
+        && reducedToggle.isDark
+        && reducedToggle.storage === "dark"
+        && reducedToggle.ariaPressed === "true"
+        && !reducedToggle.attrAfter,
+        `prefers-reduced-motion: reduce must bypass startViewTransition and toggle instantaneously; got ${JSON.stringify(reducedToggle)}`,
+      )
+      await page.locator("[data-appearance-toggle]").click()
+      expect(
+        await page.evaluate(expectedCalls => !document.documentElement.classList.contains("dark") && window.__themeVtSpy.startCalls === expectedCalls, reducedCallsBefore),
+        "Returning to Paper under prefers-reduced-motion: reduce must also bypass startViewTransition",
+      )
+
+      // Unsupported browser fallback (missing document.startViewTransition) under no-preference
+      await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "no-preference" })
+      await page.evaluate(() => {
+        Object.defineProperty(document, "startViewTransition", { configurable: true, value: undefined, writable: true })
+      })
+      await page.locator("[data-appearance-toggle]").click()
+      const fallbackToInk = await page.evaluate(() => ({
+        ariaPressed: document.querySelector("[data-appearance-toggle]")?.getAttribute("aria-pressed"),
+        attrAfter: document.documentElement.hasAttribute("data-theme-transition"),
+        isDark: document.documentElement.classList.contains("dark"),
+        storage: localStorage.getItem("ayingott-appearance"),
+      }))
+      expect(
+        fallbackToInk.isDark
+        && fallbackToInk.storage === "dark"
+        && fallbackToInk.ariaPressed === "true"
+        && !fallbackToInk.attrAfter,
+        `Missing document.startViewTransition must fall back to instant Ink toggle; got ${JSON.stringify(fallbackToInk)}`,
+      )
+      await page.locator("[data-appearance-toggle]").click()
+      const fallbackToPaper = await page.evaluate(() => ({
+        ariaPressed: document.querySelector("[data-appearance-toggle]")?.getAttribute("aria-pressed"),
+        isDark: document.documentElement.classList.contains("dark"),
+        storage: localStorage.getItem("ayingott-appearance"),
+      }))
+      expect(
+        !fallbackToPaper.isDark && fallbackToPaper.storage === "light" && fallbackToPaper.ariaPressed === "false",
+        `Missing document.startViewTransition must fall back to instant Paper toggle; got ${JSON.stringify(fallbackToPaper)}`,
+      )
+    }
+    finally {
+      await page.evaluate(() => {
+        window.__themeVtSpy?.restore()
+        delete window.__themeVtSpy
+      })
+      await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
+    }
 
     await page.goto(`${origin}/tokens/colors`)
     await page.evaluate(() => document.fonts.ready)

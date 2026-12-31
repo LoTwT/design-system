@@ -285,6 +285,21 @@ p {
   transform: rotate(30deg) scale(0.85);
 }
 
+/* Paper <-> Ink circular View Transition (scoped so future View Transitions keep defaults) */
+html[data-theme-transition="true"]::view-transition-old(root),
+html[data-theme-transition="true"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transition="true"]::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-transition="true"]::view-transition-new(root) {
+  z-index: 2;
+}
+
 /* Global 60px site header */
 .site-header {
   position: sticky;

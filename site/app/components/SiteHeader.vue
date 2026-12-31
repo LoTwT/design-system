@@ -61,7 +61,7 @@ const { open: openDrawer } = useMobileDrawer()
           aria-label="Toggle Paper and Ink appearance"
           :aria-pressed="isDark"
           data-appearance-toggle
-          @click="toggle"
+          @click="toggle($event)"
         >
           <span class="appearance-icon-stack" aria-hidden="true">
             <Sun :size="18" class="appearance-icon appearance-icon--sun" aria-hidden="true" />

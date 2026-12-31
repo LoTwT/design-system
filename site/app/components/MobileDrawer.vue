@@ -180,7 +180,7 @@ watch(() => route.path, (path) => {
           class="drawer-mode-btn"
           aria-label="Toggle Paper and Ink appearance"
           :aria-pressed="isDark"
-          @click="toggle"
+          @click="toggle($event)"
         >
           <span class="appearance-icon-stack" aria-hidden="true">
             <Sun :size="16" class="appearance-icon appearance-icon--sun" aria-hidden="true" />
