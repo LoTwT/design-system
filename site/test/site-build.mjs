@@ -1467,6 +1467,7 @@ async function verifyBrowserBehavior() {
       await page.locator('.docs-sidebar a[href="/tokens/motion"]').click()
       await page.waitForFunction(() =>
         window.location.pathname === "/tokens/motion"
+        && Boolean(document.querySelector('.docs-sidebar a[href="/tokens/motion"][data-active="true"]'))
         && document.querySelector("article.doc-prose")?.getAttribute("data-enter") === "slide",
       )
       const sameSectionMotion = await page.evaluate(async () => {
@@ -1546,6 +1547,7 @@ async function verifyBrowserBehavior() {
       await page.waitForFunction(() =>
         window.location.pathname === "/guide/getting-started"
         && window.location.hash === "#reduced-motion"
+        && Boolean(document.querySelector('.top-nav a[href="/guide/getting-started"][data-active="true"]'))
         && document.querySelector("article.doc-prose h1")?.textContent?.trim() === "Getting started",
       )
       const hashNavMotion = await page.evaluate(async () => {
@@ -1617,6 +1619,8 @@ async function verifyBrowserBehavior() {
       await page.waitForFunction(() =>
         window.location.pathname === "/tokens/semantic"
         && window.location.hash === ""
+        && Boolean(document.querySelector('.docs-sidebar a[href="/tokens/semantic"][data-active="true"]'))
+        && document.querySelector("article.doc-prose h1")?.textContent?.trim() === "Semantic tokens"
         && document.querySelector("article.doc-prose")?.getAttribute("data-enter") === "slide",
       )
       await page.evaluate(async () => {
@@ -1626,6 +1630,8 @@ async function verifyBrowserBehavior() {
       await page.locator('.docs-sidebar a[href="/tokens/typography"]').click()
       await page.waitForFunction(() =>
         window.location.pathname === "/tokens/typography"
+        && Boolean(document.querySelector('.docs-sidebar a[href="/tokens/typography"][data-active="true"]'))
+        && document.querySelector("article.doc-prose h1")?.textContent?.trim() === "Typography"
         && document.querySelector("article.doc-prose")?.getAttribute("data-enter") === "slide",
       )
       await page.evaluate(async () => {
@@ -1635,6 +1641,7 @@ async function verifyBrowserBehavior() {
       await page.goBack()
       await page.waitForFunction(() =>
         window.location.pathname === "/tokens/semantic"
+        && Boolean(document.querySelector('.docs-sidebar a[href="/tokens/semantic"][data-active="true"]'))
         && document.querySelector("article.doc-prose h1")?.textContent?.trim() === "Semantic tokens",
       )
       const popStateMotion = await page.evaluate(async () => {
@@ -1664,10 +1671,12 @@ async function verifyBrowserBehavior() {
 
       // Cross-section switch (Docs -> Recipes):
       // top-nav indicator slides 0.26s to Recipes, sidebar group container plays 0.26s 6px entrance,
-      // sidebar pill snaps without long-distance slide, and subsequent same-section Recipes nav slides to taller wrapped item without replaying section entrance.
+      // sidebar pill snaps without long-distance slide, and subsequent same-section Recipes nav slides to /recipes/selection without replaying section entrance.
       await page.locator('.top-nav a[href="/recipes"]').click()
       await page.waitForFunction(() =>
         window.location.pathname === "/recipes"
+        && Boolean(document.querySelector('.top-nav a[href="/recipes"][data-active="true"]'))
+        && Boolean(document.querySelector('.docs-sidebar a[href="/recipes"][data-active="true"]'))
         && document.querySelector(".docs-sidebar__content")?.getAttribute("data-section-enter") === "true",
       )
       const crossSectionMotion = await page.evaluate(async () => {
@@ -1702,6 +1711,7 @@ async function verifyBrowserBehavior() {
             && Math.abs(sideIndRect.width - sideActiveRect.width) <= 1
             && Math.abs(sideIndRect.height - sideActiveRect.height) <= 1,
           sideIndRunningTransformAnims,
+          sideIndTop: sideIndRect.top,
           topIndAligned:
             Math.abs(topIndRect.left - topActiveRect.left) <= 1
             && Math.abs(topIndRect.width - topActiveRect.width) <= 1,
@@ -1723,14 +1733,29 @@ async function verifyBrowserBehavior() {
 
       await page.waitForFunction(() => document.querySelector(".docs-sidebar__indicator")?.getAttribute("data-motion") === "slide")
       await page.locator('.docs-sidebar a[href="/recipes/selection"]').click()
-      await page.waitForFunction(() => window.location.pathname === "/recipes/selection")
+      await page.waitForFunction(() => {
+        const active = document.querySelector('.docs-sidebar a[href="/recipes/selection"][data-active="true"]')
+        const content = document.querySelector(".docs-sidebar__content")
+        const sideInd = document.querySelector(".docs-sidebar__indicator")
+        if (!active || !content || !sideInd || window.location.pathname !== "/recipes/selection")
+          return false
+        if (document.querySelector("article.doc-prose h1")?.textContent?.trim() !== "Checkbox, radio & switch")
+          return false
+        const targetY = active.getBoundingClientRect().top - content.getBoundingClientRect().top
+        const inlineY = new DOMMatrix(sideInd.style.transform).m42
+        return Math.abs(inlineY - targetY) <= 1
+      })
       const recipesSameSection = await page.evaluate(async () => {
         const sideInd = document.querySelector(".docs-sidebar__indicator")
         const sideContent = document.querySelector(".docs-sidebar__content")
         await Promise.all(sideInd.getAnimations().map(a => a.finished.catch(() => {})))
         const sideIndRect = sideInd.getBoundingClientRect()
-        const sideActiveRect = document.querySelector('.docs-sidebar .nav-link[data-active="true"]').getBoundingClientRect()
+        const sideActive = document.querySelector('.docs-sidebar .nav-link[data-active="true"]')
+        const sideActiveRect = sideActive.getBoundingClientRect()
+        const sideIndMatrix = new DOMMatrix(getComputedStyle(sideInd).transform)
         return {
+          activeHref: sideActive.getAttribute("href"),
+          sideActiveHeight: sideActiveRect.height,
           sideContentAnimName: getComputedStyle(sideContent).animationName,
           sideContentEnter: sideContent.getAttribute("data-section-enter"),
           sideIndAligned:
@@ -1738,22 +1763,30 @@ async function verifyBrowserBehavior() {
             && Math.abs(sideIndRect.top - sideActiveRect.top) <= 1
             && Math.abs(sideIndRect.width - sideActiveRect.width) <= 1
             && Math.abs(sideIndRect.height - sideActiveRect.height) <= 1,
-          sideIndHasNoScaleY: !getComputedStyle(sideInd).transform.includes("scaleY"),
+          sideIndScaleY: sideIndMatrix.m22,
+          sideIndStyleHeight: Number.parseFloat(sideInd.style.height),
+          sideIndTop: sideIndRect.top,
         }
       })
       expect(
-        recipesSameSection.sideContentEnter === null
+        recipesSameSection.activeHref === "/recipes/selection"
+        && recipesSameSection.sideContentEnter === null
         && recipesSameSection.sideContentAnimName === "none"
         && recipesSameSection.sideIndAligned
-        && recipesSameSection.sideIndHasNoScaleY,
-        `Same-section Recipes nav must match target pill height without replaying section entrance; got ${JSON.stringify(recipesSameSection)}`,
+        && recipesSameSection.sideIndTop > crossSectionMotion.sideIndTop + 100
+        && Math.abs(recipesSameSection.sideIndStyleHeight - recipesSameSection.sideActiveHeight) <= 1
+        && recipesSameSection.sideIndScaleY === 1,
+        `Same-section Recipes nav must activate /recipes/selection, slide pill to target with exact height and no scaleY distortion, and skip section entrance replay; got ${JSON.stringify({ overviewTop: crossSectionMotion.sideIndTop, recipesSameSection })}`,
       )
 
       // Navigate to Homepage `/` (no active top-nav item) -> indicator fades out to opacity 0;
       // then re-enter `/tokens/semantic` -> indicator fades in directly at Tokens without sliding from x=0 or Recipes.
       await page.locator(".site-header .brand-mark").click()
-      await page.waitForFunction(() => window.location.pathname === "/")
-      await page.waitForFunction(() => document.querySelector(".top-nav__indicator")?.getAttribute("data-visible") === "false")
+      await page.waitForFunction(() =>
+        window.location.pathname === "/"
+        && Boolean(document.querySelector(".home-page"))
+        && document.querySelector(".top-nav__indicator")?.getAttribute("data-visible") === "false",
+      )
       const homeHiddenIndicator = await page.evaluate(async () => {
         const ind = document.querySelector(".top-nav__indicator")
         await Promise.all(ind.getAnimations().map(a => a.finished.catch(() => {})))
@@ -1770,6 +1803,8 @@ async function verifyBrowserBehavior() {
       await page.locator('.top-nav a[href="/tokens/semantic"]').click()
       await page.waitForFunction(() =>
         window.location.pathname === "/tokens/semantic"
+        && Boolean(document.querySelector(".docs-sidebar"))
+        && Boolean(document.querySelector('.top-nav a[href="/tokens/semantic"][data-active="true"]'))
         && document.querySelector(".top-nav__indicator")?.getAttribute("data-visible") === "true",
       )
       const reenterFromHome = await page.evaluate(async () => {
@@ -1806,6 +1841,7 @@ async function verifyBrowserBehavior() {
       await page.locator('.top-nav a[href="/recipes"]').click()
       await page.waitForFunction(() =>
         window.location.pathname === "/recipes"
+        && Boolean(document.querySelector('.docs-sidebar a[href="/recipes"][data-active="true"]'))
         && document.querySelector(".docs-sidebar__content")?.getAttribute("data-section-enter") === "true"
         && document.querySelector("article.doc-prose")?.getAttribute("data-enter") === "slide",
       )
