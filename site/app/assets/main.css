@@ -362,9 +362,37 @@ html[data-theme-transition="true"]::view-transition-new(root) {
 }
 
 .top-nav {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 24px;
+}
+
+.top-nav__indicator {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 2px;
+  background: var(--text-accent);
+  pointer-events: none;
+  transform-origin: left center;
+  opacity: 0;
+  transition: none;
+}
+
+.top-nav__indicator[data-visible="true"] {
+  opacity: 1;
+}
+
+.top-nav__indicator[data-motion="slide"] {
+  transition:
+    transform var(--motion-duration-surface) var(--ease-emphasized),
+    opacity var(--motion-duration-surface) var(--ease-standard);
+}
+
+.top-nav__indicator[data-motion="fade"] {
+  transition: opacity var(--motion-duration-surface) var(--ease-standard);
 }
 
 .top-nav a {
@@ -467,7 +495,62 @@ html[data-theme-transition="true"]::view-transition-new(root) {
   padding: 36px 20px 56px;
 }
 
+@keyframes sidebar-section-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sidebar-section-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.docs-sidebar__content {
+  position: relative;
+  isolation: isolate;
+}
+
+.docs-sidebar__content[data-section-enter="true"] {
+  animation: sidebar-section-in var(--motion-duration-surface) var(--ease-out-soft);
+}
+
+.docs-sidebar__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+  pointer-events: none;
+  opacity: 0;
+  transition: none;
+}
+
+.docs-sidebar__indicator[data-visible="true"] {
+  opacity: 1;
+}
+
+.docs-sidebar__indicator[data-motion="slide"] {
+  transition:
+    transform var(--motion-duration-surface) var(--ease-emphasized),
+    height var(--motion-duration-surface) var(--ease-emphasized),
+    width var(--motion-duration-surface) var(--ease-emphasized),
+    opacity var(--motion-duration-surface) var(--ease-standard);
+}
+
 .nav-group {
+  position: relative;
+  z-index: 1;
   margin-bottom: 24px;
 }
 
@@ -521,6 +604,14 @@ html[data-theme-transition="true"]::view-transition-new(root) {
   font-weight: var(--font-weight-medium);
 }
 
+.docs-sidebar[data-indicator-ready="true"] .nav-link[data-active="true"] {
+  background: transparent;
+}
+
+.docs-sidebar[data-indicator-ready="true"]:has(.docs-sidebar__indicator[data-motion="none"]) .nav-link[data-active="true"] {
+  transition-duration: 0s;
+}
+
 .nav-link:focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
@@ -534,8 +625,36 @@ html[data-theme-transition="true"]::view-transition-new(root) {
   border-left: 1px solid var(--border-subtle);
 }
 
+@keyframes doc-prose-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes doc-prose-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .doc-prose {
   min-width: 0;
+}
+
+.doc-prose[data-enter="slide"] {
+  animation: doc-prose-in var(--motion-duration-surface) var(--ease-out-soft);
+}
+
+.doc-prose[data-enter="fade"] {
+  animation: doc-prose-fade var(--duration-fast) var(--ease-standard);
 }
 
 .doc-prose > div {
@@ -1512,10 +1631,19 @@ html[data-theme-transition="true"]::view-transition-new(root) {
 }
 
 @media (forced-colors: active) {
+  .top-nav__indicator,
+  .docs-sidebar__indicator {
+    display: none;
+  }
+
   .top-nav a[data-active="true"] {
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 6px;
+  }
+
+  .docs-sidebar[data-indicator-ready="true"] .nav-link[data-active="true"] {
+    background: var(--accent-soft);
   }
 
   .nav-link[data-active="true"]:not(:focus-visible) {
@@ -1542,9 +1670,14 @@ html[data-theme-transition="true"]::view-transition-new(root) {
   .btn-secondary,
   .icon-btn,
   .top-nav a,
+  .top-nav__indicator,
+  .top-nav__indicator[data-motion="slide"],
+  .top-nav__indicator[data-motion="fade"],
   .search-btn,
   .search-btn .kbd,
   .nav-link,
+  .docs-sidebar__indicator,
+  .docs-sidebar__indicator[data-motion="slide"],
   :where(.doc-prose) a:not(.btn-primary, .btn-secondary, .next-card, .emc-link, .demo-control, .hit-box--inline),
   .next-card,
   .theme-reading a,
@@ -1553,6 +1686,15 @@ html[data-theme-transition="true"]::view-transition-new(root) {
   .theme-input,
   .theme-choice {
     transition-duration: 0s;
+  }
+
+  .docs-sidebar__content[data-section-enter="true"] {
+    animation: sidebar-section-fade var(--duration-fast) var(--ease-standard);
+  }
+
+  .doc-prose[data-enter="slide"],
+  .doc-prose[data-enter="fade"] {
+    animation: doc-prose-fade var(--duration-fast) var(--ease-standard);
   }
 
   .appearance-icon,

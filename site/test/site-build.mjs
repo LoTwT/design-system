@@ -1386,6 +1386,551 @@ async function verifyBrowserBehavior() {
     await page.setViewportSize({ height: 844, width: 1280 })
     await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
 
+    // 1e. Top-nav underline, desktop sidebar pill + section entrance, and doc prose motion
+    await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "no-preference" })
+    try {
+      // Cold load on /tokens/semantic (non-zero x in top-nav and non-zero y in sidebar):
+      // indicators snap into place without flying in from origin, and neither sidebar section nor doc prose animates.
+      await page.goto(`${origin}/tokens/semantic`)
+      await page.evaluate(() => document.fonts.ready)
+      await page.waitForFunction(() =>
+        document.querySelector(".top-nav__indicator")?.getAttribute("data-motion") === "slide"
+        && document.querySelector(".docs-sidebar")?.getAttribute("data-indicator-ready") === "true"
+        && document.querySelector(".docs-sidebar__indicator")?.getAttribute("data-motion") === "slide",
+      )
+      const initialNavState = await page.evaluate(() => {
+        const topInd = document.querySelector(".top-nav__indicator")
+        const topActive = document.querySelector('.top-nav a[data-active="true"]')
+        const topIndRect = topInd.getBoundingClientRect()
+        const topActiveRect = topActive.getBoundingClientRect()
+        const topIndStyle = getComputedStyle(topInd)
+
+        const sideInd = document.querySelector(".docs-sidebar__indicator")
+        const sideActive = document.querySelector('.docs-sidebar .nav-link[data-active="true"]')
+        const sideIndRect = sideInd.getBoundingClientRect()
+        const sideActiveRect = sideActive.getBoundingClientRect()
+        const sideIndStyle = getComputedStyle(sideInd)
+        const sideActiveStyle = getComputedStyle(sideActive)
+        const sideContent = document.querySelector(".docs-sidebar__content")
+        const prose = document.querySelector("article.doc-prose")
+
+        return {
+          proseAnimationName: getComputedStyle(prose).animationName,
+          proseEnter: prose.getAttribute("data-enter"),
+          sideActiveBg: sideActiveStyle.backgroundColor,
+          sideContentAnimationName: getComputedStyle(sideContent).animationName,
+          sideContentEnter: sideContent.getAttribute("data-section-enter"),
+          sideIndAligned:
+            Math.abs(sideIndRect.left - sideActiveRect.left) <= 1
+            && Math.abs(sideIndRect.top - sideActiveRect.top) <= 1
+            && Math.abs(sideIndRect.width - sideActiveRect.width) <= 1
+            && Math.abs(sideIndRect.height - sideActiveRect.height) <= 1,
+          sideIndBg: sideIndStyle.backgroundColor,
+          sideIndDurations: sideIndStyle.transitionDuration.split(", ").map(v => v.trim()),
+          sideIndOpacity: sideIndStyle.opacity,
+          sideIndRunningTransformAnims: sideInd.getAnimations().filter(a => a.transitionProperty === "transform").length,
+          sideIndTopOffset: sideIndRect.top - document.querySelector(".docs-sidebar__content").getBoundingClientRect().top,
+          topIndAligned:
+            Math.abs(topIndRect.left - topActiveRect.left) <= 1
+            && Math.abs(topIndRect.width - topActiveRect.width) <= 1
+            && Math.round(topIndRect.height) === 2,
+          topIndAriaHidden: topInd.getAttribute("aria-hidden"),
+          topIndDurations: topIndStyle.transitionDuration.split(", ").map(v => v.trim()),
+          topIndLeftOffset: topIndRect.left - document.querySelector(".top-nav").getBoundingClientRect().left,
+          topIndOpacity: topIndStyle.opacity,
+          topIndRunningTransformAnims: topInd.getAnimations().filter(a => a.transitionProperty === "transform").length,
+        }
+      })
+      expect(
+        initialNavState.topIndAriaHidden === "true"
+        && initialNavState.topIndOpacity === "1"
+        && initialNavState.topIndLeftOffset > 40
+        && initialNavState.topIndAligned
+        && initialNavState.topIndRunningTransformAnims === 0
+        && initialNavState.topIndDurations.every(v => v === "0.26s")
+        && initialNavState.sideIndOpacity === "1"
+        && initialNavState.sideIndTopOffset > 100
+        && initialNavState.sideIndAligned
+        && initialNavState.sideIndRunningTransformAnims === 0
+        && initialNavState.sideIndDurations.every(v => v === "0.26s")
+        && initialNavState.sideIndBg !== "rgba(0, 0, 0, 0)"
+        && initialNavState.sideActiveBg === "rgba(0, 0, 0, 0)"
+        && initialNavState.sideContentEnter === null
+        && initialNavState.sideContentAnimationName === "none"
+        && initialNavState.proseEnter === null
+        && initialNavState.proseAnimationName === "none",
+        `Initial hydration on /tokens/semantic must snap indicators without fly-in, keep active nav-link bg transparent, and suppress initial entrance animations; got ${JSON.stringify(initialNavState)}`,
+      )
+
+      // Same-section nav (/tokens/semantic -> /tokens/motion):
+      // sidebar pill slides 0.26s, sidebar section does NOT replay, doc prose plays 0.26s slide-in with 6px translateY.
+      await page.locator('.docs-sidebar a[href="/tokens/motion"]').click()
+      await page.waitForFunction(() =>
+        window.location.pathname === "/tokens/motion"
+        && Boolean(document.querySelector('.docs-sidebar a[href="/tokens/motion"][data-active="true"]'))
+        && document.querySelector("article.doc-prose")?.getAttribute("data-enter") === "slide",
+      )
+      const sameSectionMotion = await page.evaluate(async () => {
+        const sideInd = document.querySelector(".docs-sidebar__indicator")
+        const sideContent = document.querySelector(".docs-sidebar__content")
+        const prose = document.querySelector("article.doc-prose")
+        const proseStyle = getComputedStyle(prose)
+        const proseAnims = prose.getAnimations()
+        const proseKeyframes = proseAnims[0]?.effect?.getKeyframes?.() ?? []
+        const sideIndDurations = getComputedStyle(sideInd).transitionDuration.split(", ").map(v => v.trim())
+        const sideIndMotion = sideInd.getAttribute("data-motion")
+        const sideContentEnter = sideContent.getAttribute("data-section-enter")
+        const sideContentAnimName = getComputedStyle(sideContent).animationName
+
+        await Promise.all([
+          ...sideInd.getAnimations().map(a => a.finished.catch(() => {})),
+          ...proseAnims.map(a => a.finished.catch(() => {})),
+        ])
+
+        const sideActive = document.querySelector('.docs-sidebar .nav-link[data-active="true"]')
+        const sideIndRect = sideInd.getBoundingClientRect()
+        const sideActiveRect = sideActive.getBoundingClientRect()
+        return {
+          proseAnimationDuration: proseStyle.animationDuration,
+          proseAnimationName: proseStyle.animationName,
+          proseEnter: prose.getAttribute("data-enter"),
+          proseHas6pxTranslate: proseKeyframes.some(frame => typeof frame.transform === "string" && frame.transform.includes("6px")),
+          sideActiveBg: getComputedStyle(sideActive).backgroundColor,
+          sideContentAnimName,
+          sideContentEnter,
+          sideIndAligned:
+            Math.abs(sideIndRect.left - sideActiveRect.left) <= 1
+            && Math.abs(sideIndRect.top - sideActiveRect.top) <= 1
+            && Math.abs(sideIndRect.width - sideActiveRect.width) <= 1
+            && Math.abs(sideIndRect.height - sideActiveRect.height) <= 1,
+          sideIndDurations,
+          sideIndMotion,
+        }
+      })
+      expect(
+        sameSectionMotion.sideIndMotion === "slide"
+        && sameSectionMotion.sideIndDurations.every(v => v === "0.26s")
+        && sameSectionMotion.sideIndAligned
+        && sameSectionMotion.sideActiveBg === "rgba(0, 0, 0, 0)"
+        && sameSectionMotion.sideContentEnter === null
+        && sameSectionMotion.sideContentAnimName === "none"
+        && sameSectionMotion.proseEnter === "slide"
+        && sameSectionMotion.proseAnimationName === "doc-prose-in"
+        && sameSectionMotion.proseAnimationDuration === "0.26s"
+        && sameSectionMotion.proseHas6pxTranslate,
+        `Same-section navigation must slide sidebar pill 0.26s without replaying section entrance and play 0.26s 6px doc-prose entry; got ${JSON.stringify(sameSectionMotion)}`,
+      )
+
+      // Sidebar scroll lockstep: scrolling .docs-sidebar keeps shared pill aligned with active nav-link
+      await page.setViewportSize({ height: 420, width: 1280 })
+      const sidebarScrollLockstep = await page.evaluate(() => {
+        const sidebar = document.querySelector(".docs-sidebar")
+        sidebar.scrollTop = 120
+        const sideIndRect = document.querySelector(".docs-sidebar__indicator").getBoundingClientRect()
+        const sideActiveRect = document.querySelector('.docs-sidebar .nav-link[data-active="true"]').getBoundingClientRect()
+        return {
+          aligned:
+            Math.abs(sideIndRect.top - sideActiveRect.top) <= 1
+            && Math.abs(sideIndRect.left - sideActiveRect.left) <= 1,
+          scrollTop: sidebar.scrollTop,
+        }
+      })
+      expect(
+        sidebarScrollLockstep.scrollTop > 0 && sidebarScrollLockstep.aligned,
+        `Desktop sidebar pill must remain locked to active .nav-link during sidebar scroll; got ${JSON.stringify(sidebarScrollLockstep)}`,
+      )
+      await page.setViewportSize({ height: 844, width: 1280 })
+
+      // Cross-page #hash anchor jump (/tokens/motion -> /guide/getting-started#reduced-motion):
+      // doc prose skips 6px vertical shift (uses 0.12s opacity fade), top-nav indicator slides 0.26s to Guide.
+      await page.locator('article.doc-prose a[href="/guide/getting-started#reduced-motion"]').click()
+      await page.waitForFunction(() =>
+        window.location.pathname === "/guide/getting-started"
+        && window.location.hash === "#reduced-motion"
+        && Boolean(document.querySelector('.top-nav a[href="/guide/getting-started"][data-active="true"]'))
+        && document.querySelector("article.doc-prose h1")?.textContent?.trim() === "Getting started",
+      )
+      const hashNavMotion = await page.evaluate(async () => {
+        const prose = document.querySelector("article.doc-prose")
+        const proseStyle = getComputedStyle(prose)
+        const proseAnims = prose.getAnimations()
+        const proseKeyframes = proseAnims[0]?.effect?.getKeyframes?.() ?? []
+        const topInd = document.querySelector(".top-nav__indicator")
+        const topIndDurations = getComputedStyle(topInd).transitionDuration.split(", ").map(v => v.trim())
+        await Promise.all([
+          ...topInd.getAnimations().map(a => a.finished.catch(() => {})),
+          ...proseAnims.map(a => a.finished.catch(() => {})),
+        ])
+        const topIndRect = topInd.getBoundingClientRect()
+        const topActiveRect = document.querySelector('.top-nav a[data-active="true"]').getBoundingClientRect()
+        return {
+          proseAnimationDuration: proseStyle.animationDuration,
+          proseAnimationName: proseStyle.animationName,
+          proseEnter: prose.getAttribute("data-enter"),
+          proseHasTransformKeyframe: proseKeyframes.some(frame => frame.transform && frame.transform !== "none"),
+          proseTransform: proseStyle.transform,
+          topIndAligned:
+            Math.abs(topIndRect.left - topActiveRect.left) <= 1
+            && Math.abs(topIndRect.width - topActiveRect.width) <= 1,
+          topIndDurations,
+        }
+      })
+      expect(
+        hashNavMotion.proseEnter === "fade"
+        && hashNavMotion.proseAnimationName === "doc-prose-fade"
+        && hashNavMotion.proseAnimationDuration === "0.12s"
+        && hashNavMotion.proseTransform === "none"
+        && !hashNavMotion.proseHasTransformKeyframe
+        && hashNavMotion.topIndDurations.every(v => v === "0.26s")
+        && hashNavMotion.topIndAligned,
+        `Cross-page #hash navigation must skip 6px vertical shift on doc prose and slide top-nav indicator 0.26s; got ${JSON.stringify(hashNavMotion)}`,
+      )
+
+      // Same-path #hash change must NOT replay doc prose entrance animation
+      const samePathHashResult = await page.evaluate(() => {
+        const prose = document.querySelector("article.doc-prose")
+        window.__samePathHashState = { prose, starts: 0 }
+        window.__samePathHashListener = (event) => {
+          if (event.target === prose)
+            window.__samePathHashState.starts += 1
+        }
+        document.addEventListener("animationstart", window.__samePathHashListener, true)
+        return Boolean(document.querySelector('h2#status-roles a'))
+      })
+      expect(samePathHashResult, "Expected #status-roles heading anchor on /guide/getting-started")
+      await page.locator('h2#status-roles a').click()
+      await page.waitForFunction(() => window.location.hash === "#status-roles")
+      await page.waitForTimeout(50)
+      const samePathHashAfter = await page.evaluate(() => {
+        document.removeEventListener("animationstart", window.__samePathHashListener, true)
+        const sameNode = document.querySelector("article.doc-prose") === window.__samePathHashState.prose
+        const starts = window.__samePathHashState.starts
+        delete window.__samePathHashListener
+        delete window.__samePathHashState
+        return { sameNode, starts }
+      })
+      expect(
+        samePathHashAfter.sameNode && samePathHashAfter.starts === 0,
+        `Same-path #hash change must not remount or replay doc prose entrance animation; got ${JSON.stringify(samePathHashAfter)}`,
+      )
+
+      // Browser Back (popstate) to a hash-free route must skip 6px vertical shift on doc prose
+      await page.locator('.docs-sidebar a[href="/tokens/semantic"]').click()
+      await page.waitForFunction(() =>
+        window.location.pathname === "/tokens/semantic"
+        && window.location.hash === ""
+        && Boolean(document.querySelector('.docs-sidebar a[href="/tokens/semantic"][data-active="true"]'))
+        && document.querySelector("article.doc-prose h1")?.textContent?.trim() === "Semantic tokens"
+        && document.querySelector("article.doc-prose")?.getAttribute("data-enter") === "slide",
+      )
+      await page.evaluate(async () => {
+        const prose = document.querySelector("article.doc-prose")
+        await Promise.all(prose.getAnimations().map(a => a.finished.catch(() => {})))
+      })
+      await page.locator('.docs-sidebar a[href="/tokens/typography"]').click()
+      await page.waitForFunction(() =>
+        window.location.pathname === "/tokens/typography"
+        && Boolean(document.querySelector('.docs-sidebar a[href="/tokens/typography"][data-active="true"]'))
+        && document.querySelector("article.doc-prose h1")?.textContent?.trim() === "Typography"
+        && document.querySelector("article.doc-prose")?.getAttribute("data-enter") === "slide",
+      )
+      await page.evaluate(async () => {
+        const prose = document.querySelector("article.doc-prose")
+        await Promise.all(prose.getAnimations().map(a => a.finished.catch(() => {})))
+      })
+      await page.goBack()
+      await page.waitForFunction(() =>
+        window.location.pathname === "/tokens/semantic"
+        && Boolean(document.querySelector('.docs-sidebar a[href="/tokens/semantic"][data-active="true"]'))
+        && document.querySelector("article.doc-prose h1")?.textContent?.trim() === "Semantic tokens",
+      )
+      const popStateMotion = await page.evaluate(async () => {
+        const prose = document.querySelector("article.doc-prose")
+        const style = getComputedStyle(prose)
+        const anims = prose.getAnimations()
+        const keyframes = anims[0]?.effect?.getKeyframes?.() ?? []
+        await Promise.all(anims.map(a => a.finished.catch(() => {})))
+        return {
+          animationDuration: style.animationDuration,
+          animationName: style.animationName,
+          enter: prose.getAttribute("data-enter"),
+          hash: window.location.hash,
+          hasTransformKeyframe: keyframes.some(frame => frame.transform && frame.transform !== "none"),
+          transform: style.transform,
+        }
+      })
+      expect(
+        popStateMotion.hash === ""
+        && popStateMotion.enter === "fade"
+        && popStateMotion.animationName === "doc-prose-fade"
+        && popStateMotion.animationDuration === "0.12s"
+        && popStateMotion.transform === "none"
+        && !popStateMotion.hasTransformKeyframe,
+        `Browser Back (popstate) to a hash-free route must skip 6px vertical shift and use 0.12s opacity fade; got ${JSON.stringify(popStateMotion)}`,
+      )
+
+      // Cross-section switch (Docs -> Recipes):
+      // top-nav indicator slides 0.26s to Recipes, sidebar group container plays 0.26s 6px entrance,
+      // sidebar pill snaps without long-distance slide, and subsequent same-section Recipes nav slides to /recipes/selection without replaying section entrance.
+      await page.locator('.top-nav a[href="/recipes"]').click()
+      await page.waitForFunction(() =>
+        window.location.pathname === "/recipes"
+        && Boolean(document.querySelector('.top-nav a[href="/recipes"][data-active="true"]'))
+        && Boolean(document.querySelector('.docs-sidebar a[href="/recipes"][data-active="true"]'))
+        && document.querySelector(".docs-sidebar__content")?.getAttribute("data-section-enter") === "true",
+      )
+      const crossSectionMotion = await page.evaluate(async () => {
+        const topInd = document.querySelector(".top-nav__indicator")
+        const sideContent = document.querySelector(".docs-sidebar__content")
+        const sideInd = document.querySelector(".docs-sidebar__indicator")
+        const sideContentStyle = getComputedStyle(sideContent)
+        const sideContentAnims = sideContent.getAnimations()
+        const sideContentKeyframes = sideContentAnims[0]?.effect?.getKeyframes?.() ?? []
+        const sideIndRunningTransformAnims = sideInd.getAnimations().filter(a => a.transitionProperty === "transform").length
+        const topIndDurations = getComputedStyle(topInd).transitionDuration.split(", ").map(v => v.trim())
+
+        await Promise.all([
+          ...topInd.getAnimations().map(a => a.finished.catch(() => {})),
+          ...sideContentAnims.map(a => a.finished.catch(() => {})),
+        ])
+
+        const topIndRect = topInd.getBoundingClientRect()
+        const topActiveRect = document.querySelector('.top-nav a[data-active="true"]').getBoundingClientRect()
+        const sideIndRect = sideInd.getBoundingClientRect()
+        const sideActive = document.querySelector('.docs-sidebar .nav-link[data-active="true"]')
+        const sideActiveRect = sideActive.getBoundingClientRect()
+        return {
+          sideActiveBg: getComputedStyle(sideActive).backgroundColor,
+          sideContentDuration: sideContentStyle.animationDuration,
+          sideContentEnter: sideContent.getAttribute("data-section-enter"),
+          sideContentHas6pxTranslate: sideContentKeyframes.some(frame => typeof frame.transform === "string" && frame.transform.includes("6px")),
+          sideContentName: sideContentStyle.animationName,
+          sideIndAligned:
+            Math.abs(sideIndRect.left - sideActiveRect.left) <= 1
+            && Math.abs(sideIndRect.top - sideActiveRect.top) <= 1
+            && Math.abs(sideIndRect.width - sideActiveRect.width) <= 1
+            && Math.abs(sideIndRect.height - sideActiveRect.height) <= 1,
+          sideIndRunningTransformAnims,
+          sideIndTop: sideIndRect.top,
+          topIndAligned:
+            Math.abs(topIndRect.left - topActiveRect.left) <= 1
+            && Math.abs(topIndRect.width - topActiveRect.width) <= 1,
+          topIndDurations,
+        }
+      })
+      expect(
+        crossSectionMotion.topIndDurations.every(v => v === "0.26s")
+        && crossSectionMotion.topIndAligned
+        && crossSectionMotion.sideContentEnter === "true"
+        && crossSectionMotion.sideContentName === "sidebar-section-in"
+        && crossSectionMotion.sideContentDuration === "0.26s"
+        && crossSectionMotion.sideContentHas6pxTranslate
+        && crossSectionMotion.sideIndRunningTransformAnims === 0
+        && crossSectionMotion.sideIndAligned
+        && crossSectionMotion.sideActiveBg === "rgba(0, 0, 0, 0)",
+        `Docs -> Recipes switch must slide top-nav indicator 0.26s, animate sidebar section 0.26s with 6px translateY, and snap sidebar pill; got ${JSON.stringify(crossSectionMotion)}`,
+      )
+
+      await page.waitForFunction(() => document.querySelector(".docs-sidebar__indicator")?.getAttribute("data-motion") === "slide")
+      await page.locator('.docs-sidebar a[href="/recipes/selection"]').click()
+      await page.waitForFunction(() => {
+        const active = document.querySelector('.docs-sidebar a[href="/recipes/selection"][data-active="true"]')
+        const content = document.querySelector(".docs-sidebar__content")
+        const sideInd = document.querySelector(".docs-sidebar__indicator")
+        if (!active || !content || !sideInd || window.location.pathname !== "/recipes/selection")
+          return false
+        if (document.querySelector("article.doc-prose h1")?.textContent?.trim() !== "Checkbox, radio & switch")
+          return false
+        const targetY = active.getBoundingClientRect().top - content.getBoundingClientRect().top
+        const inlineY = new DOMMatrix(sideInd.style.transform).m42
+        return Math.abs(inlineY - targetY) <= 1
+      })
+      const recipesSameSection = await page.evaluate(async () => {
+        const sideInd = document.querySelector(".docs-sidebar__indicator")
+        const sideContent = document.querySelector(".docs-sidebar__content")
+        await Promise.all(sideInd.getAnimations().map(a => a.finished.catch(() => {})))
+        const sideIndRect = sideInd.getBoundingClientRect()
+        const sideActive = document.querySelector('.docs-sidebar .nav-link[data-active="true"]')
+        const sideActiveRect = sideActive.getBoundingClientRect()
+        const sideIndMatrix = new DOMMatrix(getComputedStyle(sideInd).transform)
+        return {
+          activeHref: sideActive.getAttribute("href"),
+          sideActiveHeight: sideActiveRect.height,
+          sideContentAnimName: getComputedStyle(sideContent).animationName,
+          sideContentEnter: sideContent.getAttribute("data-section-enter"),
+          sideIndAligned:
+            Math.abs(sideIndRect.left - sideActiveRect.left) <= 1
+            && Math.abs(sideIndRect.top - sideActiveRect.top) <= 1
+            && Math.abs(sideIndRect.width - sideActiveRect.width) <= 1
+            && Math.abs(sideIndRect.height - sideActiveRect.height) <= 1,
+          sideIndScaleY: sideIndMatrix.m22,
+          sideIndStyleHeight: Number.parseFloat(sideInd.style.height),
+          sideIndTop: sideIndRect.top,
+        }
+      })
+      expect(
+        recipesSameSection.activeHref === "/recipes/selection"
+        && recipesSameSection.sideContentEnter === null
+        && recipesSameSection.sideContentAnimName === "none"
+        && recipesSameSection.sideIndAligned
+        && recipesSameSection.sideIndTop > crossSectionMotion.sideIndTop + 100
+        && Math.abs(recipesSameSection.sideIndStyleHeight - recipesSameSection.sideActiveHeight) <= 1
+        && recipesSameSection.sideIndScaleY === 1,
+        `Same-section Recipes nav must activate /recipes/selection, slide pill to target with exact height and no scaleY distortion, and skip section entrance replay; got ${JSON.stringify({ overviewTop: crossSectionMotion.sideIndTop, recipesSameSection })}`,
+      )
+
+      // Navigate to Homepage `/` (no active top-nav item) -> indicator fades out to opacity 0;
+      // then re-enter `/tokens/semantic` -> indicator fades in directly at Tokens without sliding from x=0 or Recipes.
+      await page.locator(".site-header .brand-mark").click()
+      await page.waitForFunction(() =>
+        window.location.pathname === "/"
+        && Boolean(document.querySelector(".home-page"))
+        && document.querySelector(".top-nav__indicator")?.getAttribute("data-visible") === "false",
+      )
+      const homeHiddenIndicator = await page.evaluate(async () => {
+        const ind = document.querySelector(".top-nav__indicator")
+        await Promise.all(ind.getAnimations().map(a => a.finished.catch(() => {})))
+        return {
+          opacity: getComputedStyle(ind).opacity,
+          visible: ind.getAttribute("data-visible"),
+        }
+      })
+      expect(
+        homeHiddenIndicator.visible === "false" && homeHiddenIndicator.opacity === "0",
+        `Top-nav indicator must hide (opacity: 0) on homepage "/"; got ${JSON.stringify(homeHiddenIndicator)}`,
+      )
+
+      await page.locator('.top-nav a[href="/tokens/semantic"]').click()
+      await page.waitForFunction(() =>
+        window.location.pathname === "/tokens/semantic"
+        && Boolean(document.querySelector(".docs-sidebar"))
+        && Boolean(document.querySelector('.top-nav a[href="/tokens/semantic"][data-active="true"]'))
+        && document.querySelector(".top-nav__indicator")?.getAttribute("data-visible") === "true",
+      )
+      const reenterFromHome = await page.evaluate(async () => {
+        const ind = document.querySelector(".top-nav__indicator")
+        const style = getComputedStyle(ind)
+        const motion = ind.getAttribute("data-motion")
+        const runningTransformAnims = ind.getAnimations().filter(a => a.transitionProperty === "transform").length
+        const transitionProps = style.transitionProperty.split(", ").map(v => v.trim())
+        const indRectImmediate = ind.getBoundingClientRect()
+        const activeRect = document.querySelector('.top-nav a[data-active="true"]').getBoundingClientRect()
+        await Promise.all(ind.getAnimations().map(a => a.finished.catch(() => {})))
+        return {
+          alignedImmediately:
+            Math.abs(indRectImmediate.left - activeRect.left) <= 1
+            && Math.abs(indRectImmediate.width - activeRect.width) <= 1,
+          motion,
+          opacitySettled: getComputedStyle(ind).opacity,
+          runningTransformAnims,
+          transitionProps,
+        }
+      })
+      expect(
+        reenterFromHome.motion === "fade"
+        && reenterFromHome.transitionProps.length === 1
+        && reenterFromHome.transitionProps[0] === "opacity"
+        && reenterFromHome.runningTransformAnims === 0
+        && reenterFromHome.alignedImmediately
+        && reenterFromHome.opacitySettled === "1",
+        `Re-entering active route from "/" must fade in directly at target position without transform slide; got ${JSON.stringify(reenterFromHome)}`,
+      )
+
+      // prefers-reduced-motion: reduce -> indicators 0s, sidebar section & doc prose degrade to 0.12s opacity-only fade
+      await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
+      await page.locator('.top-nav a[href="/recipes"]').click()
+      await page.waitForFunction(() =>
+        window.location.pathname === "/recipes"
+        && Boolean(document.querySelector('.docs-sidebar a[href="/recipes"][data-active="true"]'))
+        && document.querySelector(".docs-sidebar__content")?.getAttribute("data-section-enter") === "true"
+        && document.querySelector("article.doc-prose")?.getAttribute("data-enter") === "slide",
+      )
+      const reducedNavMotion = await page.evaluate(async () => {
+        const topInd = document.querySelector(".top-nav__indicator")
+        const sideInd = document.querySelector(".docs-sidebar__indicator")
+        const sideContent = document.querySelector(".docs-sidebar__content")
+        const prose = document.querySelector("article.doc-prose")
+        const sideContentStyle = getComputedStyle(sideContent)
+        const proseStyle = getComputedStyle(prose)
+        const sideContentAnims = sideContent.getAnimations()
+        const proseAnims = prose.getAnimations()
+        const snapshot = {
+          proseDuration: proseStyle.animationDuration,
+          proseName: proseStyle.animationName,
+          proseTransform: proseStyle.transform,
+          sideContentDuration: sideContentStyle.animationDuration,
+          sideContentName: sideContentStyle.animationName,
+          sideContentTransform: sideContentStyle.transform,
+          sideIndDurations: getComputedStyle(sideInd).transitionDuration.split(", ").map(v => v.trim()),
+          topIndDurations: getComputedStyle(topInd).transitionDuration.split(", ").map(v => v.trim()),
+        }
+        await Promise.all([
+          ...sideContentAnims.map(a => a.finished.catch(() => {})),
+          ...proseAnims.map(a => a.finished.catch(() => {})),
+        ])
+        return snapshot
+      })
+      expect(
+        reducedNavMotion.topIndDurations.every(v => v === "0s")
+        && reducedNavMotion.sideIndDurations.every(v => v === "0s")
+        && reducedNavMotion.sideContentName === "sidebar-section-fade"
+        && reducedNavMotion.sideContentDuration === "0.12s"
+        && reducedNavMotion.sideContentTransform === "none"
+        && reducedNavMotion.proseName === "doc-prose-fade"
+        && reducedNavMotion.proseDuration === "0.12s"
+        && reducedNavMotion.proseTransform === "none",
+        `prefers-reduced-motion: reduce must zero indicator transitions and degrade section/prose animations to 0.12s opacity fade; got ${JSON.stringify(reducedNavMotion)}`,
+      )
+
+      // forced-colors: active -> hide decorative indicators, preserve top-nav underline and sidebar Highlight outlines
+      await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "active", reducedMotion: "no-preference" })
+      await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement)
+          document.activeElement.blur()
+      })
+      const forcedNavIndicators = await page.evaluate(() => {
+        const probe = document.createElement("button")
+        probe.style.cssText = "outline: 2px solid Highlight"
+        document.body.append(probe)
+        const highlightColor = getComputedStyle(probe).outlineColor
+        probe.remove()
+
+        const topInd = getComputedStyle(document.querySelector(".top-nav__indicator"))
+        const topActive = getComputedStyle(document.querySelector('.top-nav a[data-active="true"]'))
+        const sideInd = getComputedStyle(document.querySelector(".docs-sidebar__indicator"))
+        const sideActiveEl = document.querySelector('.docs-sidebar .nav-link[data-active="true"]')
+        const sideActive = getComputedStyle(sideActiveEl)
+        return {
+          highlightColor,
+          sideActiveBg: sideActive.backgroundColor,
+          sideActiveFocused: sideActiveEl.matches(":focus-visible"),
+          sideActiveOutlineColor: sideActive.outlineColor,
+          sideActiveOutlineOffset: sideActive.outlineOffset,
+          sideActiveOutlineStyle: sideActive.outlineStyle,
+          sideActiveOutlineWidth: sideActive.outlineWidth,
+          sideIndDisplay: sideInd.display,
+          topActiveDecorationLine: topActive.textDecorationLine,
+          topIndDisplay: topInd.display,
+        }
+      })
+      expect(
+        forcedNavIndicators.topIndDisplay === "none"
+        && forcedNavIndicators.topActiveDecorationLine.includes("underline")
+        && forcedNavIndicators.sideIndDisplay === "none"
+        && forcedNavIndicators.sideActiveBg !== "rgba(0, 0, 0, 0)"
+        && !forcedNavIndicators.sideActiveFocused
+        && forcedNavIndicators.sideActiveOutlineStyle === "solid"
+        && forcedNavIndicators.sideActiveOutlineWidth === "1px"
+        && forcedNavIndicators.sideActiveOutlineOffset === "-1px"
+        && forcedNavIndicators.sideActiveOutlineColor === forcedNavIndicators.highlightColor,
+        `forced-colors: active must hide decorative indicators and preserve top-nav underline + 1px Highlight sidebar outline; got ${JSON.stringify(forcedNavIndicators)}`,
+      )
+    }
+    finally {
+      await page.setViewportSize({ height: 844, width: 1280 })
+      await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
+    }
+
     // Responsive overflow across all routes (1280px, 768px, 375px) + 320px homepage + mobile drawer
     const allLiveRoutes = [
       "/",
