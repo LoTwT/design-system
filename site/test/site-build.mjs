@@ -1699,6 +1699,32 @@ async function verifyBrowserBehavior() {
         `Rapid consecutive theme toggles must not produce unhandled rejections or state drift; got ${JSON.stringify(rapidResult)}`,
       )
 
+      // CSS duration token parsing: leading-dot minified <time>, 0ms fallback to --motion-duration-enter, and <= 520ms cap
+      const durationCases = [
+        { expected: 300, label: "leading-dot .3s override", value: ".3s" },
+        { expected: 340, label: "0ms fallback to --motion-duration-enter (.34s)", value: "0ms" },
+        { expected: 520, label: "900ms clamped to <= 520ms cap", value: "900ms" },
+        { expected: 420, label: "restored default --motion-duration-layout (.42s)", value: null },
+      ]
+      for (const item of durationCases) {
+        await page.evaluate((nextVal) => {
+          if (nextVal === null)
+            document.documentElement.style.removeProperty("--motion-duration-layout")
+          else
+            document.documentElement.style.setProperty("--motion-duration-layout", nextVal)
+        }, item.value)
+        await page.locator("[data-appearance-toggle]").click()
+        const observedDuration = await page.evaluate(async () => {
+          await window.__themeVtSpy.lastFinished
+          await new Promise(resolve => setTimeout(resolve, 0))
+          return window.__themeVtSpy.animations.at(-1)?.duration ?? null
+        })
+        expect(
+          observedDuration === item.expected,
+          `Theme View Transition duration for ${item.label} must equal ${item.expected}ms; got ${observedDuration}`,
+        )
+      }
+
       // prefers-reduced-motion: reduce must skip startViewTransition and toggle instantaneously
       await page.emulateMedia({ colorScheme: "light", contrast: "no-preference", forcedColors: "none", reducedMotion: "reduce" })
       const reducedCallsBefore = await page.evaluate(() => window.__themeVtSpy.startCalls)
@@ -1756,6 +1782,7 @@ async function verifyBrowserBehavior() {
     }
     finally {
       await page.evaluate(() => {
+        document.documentElement.style.removeProperty("--motion-duration-layout")
         window.__themeVtSpy?.restore()
         delete window.__themeVtSpy
       })

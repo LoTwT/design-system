@@ -18,12 +18,16 @@ function parseCssDurationMs(raw: string): number | null {
   const value = raw.trim()
   if (!value)
     return null
-  const msMatch = value.match(/^(\d+(?:\.\d+)?)ms$/i)
-  if (msMatch)
-    return Number.parseFloat(msMatch[1]!)
-  const sMatch = value.match(/^(\d+(?:\.\d+)?)s$/i)
-  if (sMatch)
-    return Number.parseFloat(sMatch[1]!) * 1000
+  const msMatch = value.match(/^((?:\d+(?:\.\d+)?|\.\d+))ms$/i)
+  if (msMatch) {
+    const ms = Number.parseFloat(msMatch[1]!)
+    return Number.isFinite(ms) && ms > 0 ? ms : null
+  }
+  const sMatch = value.match(/^((?:\d+(?:\.\d+)?|\.\d+))s$/i)
+  if (sMatch) {
+    const ms = Number.parseFloat(sMatch[1]!) * 1000
+    return Number.isFinite(ms) && ms > 0 ? ms : null
+  }
   return null
 }
 
@@ -33,7 +37,7 @@ function readTransitionTiming(): { duration: number, easing: string } {
     = parseCssDurationMs(style.getPropertyValue("--motion-duration-layout"))
       ?? parseCssDurationMs(style.getPropertyValue("--motion-duration-enter"))
   const duration
-    = parsedDuration !== null && Number.isFinite(parsedDuration) && parsedDuration > 0
+    = parsedDuration !== null
       ? Math.min(parsedDuration, MAX_TRANSITION_DURATION_MS)
       : DEFAULT_TRANSITION_DURATION_MS
   const easing = style.getPropertyValue("--ease-emphasized").trim() || DEFAULT_TRANSITION_EASING
