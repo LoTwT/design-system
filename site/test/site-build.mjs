@@ -354,8 +354,8 @@ async function verifyBrowserBehavior() {
       ].every(props => props.includes("color") && props.includes("background-color") && props.includes("border-color"))
       && paperBeforeToggle.navLink.properties.includes("color")
       && paperBeforeToggle.navLink.properties.includes("background-color")
-      && paperBeforeToggle.topNavLink.properties.length === 1
-      && paperBeforeToggle.topNavLink.properties[0] === "color"
+      && paperBeforeToggle.topNavLink.properties.includes("color")
+      && paperBeforeToggle.topNavLink.properties.includes("background-color")
       && paperBeforeToggle.iconDuration.every(value => value === "0.18s"),
       `prefers-reduced-motion: no-preference must preserve shell transition durations and properties (including .next-card background/border); got ${JSON.stringify(paperBeforeToggle)}`,
     )
@@ -1462,7 +1462,8 @@ async function verifyBrowserBehavior() {
       await page.goto(`${origin}/tokens/semantic`)
       await page.evaluate(() => document.fonts.ready)
       await page.waitForFunction(() =>
-        document.querySelector(".top-nav__indicator")?.getAttribute("data-motion") === "slide"
+        document.querySelector(".top-nav")?.getAttribute("data-indicator-ready") === "true"
+        && document.querySelector(".top-nav__indicator")?.getAttribute("data-motion") === "slide"
         && document.querySelector(".docs-sidebar")?.getAttribute("data-indicator-ready") === "true"
         && document.querySelector(".docs-sidebar__indicator")?.getAttribute("data-motion") === "slide",
       )
@@ -1472,6 +1473,8 @@ async function verifyBrowserBehavior() {
         const topIndRect = topInd.getBoundingClientRect()
         const topActiveRect = topActive.getBoundingClientRect()
         const topIndStyle = getComputedStyle(topInd)
+        const topActiveStyle = getComputedStyle(topActive)
+        const topIndMatrix = new DOMMatrix(topIndStyle.transform)
 
         const sideInd = document.querySelector(".docs-sidebar__indicator")
         const sideActive = document.querySelector('.docs-sidebar .nav-link[data-active="true"]')
@@ -1498,15 +1501,21 @@ async function verifyBrowserBehavior() {
           sideIndOpacity: sideIndStyle.opacity,
           sideIndRunningTransformAnims: sideInd.getAnimations().filter(a => a.transitionProperty === "transform").length,
           sideIndTopOffset: sideIndRect.top - document.querySelector(".docs-sidebar__content").getBoundingClientRect().top,
+          topActiveBg: topActiveStyle.backgroundColor,
           topIndAligned:
             Math.abs(topIndRect.left - topActiveRect.left) <= 1
+            && Math.abs(topIndRect.top - topActiveRect.top) <= 1
             && Math.abs(topIndRect.width - topActiveRect.width) <= 1
-            && Math.round(topIndRect.height) === 2,
+            && Math.abs(topIndRect.height - topActiveRect.height) <= 1
+            && Math.round(topIndRect.height) === 34,
           topIndAriaHidden: topInd.getAttribute("aria-hidden"),
+          topIndBg: topIndStyle.backgroundColor,
+          topIndBorderRadius: topIndStyle.borderRadius,
           topIndDurations: topIndStyle.transitionDuration.split(", ").map(v => v.trim()),
           topIndLeftOffset: topIndRect.left - document.querySelector(".top-nav").getBoundingClientRect().left,
           topIndOpacity: topIndStyle.opacity,
           topIndRunningTransformAnims: topInd.getAnimations().filter(a => a.transitionProperty === "transform").length,
+          topIndScaleX: topIndMatrix.m11,
         }
       })
       expect(
@@ -1514,6 +1523,10 @@ async function verifyBrowserBehavior() {
         && initialNavState.topIndOpacity === "1"
         && initialNavState.topIndLeftOffset > 40
         && initialNavState.topIndAligned
+        && initialNavState.topIndScaleX === 1
+        && initialNavState.topIndBorderRadius === "8px"
+        && initialNavState.topIndBg !== "rgba(0, 0, 0, 0)"
+        && initialNavState.topActiveBg === "rgba(0, 0, 0, 0)"
         && initialNavState.topIndRunningTransformAnims === 0
         && initialNavState.topIndDurations.every(v => v === "0.26s")
         && initialNavState.sideIndOpacity === "1"
@@ -1635,7 +1648,9 @@ async function verifyBrowserBehavior() {
           proseTransform: proseStyle.transform,
           topIndAligned:
             Math.abs(topIndRect.left - topActiveRect.left) <= 1
-            && Math.abs(topIndRect.width - topActiveRect.width) <= 1,
+            && Math.abs(topIndRect.top - topActiveRect.top) <= 1
+            && Math.abs(topIndRect.width - topActiveRect.width) <= 1
+            && Math.abs(topIndRect.height - topActiveRect.height) <= 1,
           topIndDurations,
         }
       })
@@ -1774,7 +1789,9 @@ async function verifyBrowserBehavior() {
           sideIndTop: sideIndRect.top,
           topIndAligned:
             Math.abs(topIndRect.left - topActiveRect.left) <= 1
-            && Math.abs(topIndRect.width - topActiveRect.width) <= 1,
+            && Math.abs(topIndRect.top - topActiveRect.top) <= 1
+            && Math.abs(topIndRect.width - topActiveRect.width) <= 1
+            && Math.abs(topIndRect.height - topActiveRect.height) <= 1,
           topIndDurations,
         }
       })
@@ -1879,7 +1896,9 @@ async function verifyBrowserBehavior() {
         return {
           alignedImmediately:
             Math.abs(indRectImmediate.left - activeRect.left) <= 1
-            && Math.abs(indRectImmediate.width - activeRect.width) <= 1,
+            && Math.abs(indRectImmediate.top - activeRect.top) <= 1
+            && Math.abs(indRectImmediate.width - activeRect.width) <= 1
+            && Math.abs(indRectImmediate.height - activeRect.height) <= 1,
           motion,
           opacitySettled: getComputedStyle(ind).opacity,
           runningTransformAnims,
