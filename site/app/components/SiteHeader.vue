@@ -10,7 +10,9 @@ defineProps<{
 interface HeaderIndicatorSnapshot {
   path: string
   x: number
+  y: number
   width: number
+  height: number
   visible: boolean
   handoff?: "fade-in" | "fade-out"
 }
@@ -24,13 +26,15 @@ const { open: openDrawer } = useMobileDrawer()
 
 const topNavEl = ref<HTMLElement | null>(null)
 const indicatorEl = ref<HTMLSpanElement | null>(null)
-const indicatorX = ref(0)
-const indicatorWidth = ref(0)
+const indicatorReady = ref(lastHeaderIndicator !== null)
+const indicatorRect = ref({ x: 0, y: 0, width: 0, height: 0 })
 const indicatorVisible = ref(false)
 const indicatorMotion = ref<IndicatorMotion>("none")
 
 const indicatorStyle = computed(() => ({
-  transform: `translateX(${indicatorX.value}px) scaleX(${indicatorWidth.value})`,
+  transform: `translate3d(${indicatorRect.value.x}px, ${indicatorRect.value.y}px, 0)`,
+  width: `${indicatorRect.value.width}px`,
+  height: `${indicatorRect.value.height}px`,
 }))
 
 let resizeObserver: ResizeObserver | null = null
@@ -45,7 +49,7 @@ function cancelScheduledFrame() {
   }
 }
 
-function measureActiveLink(): { x: number, width: number } | null {
+function measureActiveLink(): { x: number, y: number, width: number, height: number } | null {
   const nav = topNavEl.value
   if (!nav)
     return null
@@ -56,11 +60,13 @@ function measureActiveLink(): { x: number, width: number } | null {
   if (!active)
     return null
   const activeRect = active.getBoundingClientRect()
-  if (activeRect.width <= 0)
+  if (activeRect.width <= 0 || activeRect.height <= 0)
     return null
   return {
     x: activeRect.left - navRect.left,
+    y: activeRect.top - navRect.top,
     width: activeRect.width,
+    height: activeRect.height,
   }
 }
 
@@ -89,23 +95,30 @@ async function syncIndicator(mode: "initial" | "route" | "resize") {
         cancelScheduledFrame()
         indicatorMotion.value = "none"
         indicatorVisible.value = false
-        saveSnapshot({ path: currentPath, x: indicatorX.value, width: indicatorWidth.value, visible: false })
+        indicatorReady.value = true
+        saveSnapshot({
+          path: currentPath,
+          ...indicatorRect.value,
+          visible: false,
+        })
       }
       return
     }
     const coordsUnchanged
-      = Math.abs(target.x - indicatorX.value) <= 0.25
-        && Math.abs(target.width - indicatorWidth.value) <= 0.25
-    if (coordsUnchanged && (indicatorVisible.value || rafId !== null))
+      = Math.abs(target.x - indicatorRect.value.x) <= 0.25
+        && Math.abs(target.y - indicatorRect.value.y) <= 0.25
+        && Math.abs(target.width - indicatorRect.value.width) <= 0.25
+        && Math.abs(target.height - indicatorRect.value.height) <= 0.25
+    if (coordsUnchanged && ((indicatorReady.value && indicatorVisible.value) || rafId !== null))
       return
 
     const runId = ++syncRunId
     cancelScheduledFrame()
     indicatorMotion.value = "none"
-    indicatorX.value = target.x
-    indicatorWidth.value = target.width
+    indicatorRect.value = target
     indicatorVisible.value = true
-    saveSnapshot({ path: currentPath, x: target.x, width: target.width, visible: true })
+    indicatorReady.value = true
+    saveSnapshot({ path: currentPath, ...target, visible: true })
     await nextTick()
     if (unmounted || runId !== syncRunId)
       return
@@ -129,6 +142,7 @@ async function syncIndicator(mode: "initial" | "route" | "resize") {
 
   if (mode === "initial") {
     const previous = lastHeaderIndicator
+    indicatorReady.value = true
     if (target) {
       const enteringFromInactive
         = previous !== null
@@ -138,10 +152,9 @@ async function syncIndicator(mode: "initial" | "route" | "resize") {
         // Returning from a route without an active top-nav item (e.g. `/` or 404):
         // snap to target position first, then fade in without sliding from x=0 or stale position.
         indicatorMotion.value = "none"
-        indicatorX.value = target.x
-        indicatorWidth.value = target.width
+        indicatorRect.value = target
         indicatorVisible.value = false
-        saveSnapshot({ path: currentPath, x: target.x, width: target.width, visible: true })
+        saveSnapshot({ path: currentPath, ...target, visible: true })
         await nextTick()
         if (unmounted || runId !== syncRunId)
           return
@@ -155,10 +168,9 @@ async function syncIndicator(mode: "initial" | "route" | "resize") {
 
       // Cold mount or remount from another active route: snap directly into place, zero fly-in.
       indicatorMotion.value = "none"
-      indicatorX.value = target.x
-      indicatorWidth.value = target.width
+      indicatorRect.value = target
       indicatorVisible.value = true
-      saveSnapshot({ path: currentPath, x: target.x, width: target.width, visible: true })
+      saveSnapshot({ path: currentPath, ...target, visible: true })
       await nextTick()
       if (unmounted || runId !== syncRunId)
         return
@@ -174,13 +186,25 @@ async function syncIndicator(mode: "initial" | "route" | "resize") {
       = previous !== null
         && (previous.visible || (previous.path === currentPath && previous.handoff === "fade-out"))
         && previous.width > 0
+        && previous.height > 0
 
     if (leavingActive && topNavEl.value && topNavEl.value.getBoundingClientRect().width > 0) {
       indicatorMotion.value = "none"
-      indicatorX.value = previous.x
-      indicatorWidth.value = previous.width
+      indicatorRect.value = {
+        x: previous.x,
+        y: previous.y,
+        width: previous.width,
+        height: previous.height,
+      }
       indicatorVisible.value = true
-      saveSnapshot({ path: currentPath, x: previous.x, width: previous.width, visible: false })
+      saveSnapshot({
+        path: currentPath,
+        x: previous.x,
+        y: previous.y,
+        width: previous.width,
+        height: previous.height,
+        visible: false,
+      })
       await nextTick()
       if (unmounted || runId !== syncRunId)
         return
@@ -194,7 +218,7 @@ async function syncIndicator(mode: "initial" | "route" | "resize") {
 
     indicatorMotion.value = "none"
     indicatorVisible.value = false
-    saveSnapshot({ path: currentPath, x: indicatorX.value, width: indicatorWidth.value, visible: false })
+    saveSnapshot({ path: currentPath, ...indicatorRect.value, visible: false })
     return
   }
 
@@ -206,36 +230,34 @@ async function syncIndicator(mode: "initial" | "route" | "resize") {
       indicatorVisible.value = false
       saveSnapshot({
         path: currentPath,
-        x: indicatorX.value,
-        width: indicatorWidth.value,
+        ...indicatorRect.value,
         visible: false,
         handoff: "fade-out",
       })
       return
     }
-    saveSnapshot({ path: currentPath, x: indicatorX.value, width: indicatorWidth.value, visible: false })
+    saveSnapshot({ path: currentPath, ...indicatorRect.value, visible: false })
     return
   }
 
   if (wasVisible) {
     indicatorMotion.value = "slide"
-    indicatorX.value = target.x
-    indicatorWidth.value = target.width
+    indicatorRect.value = target
     indicatorVisible.value = true
-    saveSnapshot({ path: currentPath, x: target.x, width: target.width, visible: true })
+    indicatorReady.value = true
+    saveSnapshot({ path: currentPath, ...target, visible: true })
     return
   }
 
   // Re-entering an active route from inactive state within the same instance:
   // snap position while hidden, then fade in without sliding.
   indicatorMotion.value = "none"
-  indicatorX.value = target.x
-  indicatorWidth.value = target.width
+  indicatorRect.value = target
   indicatorVisible.value = false
+  indicatorReady.value = true
   saveSnapshot({
     path: currentPath,
-    x: target.x,
-    width: target.width,
+    ...target,
     visible: true,
     handoff: "fade-in",
   })
@@ -291,7 +313,9 @@ onBeforeUnmount(() => {
 let lastHeaderIndicator: {
   path: string
   x: number
+  y: number
   width: number
+  height: number
   visible: boolean
   handoff?: "fade-in" | "fade-out"
 } | null = null
@@ -315,15 +339,12 @@ let lastHeaderIndicator: {
           <span class="brand-wordmark">Ayingott</span>
         </NuxtLink>
 
-        <nav ref="topNavEl" class="top-nav" aria-label="Primary">
-          <NuxtLink
-            v-for="item in topNavItems"
-            :key="item.to"
-            :to="item.to"
-            :data-active="item.match(route.path) ? 'true' : 'false'"
-          >
-            {{ item.label }}
-          </NuxtLink>
+        <nav
+          ref="topNavEl"
+          class="top-nav"
+          aria-label="Primary"
+          :data-indicator-ready="indicatorReady ? 'true' : 'false'"
+        >
           <span
             ref="indicatorEl"
             class="top-nav__indicator"
@@ -332,6 +353,14 @@ let lastHeaderIndicator: {
             :data-motion="indicatorMotion"
             :style="indicatorStyle"
           />
+          <NuxtLink
+            v-for="item in topNavItems"
+            :key="item.to"
+            :to="item.to"
+            :data-active="item.match(route.path) ? 'true' : 'false'"
+          >
+            {{ item.label }}
+          </NuxtLink>
         </nav>
       </div>
 
