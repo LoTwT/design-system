@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowRight, Check, Copy } from "@lucide/vue"
-import { computed, ref } from "vue"
+import { ref } from "vue"
 import { copyTextToClipboard } from "~/utils/clipboard"
 
 useSeoMeta({
@@ -9,7 +9,6 @@ useSeoMeta({
 })
 
 const config = useRuntimeConfig()
-const { isDark } = useAppearance()
 
 const installStatus = ref<"idle" | "copied" | "unavailable">("idle")
 const cssStatus = ref<"idle" | "copied" | "unavailable">("idle")
@@ -25,23 +24,14 @@ const cssSnippet = `@import "tailwindcss";
 @import "@ayingott/theme/fonts.css";
 @import "@ayingott/theme";`
 
-const swatches = computed(() => isDark.value
-  ? [
-      { role: "--surface-canvas", hex: "#131318" },
-      { role: "--surface-muted", hex: "#36363d" },
-      { role: "--border-strong", hex: "#8a8790" },
-      { role: "--accent-soft", hex: "#2c2644" },
-      { role: "--accent-primary", hex: "#66569d" },
-      { role: "--text-accent", hex: "#c7b6f5" },
-    ]
-  : [
-      { role: "--surface-canvas", hex: "#f8f8f7" },
-      { role: "--surface-muted", hex: "#e2e1e0" },
-      { role: "--border-strong", hex: "#7a7874" },
-      { role: "--accent-soft", hex: "#eee8ff" },
-      { role: "--accent-primary", hex: "#c7b6f5" },
-      { role: "--text-accent", hex: "#66569d" },
-    ])
+const swatches = [
+  { role: "--surface-canvas", paperHex: "#f8f8f7", inkHex: "#131318" },
+  { role: "--surface-muted", paperHex: "#e2e1e0", inkHex: "#36363d" },
+  { role: "--border-strong", paperHex: "#7a7874", inkHex: "#8a8790" },
+  { role: "--accent-soft", paperHex: "#eee8ff", inkHex: "#2c2644" },
+  { role: "--accent-primary", paperHex: "#c7b6f5", inkHex: "#66569d" },
+  { role: "--text-accent", paperHex: "#66569d", inkHex: "#c7b6f5" },
+] as const
 
 async function copyText(text: string, which: "install" | "css") {
   const ok = await copyTextToClipboard(text)
@@ -89,7 +79,8 @@ function saveDemo() {
             <div class="sw-well" :style="{ background: `var(${item.role})` }" />
             <div class="sw-meta">
               <span class="sw-role" translate="no">{{ item.role }}</span>
-              <span class="sw-hex" translate="no">{{ item.hex }}</span>
+              <span class="sw-hex only-paper" translate="no">{{ item.paperHex }}</span>
+              <span class="sw-hex only-ink" translate="no">{{ item.inkHex }}</span>
             </div>
           </div>
         </div>

@@ -165,6 +165,16 @@ function verifyStaticOutput() {
     "Prerendered HTML must ship stacked Sun and Moon icons for zero-flash dark hydration",
   )
 
+  const headersPath = join(distDir, "_headers")
+  expect(existsSync(headersPath), "Expected Cloudflare Workers Static Assets _headers file in site/.output/public/_headers")
+  const headersRaw = readFileSync(headersPath, "utf8")
+  expect(
+    /^\/_nuxt\/:file\s*\n\s+Cache-Control:\s*public,\s*max-age=31536000,\s*immutable\b/m.test(headersRaw)
+    && /^\/_nuxt\/builds\/meta\/:file\s*\n\s+Cache-Control:\s*public,\s*max-age=31536000,\s*immutable\b/m.test(headersRaw)
+    && !/^\/_nuxt\/\*\s*$/m.test(headersRaw),
+    `_headers must cache hashed /_nuxt/:file and /_nuxt/builds/meta/:file immutably without a blanket /_nuxt/* rule covering latest.json; got:\n${headersRaw}`,
+  )
+
   const generatedFiles = htmlFiles(distDir)
   expect(generatedFiles.length >= expectedRoutes.length, `Expected at least ${expectedRoutes.length} HTML files, found ${generatedFiles.length}`)
   for (const file of generatedFiles) {
@@ -175,6 +185,16 @@ function verifyStaticOutput() {
     expect(head !== undefined, `${label} must render a document head`)
     expect(!/<style\b/i.test(html), `${label} must not render any inline <style> block`)
     expect(head.includes("/lo.svg") && head.includes("/lo-white.svg"), `${label} must declare light and dark SVG favicons`)
+    const fontPreloads = (head.match(/<link\b[^>]*>/gi) ?? []).filter(
+      tag => /\brel="preload"/i.test(tag) && /\bas="font"/i.test(tag),
+    )
+    expect(
+      fontPreloads.length === 2
+      && fontPreloads.some(tag => /source-sans-3-latin-wght-normal\.[^"']+\.woff2/i.test(tag) && /\btype="font\/woff2"/i.test(tag) && /\bcrossorigin\b/i.test(tag))
+      && fontPreloads.some(tag => /paper-mono-latin-wght-normal\.[^"']+\.woff2/i.test(tag) && /\btype="font\/woff2"/i.test(tag) && /\bcrossorigin\b/i.test(tag))
+      && !fontPreloads.some(tag => /(?:latin-ext|paper-mono-extra|lxgw-wenkai)/i.test(tag)),
+      `${label} must preload only source-sans-3-latin and paper-mono-latin WOFF2 with crossorigin; got ${JSON.stringify(fontPreloads)}`,
+    )
     if (interactiveRecipeHtmlFiles.has(relFromDist)) {
       expect(html.includes("data-recipe-boundary"), `${label} must render the RecipeBoundaryBanner`)
       expect(html.includes(`@ui-sdk/vue@${uiSdkVueVersion}`), `${label} must declare exact @ui-sdk/vue@${uiSdkVueVersion}`)
@@ -2589,10 +2609,11 @@ async function verifyBrowserBehavior() {
 
     // 5. Theme overview
     await page.goto(`${origin}/guide/theme-overview`)
-    expect(await page.locator('[data-mode-card="paper"]').getAttribute("data-active") === "true", "Theme overview must highlight Paper in light mode")
+    await page.waitForFunction(() => document.querySelector('[data-mode-card="paper"]')?.getAttribute("data-active") === "true")
     await page.locator("[data-appearance-toggle]").click()
-    expect(await page.locator('[data-mode-card="ink"]').getAttribute("data-active") === "true", "Theme overview must highlight Ink in dark mode")
+    await page.waitForFunction(() => document.querySelector('[data-mode-card="ink"]')?.getAttribute("data-active") === "true")
     await page.locator("[data-appearance-toggle]").click()
+    await page.waitForFunction(() => document.querySelector('[data-mode-card="paper"]')?.getAttribute("data-active") === "true")
 
     // 5b. Recipes interactive verification (dual-tab ARIA + keyboard + non-overlapping Copy, Dialog, Drawer, Tabs)
     await page.goto(`${origin}/recipes/dialog`)
@@ -2671,6 +2692,223 @@ async function verifyBrowserBehavior() {
     await page.goto(`${origin}/does-not-exist`)
     const bodyText = await page.locator("main").innerText()
     expect(bodyText.includes("404") && bodyText.includes("Page not found"), `Static 404 page missing expected copy: ${bodyText}`)
+
+    // 8. Font payload budget (zero paper-mono-extra / latin-ext on standard Latin routes) & cold/warm CLS bounds
+    const cleanFontRoutes = [
+      "/",
+      "/guide/getting-started",
+      "/tokens/semantic",
+      "/tokens/typography",
+      "/utilities/scrollbar",
+      "/recipes",
+      "/does-not-exist",
+    ]
+    const cleanFontContext = await browser.newContext({ colorScheme: "light", viewport: { height: 844, width: 1280 } })
+    try {
+      const cleanPage = await cleanFontContext.newPage()
+      cleanPage.setDefaultNavigationTimeout(deadlineMs)
+      cleanPage.setDefaultTimeout(deadlineMs)
+      const unexpectedFonts = []
+      cleanPage.on("response", (res) => {
+        const url = res.url()
+        if (/(?:paper-mono-extra|source-sans-3-latin-ext|lxgw-wenkai)/.test(url))
+          unexpectedFonts.push(url)
+      })
+      for (const routePath of cleanFontRoutes) {
+        await cleanPage.goto(`${origin}${routePath}`)
+        await cleanPage.evaluate(() => document.fonts.ready)
+      }
+      expect(
+        unexpectedFonts.length === 0,
+        `Standard Latin routes must not fetch paper-mono-extra, latin-ext, or wenkai; got ${unexpectedFonts.join(", ")}`,
+      )
+    }
+    finally {
+      await cleanFontContext.close()
+    }
+
+    const coldClsRoutes = [
+      "/",
+      "/tokens/typography",
+      "/tokens/motion",
+      "/tokens/effects",
+      "/utilities/touch-target",
+      "/recipes/field",
+      "/tokens/semantic",
+    ]
+    for (const routePath of coldClsRoutes) {
+      const clsContext = await browser.newContext({ colorScheme: "light", viewport: { height: 844, width: 1280 } })
+      try {
+        const clsPage = await clsContext.newPage()
+        clsPage.setDefaultNavigationTimeout(deadlineMs)
+        clsPage.setDefaultTimeout(deadlineMs)
+        // Delay WOFF2 slightly on cold load so fallback metrics paint before swap
+        await clsPage.route("**/*.woff2", async (route) => {
+          await new Promise(resolve => setTimeout(resolve, 60))
+          await route.continue()
+        })
+        await clsPage.addInitScript(() => {
+          window.__clsTotal = 0
+          try {
+            new PerformanceObserver((list) => {
+              for (const entry of list.getEntries()) {
+                if (!entry.hadRecentInput)
+                  window.__clsTotal += entry.value
+              }
+            }).observe({ type: "layout-shift", buffered: true })
+          }
+          catch {}
+        })
+        await clsPage.goto(`${origin}${routePath}`, { waitUntil: "networkidle" })
+        await clsPage.evaluate(() => document.fonts.ready)
+        await clsPage.waitForTimeout(120)
+        const clsTotal = await clsPage.evaluate(() => window.__clsTotal)
+        expect(
+          clsTotal < 0.03,
+          `Cold-load CLS on ${routePath} with delayed WOFF2 must stay < 0.03; got ${clsTotal.toFixed(5)}`,
+        )
+      }
+      finally {
+        await clsContext.close()
+      }
+    }
+
+    // Warm /tokens/semantic check: zero CLS from SSR placeholder expansion
+    const warmSemanticContext = await browser.newContext({ colorScheme: "light", viewport: { height: 844, width: 1280 } })
+    try {
+      const semPage = await warmSemanticContext.newPage()
+      semPage.setDefaultNavigationTimeout(deadlineMs)
+      semPage.setDefaultTimeout(deadlineMs)
+      await semPage.goto(`${origin}/tokens/semantic`, { waitUntil: "networkidle" })
+      await semPage.evaluate(() => document.fonts.ready)
+      await semPage.addInitScript(() => {
+        window.__clsTotal = 0
+        try {
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+              if (!entry.hadRecentInput)
+                window.__clsTotal += entry.value
+            }
+          }).observe({ type: "layout-shift", buffered: true })
+        }
+        catch {}
+      })
+      await semPage.reload({ waitUntil: "networkidle" })
+      await semPage.evaluate(() => document.fonts.ready)
+      await semPage.waitForTimeout(120)
+      const warmCls = await semPage.evaluate(() => window.__clsTotal)
+      expect(warmCls < 0.001, `Warm reload CLS on /tokens/semantic must stay < 0.001; got ${warmCls.toFixed(5)}`)
+    }
+    finally {
+      await warmSemanticContext.close()
+    }
+
+    // 9. Pre-hydration Ink SSR verification (synchronous head boot script runs; Vue JS chunks aborted)
+    const inkSsrContext = await browser.newContext({ colorScheme: "dark", viewport: { height: 844, width: 1280 } })
+    try {
+      const inkPage = await inkSsrContext.newPage()
+      inkPage.setDefaultNavigationTimeout(deadlineMs)
+      inkPage.setDefaultTimeout(deadlineMs)
+      await inkPage.route("**/_nuxt/*.js", route => route.abort())
+
+      await inkPage.goto(`${origin}/`, { waitUntil: "domcontentloaded" })
+      await inkPage.waitForLoadState("load")
+      const homeInk = await inkPage.evaluate(() => ({
+        isDark: document.documentElement.classList.contains("dark"),
+        swatchText: document.querySelector(".swatch-strip")?.innerText ?? "",
+      }))
+      expect(
+        homeInk.isDark && homeInk.swatchText.includes("#131318") && !homeInk.swatchText.includes("#f8f8f7"),
+        `Pre-hydration Ink homepage must render Ink hex values without Paper flash; got ${JSON.stringify(homeInk)}`,
+      )
+
+      await inkPage.goto(`${origin}/tokens/semantic`, { waitUntil: "domcontentloaded" })
+      await inkPage.waitForLoadState("load")
+      const semInk = await inkPage.evaluate(() => ({
+        canvasVal: document.querySelector('[data-semantic-token="surface-canvas"] [data-semantic-value]')?.innerText?.trim() ?? "",
+        scrimVal: document.querySelector('[data-semantic-token="scrim"] [data-semantic-value]')?.innerText?.trim() ?? "",
+        accentText: document.querySelector('[data-semantic-token="accent-primary"]')?.innerText ?? "",
+        hasPlaceholderDash: [...document.querySelectorAll("[data-semantic-value]")].some(el => el.innerText.trim() === "—"),
+      }))
+      expect(
+        semInk.canvasVal === "#131318"
+        && semInk.scrimVal === "rgb(10 10 14 / 64%)"
+        && semInk.accentText.includes("On primary: 6.21:1 AA")
+        && !semInk.accentText.includes("6.19:1")
+        && !semInk.hasPlaceholderDash,
+        `Pre-hydration Ink /tokens/semantic must render Ink token values with zero "—" placeholders; got ${JSON.stringify(semInk)}`,
+      )
+
+      await inkPage.goto(`${origin}/guide/theme-overview`, { waitUntil: "domcontentloaded" })
+      await inkPage.waitForLoadState("load")
+      const overviewInk = await inkPage.evaluate(() => {
+        const paperCard = document.querySelector('[data-mode-card="paper"]')
+        const inkCard = document.querySelector('[data-mode-card="ink"]')
+        return {
+          paperTag: paperCard?.querySelector(".mode-plate__tag")?.innerText?.trim() ?? "",
+          inkTag: inkCard?.querySelector(".mode-plate__tag")?.innerText?.trim() ?? "",
+          paperBorder: paperCard ? getComputedStyle(paperCard).borderColor : "",
+          paperAccent: paperCard?.querySelector(".chip-soft") ? getComputedStyle(paperCard.querySelector(".chip-soft")).color : "",
+          inkBorder: inkCard ? getComputedStyle(inkCard).borderColor : "",
+          inkAccent: inkCard?.querySelector(".chip-soft") ? getComputedStyle(inkCard.querySelector(".chip-soft")).color : "",
+        }
+      })
+      expect(
+        overviewInk.inkTag === "Active · #131318"
+        && overviewInk.paperTag === "#f8f8f7 · warm neutral"
+        && overviewInk.inkAccent !== ""
+        && overviewInk.inkBorder === overviewInk.inkAccent
+        && overviewInk.paperBorder !== overviewInk.paperAccent,
+        `Pre-hydration Ink /guide/theme-overview must highlight Ink card with --text-accent without Paper flash; got ${JSON.stringify(overviewInk)}`,
+      )
+
+      await inkPage.goto(`${origin}/utilities/scrollbar`, { waitUntil: "domcontentloaded" })
+      await inkPage.waitForLoadState("load")
+      const sbInk = await inkPage.evaluate(() => ({
+        thumb: document.querySelector('[data-scrollbar-token="scrollbar-thumb"] [data-scrollbar-value]')?.innerText?.trim() ?? "",
+        hover: document.querySelector('[data-scrollbar-token="scrollbar-thumb-hover"] [data-scrollbar-value]')?.innerText?.trim() ?? "",
+      }))
+      expect(
+        sbInk.thumb === "rgb(232 231 236 / 24%)" && sbInk.hover === "rgb(232 231 236 / 38%)",
+        `Pre-hydration Ink /utilities/scrollbar must render Ink rgba values without Paper flash; got ${JSON.stringify(sbInk)}`,
+      )
+    }
+    finally {
+      await inkSsrContext.close()
+    }
+
+    const paperSsrContext = await browser.newContext({ colorScheme: "light", viewport: { height: 844, width: 1280 } })
+    try {
+      const paperPage = await paperSsrContext.newPage()
+      paperPage.setDefaultNavigationTimeout(deadlineMs)
+      paperPage.setDefaultTimeout(deadlineMs)
+      await paperPage.route("**/_nuxt/*.js", route => route.abort())
+      await paperPage.goto(`${origin}/guide/theme-overview`, { waitUntil: "domcontentloaded" })
+      await paperPage.waitForLoadState("load")
+      const overviewPaper = await paperPage.evaluate(() => {
+        const paperCard = document.querySelector('[data-mode-card="paper"]')
+        const inkCard = document.querySelector('[data-mode-card="ink"]')
+        return {
+          paperTag: paperCard?.querySelector(".mode-plate__tag")?.innerText?.trim() ?? "",
+          inkTag: inkCard?.querySelector(".mode-plate__tag")?.innerText?.trim() ?? "",
+          paperBorder: paperCard ? getComputedStyle(paperCard).borderColor : "",
+          paperAccent: paperCard?.querySelector(".chip-soft") ? getComputedStyle(paperCard.querySelector(".chip-soft")).color : "",
+          inkBorder: inkCard ? getComputedStyle(inkCard).borderColor : "",
+          inkAccent: inkCard?.querySelector(".chip-soft") ? getComputedStyle(inkCard.querySelector(".chip-soft")).color : "",
+        }
+      })
+      expect(
+        overviewPaper.paperTag === "Active · #f8f8f7"
+        && overviewPaper.inkTag === "#131318 · cool deep ink"
+        && overviewPaper.paperAccent !== ""
+        && overviewPaper.paperBorder === overviewPaper.paperAccent
+        && overviewPaper.inkBorder !== overviewPaper.inkAccent,
+        `Pre-hydration Paper /guide/theme-overview must highlight Paper card with --text-accent; got ${JSON.stringify(overviewPaper)}`,
+      )
+    }
+    finally {
+      await paperSsrContext.close()
+    }
 
     expect(pageErrors.length === 0, `Browser page errors encountered: ${pageErrors.join("; ")}`)
     expect(failedResponses.length === 0, `Unexpected HTTP >= 400 responses: ${failedResponses.join("; ")}`)

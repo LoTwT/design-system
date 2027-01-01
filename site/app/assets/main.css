@@ -2,8 +2,16 @@
 @import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @source "../../content";
-@import "@ayingott/theme/fonts.css";
 @import "@ayingott/theme";
+
+@layer theme {
+  :root {
+    --font-display: "Source Sans 3", "Source Sans 3 Fallback", "LXGW WenKai Opt-In", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-sans: "Source Sans 3", "Source Sans 3 Fallback", "LXGW WenKai Opt-In", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-reading: "Source Sans 3", "Source Sans 3 Fallback", "LXGW WenKai Opt-In", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-mono: "Paper Mono", "Paper Mono Fallback", "LXGW WenKai Opt-In", ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, monospace;
+  }
+}
 
 :root {
   --site-header-height: 60px;
@@ -126,6 +134,18 @@ p {
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
   color: var(--text-muted);
+}
+
+/* Isolate macOS symbol glyphs (e.g. ⌘) on system symbol fonts so English routes do not fetch paper-mono-extra. */
+.kbd-glyph {
+  font-family: system-ui, -apple-system, "Segoe UI Symbol", "Apple Symbols", sans-serif;
+}
+
+/* Zero-flash dual-mode text toggling before client hydration completes.
+ * Scoped to html so nested .dark preview plates (e.g. ThemeOverview) never flip page-level mode labels. */
+html:not(.dark) .only-ink,
+html.dark .only-paper {
+  display: none;
 }
 
 .inline-code {

@@ -374,7 +374,7 @@ let lastHeaderIndicator: {
         >
           <Search :size="15" aria-hidden="true" />
           <span class="search-btn__label">Search</span>
-          <span class="kbd search-btn__kbd">⌘K</span>
+          <span class="kbd search-btn__kbd"><span class="kbd-glyph">⌘</span>K</span>
         </button>
 
         <button

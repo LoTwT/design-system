@@ -350,6 +350,11 @@ onMounted(() => {
       tabResizeObserver = new ResizeObserver(() => syncTabThumb())
       tabResizeObserver.observe(tabListEl.value)
     }
+    if (typeof document !== "undefined" && document.fonts && document.fonts.status !== "loaded") {
+      void document.fonts.ready.then(() => {
+        syncTabThumb()
+      })
+    }
   }
 })
 

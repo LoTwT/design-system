@@ -4,7 +4,7 @@ import ThemeInteractionStates from "../theme-overview/ThemeInteractionStates.vue
 import ThemeReadingSpecimen from "../theme-overview/ThemeReadingSpecimen.vue"
 
 const { isDark } = useAppearance()
-const activeMode = ref<"paper" | "ink">("paper")
+const activeMode = ref<"paper" | "ink" | null>(null)
 let observer: MutationObserver | undefined
 
 function syncActiveMode() {
@@ -52,11 +52,15 @@ const surfaceSteps = [
           class="mode-plate"
           data-preview="paper"
           data-mode-card="paper"
-          :data-active="String(activeMode === 'paper')"
+          :data-active="activeMode === null ? undefined : String(activeMode === 'paper')"
         >
           <div class="mode-plate__head">
             <span class="mode-plate__name">Paper · Light</span>
-            <span class="mode-plate__tag" translate="no">
+            <span v-if="activeMode === null" class="mode-plate__tag" translate="no">
+              <span class="only-paper">Active · #f8f8f7</span>
+              <span class="only-ink">#f8f8f7 · warm neutral</span>
+            </span>
+            <span v-else class="mode-plate__tag" translate="no">
               {{ activeMode === "paper" ? "Active · #f8f8f7" : "#f8f8f7 · warm neutral" }}
             </span>
           </div>
@@ -74,11 +78,15 @@ const surfaceSteps = [
         <div
           class="mode-plate dark"
           data-mode-card="ink"
-          :data-active="String(activeMode === 'ink')"
+          :data-active="activeMode === null ? undefined : String(activeMode === 'ink')"
         >
           <div class="mode-plate__head">
             <span class="mode-plate__name">Ink · Dark</span>
-            <span class="mode-plate__tag" translate="no">
+            <span v-if="activeMode === null" class="mode-plate__tag" translate="no">
+              <span class="only-paper">#131318 · cool deep ink</span>
+              <span class="only-ink">Active · #131318</span>
+            </span>
+            <span v-else class="mode-plate__tag" translate="no">
               {{ activeMode === "ink" ? "Active · #131318" : "#131318 · cool deep ink" }}
             </span>
           </div>
@@ -198,6 +206,11 @@ const surfaceSteps = [
 }
 
 .mode-plate[data-active="true"] {
+  border-color: var(--text-accent);
+}
+
+html:not(.dark) .mode-plate:not([data-active])[data-mode-card="paper"],
+html.dark .mode-plate:not([data-active])[data-mode-card="ink"] {
   border-color: var(--text-accent);
 }
 

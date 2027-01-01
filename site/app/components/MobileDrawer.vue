@@ -186,7 +186,8 @@ watch(() => route.path, (path) => {
             <Sun :size="16" class="appearance-icon appearance-icon--sun" aria-hidden="true" />
             <Moon :size="16" class="appearance-icon appearance-icon--moon" aria-hidden="true" />
           </span>
-          <span>{{ isDark ? "Ink · Dark" : "Paper · Light" }}</span>
+          <span class="only-paper">Paper · Light</span>
+          <span class="only-ink">Ink · Dark</span>
         </button>
         <span class="drawer-ver" translate="no">{{ config.public.themeVersion }}</span>
       </div>
