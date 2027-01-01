@@ -209,8 +209,8 @@ const surfaceSteps = [
   border-color: var(--text-accent);
 }
 
-:global(html:not(.dark)) .mode-plate:not([data-active])[data-mode-card="paper"],
-:global(html.dark) .mode-plate:not([data-active])[data-mode-card="ink"] {
+html:not(.dark) .mode-plate:not([data-active])[data-mode-card="paper"],
+html.dark .mode-plate:not([data-active])[data-mode-card="ink"] {
   border-color: var(--text-accent);
 }
 

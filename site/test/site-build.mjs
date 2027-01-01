@@ -2848,14 +2848,18 @@ async function verifyBrowserBehavior() {
           paperTag: paperCard?.querySelector(".mode-plate__tag")?.innerText?.trim() ?? "",
           inkTag: inkCard?.querySelector(".mode-plate__tag")?.innerText?.trim() ?? "",
           paperBorder: paperCard ? getComputedStyle(paperCard).borderColor : "",
+          paperAccent: paperCard?.querySelector(".chip-soft") ? getComputedStyle(paperCard.querySelector(".chip-soft")).color : "",
           inkBorder: inkCard ? getComputedStyle(inkCard).borderColor : "",
+          inkAccent: inkCard?.querySelector(".chip-soft") ? getComputedStyle(inkCard.querySelector(".chip-soft")).color : "",
         }
       })
       expect(
         overviewInk.inkTag === "Active · #131318"
         && overviewInk.paperTag === "#f8f8f7 · warm neutral"
-        && overviewInk.inkBorder !== overviewInk.paperBorder,
-        `Pre-hydration Ink /guide/theme-overview must highlight Ink card without Paper flash; got ${JSON.stringify(overviewInk)}`,
+        && overviewInk.inkAccent !== ""
+        && overviewInk.inkBorder === overviewInk.inkAccent
+        && overviewInk.paperBorder !== overviewInk.paperAccent,
+        `Pre-hydration Ink /guide/theme-overview must highlight Ink card with --text-accent without Paper flash; got ${JSON.stringify(overviewInk)}`,
       )
 
       await inkPage.goto(`${origin}/utilities/scrollbar`, { waitUntil: "domcontentloaded" })
@@ -2871,6 +2875,39 @@ async function verifyBrowserBehavior() {
     }
     finally {
       await inkSsrContext.close()
+    }
+
+    const paperSsrContext = await browser.newContext({ colorScheme: "light", viewport: { height: 844, width: 1280 } })
+    try {
+      const paperPage = await paperSsrContext.newPage()
+      paperPage.setDefaultNavigationTimeout(deadlineMs)
+      paperPage.setDefaultTimeout(deadlineMs)
+      await paperPage.route("**/_nuxt/*.js", route => route.abort())
+      await paperPage.goto(`${origin}/guide/theme-overview`, { waitUntil: "domcontentloaded" })
+      await paperPage.waitForLoadState("load")
+      const overviewPaper = await paperPage.evaluate(() => {
+        const paperCard = document.querySelector('[data-mode-card="paper"]')
+        const inkCard = document.querySelector('[data-mode-card="ink"]')
+        return {
+          paperTag: paperCard?.querySelector(".mode-plate__tag")?.innerText?.trim() ?? "",
+          inkTag: inkCard?.querySelector(".mode-plate__tag")?.innerText?.trim() ?? "",
+          paperBorder: paperCard ? getComputedStyle(paperCard).borderColor : "",
+          paperAccent: paperCard?.querySelector(".chip-soft") ? getComputedStyle(paperCard.querySelector(".chip-soft")).color : "",
+          inkBorder: inkCard ? getComputedStyle(inkCard).borderColor : "",
+          inkAccent: inkCard?.querySelector(".chip-soft") ? getComputedStyle(inkCard.querySelector(".chip-soft")).color : "",
+        }
+      })
+      expect(
+        overviewPaper.paperTag === "Active · #f8f8f7"
+        && overviewPaper.inkTag === "#131318 · cool deep ink"
+        && overviewPaper.paperAccent !== ""
+        && overviewPaper.paperBorder === overviewPaper.paperAccent
+        && overviewPaper.inkBorder !== overviewPaper.inkAccent,
+        `Pre-hydration Paper /guide/theme-overview must highlight Paper card with --text-accent; got ${JSON.stringify(overviewPaper)}`,
+      )
+    }
+    finally {
+      await paperSsrContext.close()
     }
 
     expect(pageErrors.length === 0, `Browser page errors encountered: ${pageErrors.join("; ")}`)
