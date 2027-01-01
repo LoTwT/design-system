@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 
 const { isDark } = useAppearance()
 const probeEl = ref<HTMLSpanElement | null>(null)
+const isMounted = ref(false)
 const resolvedTokens = ref<Record<string, string>>({
   "scrollbar-thumb": "rgb(22 22 21 / 22%)",
   "scrollbar-thumb-hover": "rgb(22 22 21 / 36%)",
@@ -10,9 +11,9 @@ const resolvedTokens = ref<Record<string, string>>({
 })
 
 const tokenMeta = [
-  { name: "scrollbar-thumb", desc: "Resting thumb opacity" },
-  { name: "scrollbar-thumb-hover", desc: "Hover state contrast" },
-  { name: "scrollbar-track", desc: "Transparent by default" },
+  { name: "scrollbar-thumb", desc: "Resting thumb opacity", paper: "rgb(22 22 21 / 22%)", ink: "rgb(232 231 236 / 24%)" },
+  { name: "scrollbar-thumb-hover", desc: "Hover state contrast", paper: "rgb(22 22 21 / 36%)", ink: "rgb(232 231 236 / 38%)" },
+  { name: "scrollbar-track", desc: "Transparent by default", paper: "transparent", ink: "transparent" },
 ] as const
 
 let observer: MutationObserver | undefined
@@ -70,6 +71,7 @@ watch(isDark, async () => {
 
 onMounted(() => {
   measureScrollbarTokens()
+  isMounted.value = true
   observer = new MutationObserver(() => {
     measureScrollbarTokens()
   })
@@ -158,7 +160,11 @@ onBeforeUnmount(() => {
           <code translate="no">--{{ item.name }}</code>
         </div>
         <span class="tok-pill__desc">{{ item.desc }}</span>
-        <span class="tok-pill__val" data-scrollbar-value translate="no">{{ resolvedTokens[item.name] }}</span>
+        <span v-if="isMounted" class="tok-pill__val" data-scrollbar-value translate="no">{{ resolvedTokens[item.name] }}</span>
+        <span v-else class="tok-pill__val" data-scrollbar-value translate="no">
+          <span class="only-paper">{{ item.paper }}</span>
+          <span class="only-ink">{{ item.ink }}</span>
+        </span>
       </div>
     </div>
   </div>

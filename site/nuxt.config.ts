@@ -52,12 +52,63 @@ const prerenderRoutes = [
 
 const appearanceBootScript = "(function(){try{var s=localStorage.getItem('ayingott-appearance');var d=s==='dark'||(s!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();"
 
+const themeSrcDir = resolve(import.meta.dirname, "../packages/theme/src")
+const siteAssetsDir = resolve(import.meta.dirname, "./app/assets")
+const toDevFsHref = (absPath: string) => `/_nuxt/@fs/${absPath.replace(/^\/+/, "")}`
+const preloadFontPattern = /^(?:.*\/)?(?:source-sans-3-latin-wght-normal|paper-mono-latin-wght-normal)\.[^/]+\.woff2$/
+
 export default defineNuxtConfig({
   compatibilityDate: "2026-09-14",
   ssr: true,
   devtools: { enabled: false },
-  modules: ["@nuxt/content"],
+  modules: [
+    "@nuxt/content",
+    (_options, nuxt) => {
+      if (nuxt.options.dev) {
+        // Keep @font-face stylesheets out of Vite's dev HMR JS graph so SSR <link>
+        // elements are not removed and recreated on client hydration (double-FOUT).
+        const headLinks = (nuxt.options.app.head.link ??= [])
+        headLinks.push(
+          {
+            rel: "preload",
+            as: "font",
+            type: "font/woff2",
+            crossorigin: "",
+            href: toDevFsHref(resolve(themeSrcDir, "fonts/source-sans-3-latin-wght-normal.woff2")),
+          },
+          {
+            rel: "preload",
+            as: "font",
+            type: "font/woff2",
+            crossorigin: "",
+            href: toDevFsHref(resolve(themeSrcDir, "fonts/paper-mono-latin-wght-normal.woff2")),
+          },
+          {
+            rel: "stylesheet",
+            href: toDevFsHref(resolve(themeSrcDir, "fonts.css")),
+          },
+          {
+            rel: "stylesheet",
+            href: toDevFsHref(resolve(siteAssetsDir, "font-fallbacks.css")),
+          },
+        )
+      }
+      else {
+        nuxt.options.css.unshift("@ayingott/theme/fonts.css", "~/assets/font-fallbacks.css")
+      }
+    },
+  ],
   css: ["~/assets/main.css"],
+  hooks: {
+    "build:manifest"(manifest) {
+      for (const entry of Object.values(manifest)) {
+        if (entry.file && preloadFontPattern.test(entry.file)) {
+          entry.preload = true
+          entry.prefetch = false
+        }
+      }
+    },
+  },
   runtimeConfig: {
     public: {
       themeVersion: themeManifest.version,
@@ -126,6 +177,26 @@ export default defineNuxtConfig({
     define: {
       __UI_SDK_VERSION__: JSON.stringify(uiSdkVersion),
     },
-    plugins: [tailwindcss()],
+    plugins: [
+      tailwindcss(),
+      {
+        name: "ayingott-dev-font-cache",
+        apply: "serve",
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (req.url && /\.woff2(?:$|\?)/.test(req.url)) {
+              const origSetHeader = res.setHeader.bind(res)
+              res.setHeader = ((name: string, value: number | string | readonly string[]) => {
+                if (name.toLowerCase() === "cache-control")
+                  return origSetHeader(name, "public, max-age=3600")
+                return origSetHeader(name, value)
+              }) as typeof res.setHeader
+              origSetHeader("Cache-Control", "public, max-age=3600")
+            }
+            next()
+          })
+        },
+      },
+    ],
   },
 })

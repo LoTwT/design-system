@@ -19,7 +19,7 @@ useSeoMeta({
       <div class="error-code" translate="no">{{ statusCode }}</div>
       <h1 class="error-title">Page not found</h1>
       <p class="error-desc">
-        This route does not match any document in the site. Return home or press <code class="inline-code">⌘K</code> to jump to a token or guide.
+        This route does not match any document in the site. Return home or press <code class="inline-code"><span class="kbd-glyph">⌘</span>K</code> to jump to a token or guide.
       </p>
       <div class="error-actions">
         <NuxtLink to="/" class="btn-primary">Return home</NuxtLink>

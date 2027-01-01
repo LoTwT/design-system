@@ -1,0 +1,34 @@
+/* Site-only metric-matched fallback faces to keep FOUT CLS near zero under font-display: swap.
+ * Kept out of @ayingott/theme so consumers opting out of fonts.css keep native system fonts untouched. */
+@font-face {
+  font-family: "Source Sans 3 Fallback";
+  font-style: normal;
+  font-weight: 200 550;
+  src: local("Arial"), local("Liberation Sans"), local("DejaVu Sans"), local("Segoe UI");
+  size-adjust: 94.25%;
+  ascent-override: 108.65%;
+  descent-override: 42.44%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Source Sans 3 Fallback";
+  font-style: normal;
+  font-weight: 551 900;
+  src: local("Arial Bold"), local("Liberation Sans Bold"), local("DejaVu Sans Bold"), local("Segoe UI Bold"), local("Arial");
+  size-adjust: 88.5%;
+  ascent-override: 115.71%;
+  descent-override: 45.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Paper Mono Fallback";
+  font-style: normal;
+  font-weight: 100 800;
+  src: local("Menlo"), local("DejaVu Sans Mono"), local("Liberation Mono"), local("Consolas"), local("Courier New");
+  size-adjust: 100.65%;
+  ascent-override: 95.38%;
+  descent-override: 23.85%;
+  line-gap-override: 0%;
+}

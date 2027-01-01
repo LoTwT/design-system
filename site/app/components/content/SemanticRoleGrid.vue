@@ -7,33 +7,36 @@ defineProps<{
 
 const { isDark } = useAppearance()
 const probeEl = ref<HTMLSpanElement | null>(null)
+const isMounted = ref(false)
 const resolved = ref<Record<string, string>>({})
 let observer: MutationObserver | undefined
 
-const colorTokenNames = [
-  "surface-canvas",
-  "surface-panel",
-  "surface-elevated",
-  "surface-subtle",
-  "surface-muted",
-  "scrim",
-  "accent-primary",
-  "accent-soft",
-  "text-accent",
-  "text-primary",
-  "text-secondary",
-  "text-muted",
-  "text-accent-hover",
-  "text-inverse",
-  "border-subtle",
-  "border-default",
-  "border-strong",
-  "focus-ring-color",
-  "focus-ring-on-accent-color",
-  "scrollbar-thumb",
-  "scrollbar-thumb-hover",
-  "scrollbar-track",
-]
+const staticTokenDefaults: Record<string, { paper: string, ink: string }> = {
+  "surface-canvas": { paper: "#f8f8f7", ink: "#131318" },
+  "surface-panel": { paper: "#f3f2f1", ink: "#1a191f" },
+  "surface-elevated": { paper: "#fdfcfb", ink: "#222127" },
+  "surface-subtle": { paper: "#eeeeed", ink: "#2b2a30" },
+  "surface-muted": { paper: "#e2e1e0", ink: "#36363d" },
+  "scrim": { paper: "rgb(22 22 21 / 36%)", ink: "rgb(10 10 14 / 64%)" },
+  "accent-primary": { paper: "#c7b6f5", ink: "#66569d" },
+  "accent-soft": { paper: "#eee8ff", ink: "#2c2644" },
+  "text-accent": { paper: "#66569d", ink: "#c7b6f5" },
+  "text-primary": { paper: "#161615", ink: "#e8e7ec" },
+  "text-secondary": { paper: "#4e4d4b", ink: "#cacad0" },
+  "text-muted": { paper: "#646361", ink: "#a4a3ac" },
+  "text-accent-hover": { paper: "#51457c", ink: "#ded4ff" },
+  "text-inverse": { paper: "#fdfcfb", ink: "#161615" },
+  "border-subtle": { paper: "rgb(22 22 21 / 10%)", ink: "rgb(232 231 236 / 10%)" },
+  "border-default": { paper: "rgb(22 22 21 / 16%)", ink: "rgb(232 231 236 / 22%)" },
+  "border-strong": { paper: "#7a7874", ink: "#8a8790" },
+  "focus-ring-color": { paper: "#66569d", ink: "#c7b6f5" },
+  "focus-ring-on-accent-color": { paper: "#251f3a", ink: "#ffffff" },
+  "scrollbar-thumb": { paper: "rgb(22 22 21 / 22%)", ink: "rgb(232 231 236 / 24%)" },
+  "scrollbar-thumb-hover": { paper: "rgb(22 22 21 / 36%)", ink: "rgb(232 231 236 / 38%)" },
+  "scrollbar-track": { paper: "transparent", ink: "transparent" },
+}
+
+const colorTokenNames = Object.keys(staticTokenDefaults)
 
 const surfaceCells = [
   { name: "surface-canvas", desc: "Page ground" },
@@ -107,7 +110,15 @@ function measure() {
 }
 
 function val(name: string): string {
-  return resolved.value[name] ?? "—"
+  return resolved.value[name] ?? staticTokenDefaults[name]?.paper ?? "—"
+}
+
+function paperDefault(name: string): string {
+  return staticTokenDefaults[name]?.paper ?? "—"
+}
+
+function inkDefault(name: string): string {
+  return staticTokenDefaults[name]?.ink ?? "—"
 }
 
 watch(isDark, async () => {
@@ -117,6 +128,7 @@ watch(isDark, async () => {
 
 onMounted(() => {
   measure()
+  isMounted.value = true
   observer = new MutationObserver(measure)
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
 })
@@ -153,7 +165,11 @@ onBeforeUnmount(() => {
           <div class="token-name" translate="no">--{{ cell.name }}</div>
           <div class="token-row">
             <span>{{ cell.desc }}</span>
-            <span class="token-val" data-semantic-value translate="no">{{ val(cell.name) }}</span>
+            <span v-if="isMounted" class="token-val" data-semantic-value translate="no">{{ val(cell.name) }}</span>
+            <span v-else class="token-val" data-semantic-value translate="no">
+              <span class="only-paper">{{ paperDefault(cell.name) }}</span>
+              <span class="only-ink">{{ inkDefault(cell.name) }}</span>
+            </span>
           </div>
         </div>
       </div>
@@ -169,8 +185,15 @@ onBeforeUnmount(() => {
           <div>
             <div class="token-name" translate="no">--accent-primary</div>
             <div class="token-row">
-              <span>{{ isDark ? "On primary: 6.21:1 AA" : "On primary: 6.19:1 AA" }}</span>
-              <span class="token-val" data-semantic-value translate="no">{{ val("accent-primary") }}</span>
+              <span>
+                <span class="only-paper">On primary: 6.19:1 AA</span>
+                <span class="only-ink">On primary: 6.21:1 AA</span>
+              </span>
+              <span v-if="isMounted" class="token-val" data-semantic-value translate="no">{{ val("accent-primary") }}</span>
+              <span v-else class="token-val" data-semantic-value translate="no">
+                <span class="only-paper">{{ paperDefault("accent-primary") }}</span>
+                <span class="only-ink">{{ inkDefault("accent-primary") }}</span>
+              </span>
             </div>
           </div>
         </div>
@@ -183,7 +206,11 @@ onBeforeUnmount(() => {
             <div class="token-name" translate="no">--accent-soft</div>
             <div class="token-row">
               <span>Active pill &amp; tint</span>
-              <span class="token-val" data-semantic-value translate="no">{{ val("accent-soft") }}</span>
+              <span v-if="isMounted" class="token-val" data-semantic-value translate="no">{{ val("accent-soft") }}</span>
+              <span v-else class="token-val" data-semantic-value translate="no">
+                <span class="only-paper">{{ paperDefault("accent-soft") }}</span>
+                <span class="only-ink">{{ inkDefault("accent-soft") }}</span>
+              </span>
             </div>
           </div>
         </div>
@@ -196,7 +223,11 @@ onBeforeUnmount(() => {
             <div class="token-name" translate="no">--text-accent</div>
             <div class="token-row">
               <span>Text &amp; UI indicator (&gt;= 3:1)</span>
-              <span class="token-val" data-semantic-value translate="no">{{ val("text-accent") }}</span>
+              <span v-if="isMounted" class="token-val" data-semantic-value translate="no">{{ val("text-accent") }}</span>
+              <span v-else class="token-val" data-semantic-value translate="no">
+                <span class="only-paper">{{ paperDefault("text-accent") }}</span>
+                <span class="only-ink">{{ inkDefault("text-accent") }}</span>
+              </span>
             </div>
           </div>
         </div>
@@ -237,7 +268,11 @@ onBeforeUnmount(() => {
               --{{ row.name }}
             </span>
             <span class="tok-desc">{{ row.desc }}</span>
-            <span class="tok-val" data-semantic-value translate="no">{{ val(row.name) }}</span>
+            <span v-if="isMounted" class="tok-val" data-semantic-value translate="no">{{ val(row.name) }}</span>
+            <span v-else class="tok-val" data-semantic-value translate="no">
+              <span class="only-paper">{{ paperDefault(row.name) }}</span>
+              <span class="only-ink">{{ inkDefault(row.name) }}</span>
+            </span>
           </div>
         </div>
       </div>
@@ -280,7 +315,11 @@ onBeforeUnmount(() => {
               --focus-ring-color
             </span>
             <span class="tok-desc">Keyboard :focus-visible outline color on neutral surfaces</span>
-            <span class="tok-val" data-semantic-value translate="no">{{ val("focus-ring-color") }}</span>
+            <span v-if="isMounted" class="tok-val" data-semantic-value translate="no">{{ val("focus-ring-color") }}</span>
+            <span v-else class="tok-val" data-semantic-value translate="no">
+              <span class="only-paper">{{ paperDefault("focus-ring-color") }}</span>
+              <span class="only-ink">{{ inkDefault("focus-ring-color") }}</span>
+            </span>
           </div>
           <div class="spec-row" data-semantic-token="focus-ring-on-accent-color">
             <span class="sample-aa" style="background: var(--accent-primary); color: var(--accent-contrast); outline: 2px solid var(--focus-ring-on-accent-color); outline-offset: -4px; border-color: transparent;">::</span>
@@ -289,7 +328,11 @@ onBeforeUnmount(() => {
               --focus-ring-on-accent-color
             </span>
             <span class="tok-desc">Keyboard :focus-visible outline color on accent fills</span>
-            <span class="tok-val" data-semantic-value translate="no">{{ val("focus-ring-on-accent-color") }}</span>
+            <span v-if="isMounted" class="tok-val" data-semantic-value translate="no">{{ val("focus-ring-on-accent-color") }}</span>
+            <span v-else class="tok-val" data-semantic-value translate="no">
+              <span class="only-paper">{{ paperDefault("focus-ring-on-accent-color") }}</span>
+              <span class="only-ink">{{ inkDefault("focus-ring-on-accent-color") }}</span>
+            </span>
           </div>
           <div class="spec-row" data-semantic-token="scrollbar-thumb">
             <span class="sample-line"><i style="border-top-width: 6px; border-radius: 99px; border-color: var(--scrollbar-thumb);" /></span>
@@ -298,7 +341,11 @@ onBeforeUnmount(() => {
               --scrollbar-thumb
             </span>
             <span class="tok-desc">Resting thumb color for opt-in .scrollbar-thin</span>
-            <span class="tok-val" data-semantic-value translate="no">{{ val("scrollbar-thumb") }}</span>
+            <span v-if="isMounted" class="tok-val" data-semantic-value translate="no">{{ val("scrollbar-thumb") }}</span>
+            <span v-else class="tok-val" data-semantic-value translate="no">
+              <span class="only-paper">{{ paperDefault("scrollbar-thumb") }}</span>
+              <span class="only-ink">{{ inkDefault("scrollbar-thumb") }}</span>
+            </span>
           </div>
           <div class="spec-row" data-semantic-token="scrollbar-track">
             <span class="sample-line"><i style="border-top-width: 6px; border-radius: 99px; border-color: var(--border-subtle);" /></span>
@@ -307,7 +354,11 @@ onBeforeUnmount(() => {
               --scrollbar-track
             </span>
             <span class="tok-desc">Scrollbar track background (transparent by default)</span>
-            <span class="tok-val" data-semantic-value translate="no">{{ val("scrollbar-track") }}</span>
+            <span v-if="isMounted" class="tok-val" data-semantic-value translate="no">{{ val("scrollbar-track") }}</span>
+            <span v-else class="tok-val" data-semantic-value translate="no">
+              <span class="only-paper">{{ paperDefault("scrollbar-track") }}</span>
+              <span class="only-ink">{{ inkDefault("scrollbar-track") }}</span>
+            </span>
           </div>
           <div class="spec-row">
             <span class="sample-aa" style="font-family: var(--font-reading);">65</span>

@@ -89,7 +89,7 @@ const galleryItems: GalleryItem[] = [
             <div v-else-if="item.id === 'badge'" class="sp-badge-wrap">
               <span class="sp-pill sp-pill--ok">Verified</span>
               <span class="sp-pill sp-pill--warn">Beta</span>
-              <span class="sp-kbd">⌘K</span>
+              <span class="sp-kbd"><span class="kbd-glyph">⌘</span>K</span>
             </div>
 
             <!-- 3. Button -->
