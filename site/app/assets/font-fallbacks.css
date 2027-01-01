@@ -26,7 +26,7 @@
   font-family: "Paper Mono Fallback";
   font-style: normal;
   font-weight: 100 800;
-  src: local("Menlo"), local("DejaVu Sans Mono"), local("Liberation Mono"), local("Consolas"), local("Courier New");
+  src: local("Menlo"), local("DejaVu Sans Mono"), local("Liberation Mono"), local("Courier New"), local("Consolas");
   size-adjust: 100.65%;
   ascent-override: 95.38%;
   descent-override: 23.85%;

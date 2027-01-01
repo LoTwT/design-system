@@ -54,7 +54,7 @@ const appearanceBootScript = "(function(){try{var s=localStorage.getItem('ayingo
 
 const themeSrcDir = resolve(import.meta.dirname, "../packages/theme/src")
 const siteAssetsDir = resolve(import.meta.dirname, "./app/assets")
-const toDevFsHref = (absPath: string) => `/_nuxt/@fs/${absPath.replace(/^\/+/, "")}`
+const toDevFsHref = (absPath: string) => `/_nuxt/@fs/${absPath.replaceAll("\\", "/").replace(/^\/+/, "")}`
 const preloadFontPattern = /^(?:.*\/)?(?:source-sans-3-latin-wght-normal|paper-mono-latin-wght-normal)\.[^/]+\.woff2$/
 
 export default defineNuxtConfig({
@@ -74,6 +74,7 @@ export default defineNuxtConfig({
             as: "font",
             type: "font/woff2",
             crossorigin: "",
+            tagPriority: "high",
             href: toDevFsHref(resolve(themeSrcDir, "fonts/source-sans-3-latin-wght-normal.woff2")),
           },
           {
@@ -81,14 +82,17 @@ export default defineNuxtConfig({
             as: "font",
             type: "font/woff2",
             crossorigin: "",
+            tagPriority: "high",
             href: toDevFsHref(resolve(themeSrcDir, "fonts/paper-mono-latin-wght-normal.woff2")),
           },
           {
             rel: "stylesheet",
+            tagPriority: "high",
             href: toDevFsHref(resolve(themeSrcDir, "fonts.css")),
           },
           {
             rel: "stylesheet",
+            tagPriority: "high",
             href: toDevFsHref(resolve(siteAssetsDir, "font-fallbacks.css")),
           },
         )
