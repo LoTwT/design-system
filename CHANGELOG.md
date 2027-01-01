@@ -1,3 +1,31 @@
+## 0.8.0 - 2027-01-01
+
+### Added
+
+- Migrate showcase site to Nuxt 4 and Content v3 (#82)
+- Add /recipes section with isolated @ui-sdk/vue recipes (#83)
+- Add shell control transitions, theme icon motion, and a11y fallbacks (#85)
+- Animate SearchModal and MobileDrawer dialog lifecycle (#86)
+- Add circular View Transition for Paper and Ink theme switching (#88)
+- Animate header/sidebar indicators, section switches, and doc content entry (#89)
+- **BREAKING** Unify bundled Latin fonts on Source Sans 3 and Paper Mono (#91)
+- Replace header underline with neutral sliding pill indicator (#92)
+
+### Changed
+
+- Split private workspace and decouple repo contracts (#81)
+
+### Documentation
+
+- Update README showcase description from VitePress to Nuxt 4 (#84)
+
+### Fixed
+
+- Complete touch-hover isolation, scoped focus fallbacks, and dialog test symmetry (#87)
+- Align cold doc-entry motion and harden theme/nav browser checks (#90)
+- Eliminate font CLS, dev reload FOUT, extra mono fetch, and Ink flashes (#93)
+- Align Windows monospace fallback order and normalize dev font paths (#94)
+
 ## 0.7.0 - 2026-12-26
 
 ### Added
