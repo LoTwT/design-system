@@ -44,9 +44,12 @@ const prerenderRoutes = [
   "/recipes/button",
   "/recipes/field",
   "/recipes/selection",
+  "/recipes/select",
   "/recipes/dialog",
   "/recipes/drawer",
   "/recipes/popover",
+  "/recipes/menu",
+  "/recipes/toast",
   "/recipes/tabs",
 ]
 

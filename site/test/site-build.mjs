@@ -31,9 +31,12 @@ const expectedRoutes = [
   "recipes/button.html",
   "recipes/field.html",
   "recipes/selection.html",
+  "recipes/select.html",
   "recipes/dialog.html",
   "recipes/drawer.html",
   "recipes/popover.html",
+  "recipes/menu.html",
+  "recipes/toast.html",
   "recipes/tabs.html",
 ]
 
@@ -42,9 +45,12 @@ const interactiveRecipeHtmlFiles = new Set([
   "recipes/button.html",
   "recipes/field.html",
   "recipes/selection.html",
+  "recipes/select.html",
   "recipes/dialog.html",
   "recipes/drawer.html",
   "recipes/popover.html",
+  "recipes/menu.html",
+  "recipes/toast.html",
   "recipes/tabs.html",
 ])
 
@@ -154,7 +160,7 @@ function verifyStaticOutput() {
   expect(!cjkPattern.test(searchRaw), "search.json must not contain CJK glyphs so opening ⌘K never downloads WenKai")
   expect(!/ui-sdk/i.test(searchRaw), "search.json must not mention ui-sdk")
   const searchEntries = JSON.parse(searchRaw)
-  expect(Array.isArray(searchEntries) && searchEntries.length >= 24, `search.json must index all 24 doc and recipe pages; found ${searchEntries.length}`)
+  expect(Array.isArray(searchEntries) && searchEntries.length >= 27, `search.json must index all 27 doc and recipe pages; found ${searchEntries.length}`)
 
   const indexHtml = readFileSync(join(distDir, "index.html"), "utf8")
   expect(!cjkPattern.test(indexHtml), "Homepage index.html must contain zero CJK characters")
@@ -2091,9 +2097,12 @@ async function verifyBrowserBehavior() {
       "/recipes/button",
       "/recipes/field",
       "/recipes/selection",
+      "/recipes/select",
       "/recipes/dialog",
       "/recipes/drawer",
       "/recipes/popover",
+      "/recipes/menu",
+      "/recipes/toast",
       "/recipes/tabs",
       "/fonts",
     ]
@@ -2126,9 +2135,12 @@ async function verifyBrowserBehavior() {
       "/recipes/button",
       "/recipes/field",
       "/recipes/selection",
+      "/recipes/select",
       "/recipes/dialog",
       "/recipes/drawer",
       "/recipes/popover",
+      "/recipes/menu",
+      "/recipes/toast",
       "/recipes/tabs",
     ]
     for (const narrowRoute of narrowRoutes) {
@@ -2649,6 +2661,51 @@ async function verifyBrowserBehavior() {
     await page.locator('[data-slot="drawer-content"]').waitFor({ state: "visible" })
     await page.keyboard.press("Escape")
     await page.locator('[data-slot="drawer-content"]').waitFor({ state: "hidden" })
+
+    await page.goto(`${origin}/recipes/select`)
+    await page.locator("[data-recipe-boundary]").waitFor({ state: "visible" })
+    await page.locator(".pi-select-trigger").click()
+    await page.locator('[data-slot="select-content"]').waitFor({ state: "visible" })
+    await page.getByRole("option", { name: /Canvas - Page backdrop/i }).click()
+    await page.locator('[data-slot="select-content"]').waitFor({ state: "hidden" })
+    const selectNote = await page.locator(".pi-select-note").innerText()
+    expect(selectNote.includes("Selected value: canvas"), `Select recipe must update selected value; got ${selectNote}`)
+
+    await page.goto(`${origin}/recipes/menu`)
+    await page.locator("[data-recipe-boundary]").waitFor({ state: "visible" })
+    await page.getByRole("button", { name: /Token actions/i }).click()
+    await page.locator('[data-slot="menu-content"]').waitFor({ state: "visible" })
+    await page.getByRole("menuitemcheckbox", { name: /Show WCAG contrast ratios/i }).click()
+    expect(await page.locator('[data-slot="menu-content"]').isVisible(), "MenuCheckboxItem with close-on-select=false must keep menu open")
+    await page.getByRole("menuitem", { name: /Reset overrides/i }).click()
+    await page.locator('[data-slot="menu-content"]').waitFor({ state: "hidden" })
+    const menuNote = await page.locator(".pi-menu-note").innerText()
+    expect(
+      menuNote.includes("Reset local overrides") && menuNote.includes("Contrast ratios: off"),
+      `Menu recipe must update action and checkbox state; got ${menuNote}`,
+    )
+
+    await page.goto(`${origin}/recipes/toast`)
+    await page.locator("[data-recipe-boundary]").waitFor({ state: "visible" })
+    await page.getByRole("button", { name: "Success toast" }).click()
+    const successToast = page.locator('.pi-toast-item[data-type="success"]').first()
+    await successToast.waitFor({ state: "visible" })
+    expect((await successToast.innerText()).includes("Theme contract verified"), "Success toast must render expected title")
+    await successToast.getByRole("button", { name: "Undo" }).click()
+    await successToast.waitFor({ state: "hidden" })
+    const toastNoteAfterUndo = await page.locator(".pi-toast-note").innerText()
+    expect(toastNoteAfterUndo.includes("Action clicked: Undo"), `Toast Undo action must update status note; got ${toastNoteAfterUndo}`)
+    await page.getByRole("button", { name: "Warning toast" }).click()
+    const warningToast = page.locator('.pi-toast-item[data-type="warning"]').first()
+    await warningToast.waitFor({ state: "visible" })
+    await page.keyboard.press("F6")
+    await page.keyboard.press("Escape")
+    await warningToast.waitFor({ state: "hidden" })
+    await page.getByRole("button", { name: "Error toast" }).click()
+    const errorToast = page.locator('.pi-toast-item[data-type="error"]').first()
+    await errorToast.waitFor({ state: "visible" })
+    await page.getByRole("button", { name: "Dismiss all" }).click()
+    await errorToast.waitFor({ state: "hidden" })
 
     await page.goto(`${origin}/recipes/tabs`)
     await page.getByRole("tab", { name: "Reading layer" }).click()

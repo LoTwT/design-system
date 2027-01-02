@@ -3,7 +3,7 @@ import type { Component } from "vue"
 import { computed, defineAsyncComponent, nextTick, ref } from "vue"
 import { copyTextToClipboard } from "~/utils/clipboard"
 
-type RecipeName = "card" | "badge" | "button" | "field" | "selection" | "dialog" | "drawer" | "popover" | "tabs"
+type RecipeName = "card" | "badge" | "button" | "field" | "selection" | "select" | "dialog" | "drawer" | "popover" | "menu" | "toast" | "tabs"
 type SourceTab = "css" | "vue"
 
 const props = defineProps<{
@@ -52,6 +52,14 @@ const recipeRegistry: Record<RecipeName, RecipeEntry> = {
     pureCss: false,
     stateHint: "Maps [data-checked] to --text-accent + morphing switch & SVG check stroke",
   },
+  select: {
+    component: defineAsyncComponent(() => import("~/recipes/select/SelectRecipe.vue")),
+    loadRaw: () => import("~/recipes/select/SelectRecipe.vue?raw"),
+    pureCss: false,
+    usesLucide: true,
+    stateHint: "Groups options on --surface-elevated with [data-highlighted] + --text-accent indicator",
+    stageNote: "Open the listbox to test grouped options, disabled items, and keyboard navigation.",
+  },
   dialog: {
     component: defineAsyncComponent(() => import("~/recipes/dialog/DialogRecipe.vue")),
     loadRaw: () => import("~/recipes/dialog/DialogRecipe.vue?raw"),
@@ -71,6 +79,22 @@ const recipeRegistry: Record<RecipeName, RecipeEntry> = {
     pureCss: false,
     usesLucide: true,
     stateHint: "Floating --surface-elevated over --border-default and --shadow-panel",
+  },
+  menu: {
+    component: defineAsyncComponent(() => import("~/recipes/menu/MenuRecipe.vue")),
+    loadRaw: () => import("~/recipes/menu/MenuRecipe.vue?raw"),
+    pureCss: false,
+    usesLucide: true,
+    stateHint: "Pairs grouped commands, checkable items, shortcuts, and [data-destructive] roles",
+    stageNote: "Toggle the checkbox item without closing, or select an action to update the status line.",
+  },
+  toast: {
+    component: defineAsyncComponent(() => import("~/recipes/toast/ToastRecipe.vue")),
+    loadRaw: () => import("~/recipes/toast/ToastRecipe.vue?raw"),
+    pureCss: false,
+    usesLucide: true,
+    stateHint: "Stacks up to 3 live notifications at --z-toast with semantic --status-* roles",
+    stageNote: "Queue notifications to inspect semantic borders, inline Undo actions, or press F6 then Escape to dismiss.",
   },
   tabs: {
     component: defineAsyncComponent(() => import("~/recipes/tabs/TabsRecipe.vue")),

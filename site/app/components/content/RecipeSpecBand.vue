@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 
-type RecipeName = "card" | "badge" | "button" | "field" | "selection" | "dialog" | "drawer" | "popover" | "tabs"
+type RecipeName = "card" | "badge" | "button" | "field" | "selection" | "select" | "dialog" | "drawer" | "popover" | "menu" | "toast" | "tabs"
 
 interface TokenLink {
   label: string
@@ -117,6 +117,24 @@ const specMap: Record<RecipeName, RecipeSpec> = {
       { text: "Switch thumb widens on press over 120ms (`--motion-duration-feedback`) while traveling over 260ms (`--motion-duration-surface`), and checkbox draws an inline SVG checkmark over 120ms; both collapse under reduced motion.", motionLink: true },
     ],
   },
+  select: {
+    heading: "Behavior and motion",
+    tokens: [
+      { label: "--surface-canvas", to: "/tokens/semantic" },
+      { label: "--surface-elevated", to: "/tokens/semantic" },
+      { label: "--surface-subtle", to: "/tokens/semantic" },
+      { label: "--border-strong", to: "/tokens/semantic" },
+      { label: "--border-default", to: "/tokens/semantic" },
+      { label: "--text-accent", to: "/tokens/semantic" },
+      { label: "--motion-duration-surface", to: "/tokens/motion" },
+      { label: "scrollbar-thin", to: "/utilities/scrollbar" },
+      { label: "focus-ring", to: "/utilities/focus-ring" },
+    ],
+    notes: [
+      { text: "Triggers use `--border-strong` on `--surface-canvas`; open listboxes sit on `--surface-elevated` with `--border-default`, neutral `--surface-subtle` highlight rows, and `--text-accent` checkmarks." },
+      { text: "Popups enter over 260ms (`--motion-duration-surface`, `--ease-out-soft`) and exit over 120ms (`--motion-duration-exit`, `--ease-in-soft`); reduced motion keeps a 120ms opacity fade.", motionLink: true },
+    ],
+  },
   dialog: {
     heading: "Behavior and motion",
     tokens: [
@@ -164,6 +182,42 @@ const specMap: Record<RecipeName, RecipeSpec> = {
     notes: [
       { text: "Tooltips stay non-inverted across Paper and Ink, wait 500ms on hover dwell, transition over 120ms (`--duration-fast`), and never contain interactive controls." },
       { text: "Popovers reveal in 260ms (`--motion-duration-surface`) and exit in 120ms (`--motion-duration-exit`, `--ease-in-soft`); reduced motion keeps a 120ms opacity fade.", motionLink: true },
+    ],
+  },
+  menu: {
+    heading: "Behavior and motion",
+    tokens: [
+      { label: "--surface-elevated", to: "/tokens/semantic" },
+      { label: "--surface-subtle", to: "/tokens/semantic" },
+      { label: "--border-default", to: "/tokens/semantic" },
+      { label: "--status-danger-fg", to: "/tokens/semantic" },
+      { label: "--status-danger-bg", to: "/tokens/semantic" },
+      { label: "--text-accent", to: "/tokens/semantic" },
+      { label: "--shadow-panel", to: "/tokens/effects" },
+      { label: "--motion-duration-surface", to: "/tokens/motion" },
+      { label: "focus-ring", to: "/utilities/focus-ring" },
+    ],
+    notes: [
+      { text: "Command menus use neutral `--surface-subtle` for highlighted rows, quiet `--font-mono` shortcut caps, `--text-accent` checkmarks, and paired `--status-danger-fg` / `--status-danger-bg` for destructive actions." },
+      { text: "Menu panels reveal in 260ms (`--motion-duration-surface`) and exit in 120ms (`--motion-duration-exit`, `--ease-in-soft`); reduced motion removes vertical translation.", motionLink: true },
+    ],
+  },
+  toast: {
+    heading: "Behavior and motion",
+    tokens: [
+      { label: "--surface-elevated", to: "/tokens/semantic" },
+      { label: "--status-success-border", to: "/tokens/semantic" },
+      { label: "--status-warning-border", to: "/tokens/semantic" },
+      { label: "--status-danger-border", to: "/tokens/semantic" },
+      { label: "--z-toast", to: "/tokens/effects" },
+      { label: "--shadow-panel", to: "/tokens/effects" },
+      { label: "--motion-duration-enter", to: "/tokens/motion" },
+      { label: "--motion-duration-exit", to: "/tokens/motion" },
+      { label: "touch-target", to: "/utilities/touch-target" },
+    ],
+    notes: [
+      { text: "Keep notification bodies on `--surface-elevated` and reserve semantic `--status-*` pairs for the icon chip and perimeter border so long descriptions stay readable across Paper and Ink." },
+      { text: "Toasts enter in 340ms (`--motion-duration-enter`, `--ease-emphasized`), exit in 120ms (`--motion-duration-exit`, `--ease-in-soft`), pause timers on hover/focus, and degrade to a 120ms fade under reduced motion.", motionLink: true },
     ],
   },
   tabs: {
