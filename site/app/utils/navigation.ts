@@ -82,6 +82,7 @@ export const recipesSidebarGroups: NavGroup[] = [
       { label: "Button", to: "/recipes/button" },
       { label: "Field & input", to: "/recipes/field" },
       { label: "Checkbox, radio & switch", to: "/recipes/selection" },
+      { label: "Select", to: "/recipes/select" },
     ],
   },
   {
@@ -90,6 +91,8 @@ export const recipesSidebarGroups: NavGroup[] = [
       { label: "Dialog", to: "/recipes/dialog" },
       { label: "Drawer", to: "/recipes/drawer" },
       { label: "Popover & tooltip", to: "/recipes/popover" },
+      { label: "Menu", to: "/recipes/menu" },
+      { label: "Toast", to: "/recipes/toast" },
       { label: "Tabs", to: "/recipes/tabs" },
     ],
   },

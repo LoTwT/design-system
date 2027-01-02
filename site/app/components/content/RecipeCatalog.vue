@@ -1,5 +1,5 @@
 <script setup lang="ts">
-type SpecimenId = "card" | "badge" | "button" | "field" | "selection" | "dialog" | "drawer" | "popover" | "tabs"
+type SpecimenId = "card" | "badge" | "button" | "field" | "selection" | "select" | "dialog" | "drawer" | "popover" | "menu" | "toast" | "tabs"
 
 interface GalleryItem {
   id: SpecimenId
@@ -14,9 +14,12 @@ const galleryItems: GalleryItem[] = [
   { id: "button", name: "Button", kind: "Interactive", to: "/recipes/button" },
   { id: "field", name: "Field & input", kind: "Interactive", to: "/recipes/field" },
   { id: "selection", name: "Selection controls", kind: "Interactive", to: "/recipes/selection" },
+  { id: "select", name: "Select", kind: "Interactive", to: "/recipes/select" },
   { id: "dialog", name: "Dialog", kind: "Interactive", to: "/recipes/dialog" },
   { id: "drawer", name: "Drawer", kind: "Interactive", to: "/recipes/drawer" },
   { id: "popover", name: "Popover & tooltip", kind: "Interactive", to: "/recipes/popover" },
+  { id: "menu", name: "Menu", kind: "Interactive", to: "/recipes/menu" },
+  { id: "toast", name: "Toast", kind: "Interactive", to: "/recipes/toast" },
   { id: "tabs", name: "Tabs", kind: "Interactive", to: "/recipes/tabs" },
 ]
 </script>
@@ -64,7 +67,7 @@ const galleryItems: GalleryItem[] = [
     <section class="rc-gallery-section" aria-labelledby="rc-gallery-heading">
       <div class="rc-gallery-head">
         <h2 id="rc-gallery-heading" class="rc-heading">Component gallery</h2>
-        <span class="rc-gallery-meta">9 patterns · Paper &amp; Ink</span>
+        <span class="rc-gallery-meta">12 patterns · Paper &amp; Ink</span>
       </div>
 
       <div class="rc-gallery">
@@ -121,7 +124,24 @@ const galleryItems: GalleryItem[] = [
               <span class="sp-sw"><span class="sp-sw__thumb" /></span>
             </div>
 
-            <!-- 6. Dialog -->
+            <!-- 6. Select -->
+            <div v-else-if="item.id === 'select'" class="sp-select-wrap">
+              <div class="sp-select-trig">
+                <span class="sp-line sp-line--short" />
+                <span class="sp-caret" />
+              </div>
+              <div class="sp-select-list">
+                <div class="sp-select-row sp-select-row--active">
+                  <span class="sp-line sp-line--short" />
+                  <span class="sp-select-check" />
+                </div>
+                <div class="sp-select-row">
+                  <span class="sp-line sp-line--body" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 7. Dialog -->
             <div v-else-if="item.id === 'dialog'" class="sp-scrim">
               <div class="sp-modal">
                 <span class="sp-line sp-line--title" />
@@ -133,7 +153,7 @@ const galleryItems: GalleryItem[] = [
               </div>
             </div>
 
-            <!-- 7. Drawer -->
+            <!-- 8. Drawer -->
             <div v-else-if="item.id === 'drawer'" class="sp-scrim sp-scrim--drawer">
               <div class="sp-sheet">
                 <span class="sp-line sp-line--title" />
@@ -142,7 +162,7 @@ const galleryItems: GalleryItem[] = [
               </div>
             </div>
 
-            <!-- 8. Popover & tooltip -->
+            <!-- 9. Popover & tooltip -->
             <div v-else-if="item.id === 'popover'" class="sp-pop-wrap">
               <div class="sp-pop-top">
                 <span class="sp-pop-trig" />
@@ -154,7 +174,35 @@ const galleryItems: GalleryItem[] = [
               </div>
             </div>
 
-            <!-- 9. Tabs -->
+            <!-- 10. Menu -->
+            <div v-else-if="item.id === 'menu'" class="sp-menu-card">
+              <div class="sp-menu-row sp-menu-row--active">
+                <span class="sp-line sp-line--short" />
+                <span class="sp-menu-kbd" />
+              </div>
+              <div class="sp-menu-row">
+                <span class="sp-line sp-line--body" />
+              </div>
+              <span class="sp-menu-div" />
+              <div class="sp-menu-row sp-menu-row--danger">
+                <span class="sp-menu-danger-bar" />
+              </div>
+            </div>
+
+            <!-- 11. Toast -->
+            <div v-else-if="item.id === 'toast'" class="sp-toast-stack">
+              <div class="sp-toast-back" />
+              <div class="sp-toast-front">
+                <span class="sp-toast-dot" />
+                <div class="sp-toast-lines">
+                  <span class="sp-line sp-line--title" />
+                  <span class="sp-line sp-line--short" />
+                </div>
+                <span class="sp-toast-act" />
+              </div>
+            </div>
+
+            <!-- 12. Tabs -->
             <div v-else-if="item.id === 'tabs'" class="sp-tabs">
               <div class="sp-tabs__rail">
                 <span class="sp-tab-item sp-tab-item--active" />
@@ -564,7 +612,7 @@ const galleryItems: GalleryItem[] = [
   background: var(--text-inverse);
 }
 
-/* 6 & 7. Dialog & Drawer (lightened scrim so row 3 stays balanced in Paper) */
+/* 7 & 8. Dialog & Drawer (lightened scrim so row 3 stays balanced in Paper) */
 .sp-scrim {
   width: 164px;
   height: 84px;
@@ -632,7 +680,7 @@ const galleryItems: GalleryItem[] = [
   border-bottom: 1px solid var(--border-subtle);
 }
 
-/* 8. Popover & tooltip */
+/* 9. Popover & tooltip */
 .sp-pop-wrap {
   width: 148px;
   display: flex;
@@ -676,7 +724,177 @@ const galleryItems: GalleryItem[] = [
   gap: 6px;
 }
 
-/* 9. Tabs */
+/* 6. Select */
+.sp-select-wrap {
+  width: 148px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sp-select-trig {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-canvas);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sp-caret {
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--text-muted);
+  border-bottom: 1.5px solid var(--text-muted);
+  transform: rotate(45deg) translateY(-1px);
+}
+
+.sp-select-list {
+  padding: 4px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-default);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sp-select-row {
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sp-select-row--active {
+  background: var(--surface-subtle);
+}
+
+.sp-select-check {
+  width: 7px;
+  height: 4px;
+  border-left: 1.5px solid var(--text-accent);
+  border-bottom: 1.5px solid var(--text-accent);
+  transform: rotate(-45deg) translateY(-1px);
+}
+
+/* 10. Menu */
+.sp-menu-card {
+  width: 144px;
+  padding: 5px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-default);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sp-menu-row {
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sp-menu-row--active {
+  background: var(--surface-subtle);
+}
+
+.sp-menu-row--danger {
+  background: var(--status-danger-bg);
+}
+
+.sp-menu-kbd {
+  width: 18px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel);
+}
+
+.sp-menu-div {
+  height: 1px;
+  margin: 2px 0;
+  background: var(--border-subtle);
+}
+
+.sp-menu-danger-bar {
+  width: 58%;
+  height: 5px;
+  border-radius: var(--radius-xs);
+  background: var(--status-danger-fg);
+  opacity: 0.78;
+}
+
+/* 11. Toast */
+.sp-toast-stack {
+  position: relative;
+  width: 158px;
+  height: 56px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.sp-toast-back {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  right: 10px;
+  height: 36px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel);
+}
+
+.sp-toast-front {
+  position: relative;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--status-success-border);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sp-toast-dot {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--status-success-bg);
+  border: 1px solid var(--status-success-border);
+}
+
+.sp-toast-lines {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sp-toast-act {
+  width: 22px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: var(--radius-xs);
+  background: var(--text-accent);
+  opacity: 0.78;
+}
+
+/* 12. Tabs */
 .sp-tabs {
   width: 156px;
   display: flex;

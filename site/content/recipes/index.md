@@ -1,6 +1,6 @@
 ---
 title: Recipes
-description: How Paper & Ink copy-paste recipes work, plus a visual gallery of all nine component patterns.
+description: How Paper & Ink copy-paste recipes work, plus a visual gallery of all twelve component patterns.
 section: Recipes
 ---
 
